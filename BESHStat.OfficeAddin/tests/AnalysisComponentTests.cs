@@ -181,6 +181,40 @@ public sealed class AnalysisComponentTests
     }
 
     [TestMethod]
+    [DataRow("en-US", "Polar plot", "Radius range")]
+    [DataRow("sk-SK", "Polárny graf", "Rozsah polomeru")]
+    public async Task PolarMenuAndOptionsAreReachableInBothPaneLanguages(string locale, string caption, string radius)
+    {
+        var storage = new OfficePreferenceTests.Storage { Saved = OfficePreferenceTests.Snapshot().ToData(), SavedForceEnglish = false };
+        await using var services = Services().AddSingleton<IOfficeWorkspaceBrowser>(new OfficePreferenceTests.Browser(locale))
+            .AddSingleton<IOfficePreferenceStorage>(storage).AddSingleton<IOfficeHostReadiness>(new Ready(HostState.Excel))
+            .BuildServiceProvider();
+        await using var renderer = new EventRenderer(services);
+        await renderer.Mount<App>();
+        await renderer.InitializationSettled();
+        await renderer.Change("analysis-group", "Graphics");
+        var menu = renderer.Options("analysis-method").Single(o => o.Value == AnalysisIds.PolarPlot);
+        Assert.IsFalse(menu.Disabled);
+        await renderer.Change("analysis-method", AnalysisIds.PolarPlot);
+        Assert.IsTrue(renderer.Has("text", caption));
+        Assert.IsTrue(renderer.Has("text", radius));
+        foreach (var id in new[] { "polar-radius", "polar-angle", "polar-group", "polar-unit", "polar-zero", "polar-rotation",
+            "polar-radial-tick", "polar-angular-tick", "polar-title" }) Assert.IsTrue(renderer.Labelled(id), id);
+        Assert.IsTrue(renderer.Has("id", "method-help"));
+        Assert.AreEqual("Degrees", renderer.Attribute("id", "polar-unit", "value"));
+        Assert.AreEqual("Clockwise", renderer.Attribute("id", "polar-rotation", "value"));
+        Assert.AreEqual("East", renderer.Attribute("id", "polar-zero", "value"));
+        Assert.AreEqual(true, renderer.Attribute("id", "polar-connect", "checked"));
+        await renderer.Change("polar-unit", "Percentage");
+        Assert.IsTrue(renderer.Has("id", "polar-percentage-hint"));
+        await renderer.Change("polar-angular-tick", "101");
+        Assert.AreEqual("true", renderer.Attribute("id", "polar-angular-tick", "aria-invalid"));
+        await renderer.Event("id", "polar-reset", "onclick", new MouseEventArgs());
+        Assert.AreEqual("Degrees", renderer.Attribute("id", "polar-unit", "value"));
+        Assert.IsFalse(renderer.Has("id", "polar-percentage-hint"));
+    }
+
+    [TestMethod]
     public async Task ProductionNavigationExposesEveryPublicEditorWithoutTheSpecificationFixture()
     {
         var workbook = new AnalysisPilotTests.Workbook(new SpreadsheetRangeData());
@@ -190,7 +224,7 @@ public sealed class AnalysisComponentTests
         await renderer.Mount<App>();
         await renderer.InitializationSettled();
         var catalog = services.GetRequiredService<IAnalysisNavigationCatalog>();
-        Assert.AreEqual(73, catalog.All.Count);
+        Assert.AreEqual(75, catalog.All.Count);
         foreach (var descriptor in catalog.All)
         {
             await renderer.Choose(descriptor.Id);
@@ -600,6 +634,7 @@ public sealed class AnalysisComponentTests
         await renderer.Mount<AnalysisShell>();
         Assert.AreEqual(13, renderer.Options("analysis-group").Count); // 12 generated groups + placeholder.
         Assert.AreEqual(true, renderer.Attribute("id", "analysis-method", "disabled"));
+        var renderedGroups = new Dictionary<string, string[]>(StringComparer.Ordinal);
         int methods = 0;
         foreach (var category in GeneratedMethodMetadata.All.Select(m => m.Category).Distinct(StringComparer.Ordinal))
         {
@@ -607,9 +642,16 @@ public sealed class AnalysisComponentTests
             var options = renderer.Options("analysis-method").Skip(1).ToArray();
             var metadata = GeneratedMethodMetadata.All.Where(m => m.Category == category ||
                     category == "Multivariate Analysis" && m.AnalysisId == AnalysisIds.CorrespondenceAnalysis)
-                .OrderBy(m => m.DisplayName, StringComparer.Ordinal).ThenBy(m => m.Key, StringComparer.Ordinal).ToArray();
-            Assert.AreEqual(metadata.Length, options.Length);
+                .OrderBy(m => m.DisplayName, StringComparer.Ordinal).ThenBy(m => m.Key, StringComparer.Ordinal).ToList();
+            if (category == "Multivariate Analysis")
+            {
+                var manova = metadata.Single(m => m.AnalysisId == AnalysisIds.Manova);
+                metadata.Remove(manova);
+                metadata.Insert(metadata.FindIndex(m => m.AnalysisId == AnalysisIds.Hotelling) + 1, manova);
+            }
+            Assert.AreEqual(metadata.Count, options.Length);
             methods += options.Length;
+            renderedGroups.Add(category, options.Select(o => o.Value).ToArray());
             for (int i = 0; i < options.Length; i++)
             {
                 var supported = metadata[i].AnalysisId is AnalysisIds.Ancova or AnalysisIds.Manova or AnalysisIds.OneWayAnova or AnalysisIds.KruskalWallis or AnalysisIds.DescriptiveStatistics or AnalysisIds.UnpairedTTest or AnalysisIds.MannWhitney or AnalysisIds.NormalityTests or AnalysisIds.UnivariateOutliers or AnalysisIds.HomogeneityOfVariance or AnalysisIds.Symmetry or AnalysisIds.PairedTTest or AnalysisIds.SpearmanRankCorrelation or AnalysisIds.WilcoxonSignedRank or AnalysisIds.RepeatedMeasuresAnova or AnalysisIds.Friedman
@@ -619,7 +661,7 @@ public sealed class AnalysisComponentTests
                     or AnalysisIds.PassingBablok or AnalysisIds.Icc or AnalysisIds.Deming or AnalysisIds.BlandAltman or AnalysisIds.Kappa or AnalysisIds.LinConcordance or AnalysisIds.SampleSizePairedTTest
                     or AnalysisIds.SampleSizeUnpairedTTest or AnalysisIds.SampleSizeSingleProportion
                     or AnalysisIds.SampleSizeIndependentProportions or AnalysisIds.SampleSizeLogRank or AnalysisIds.SampleSizeCox or AnalysisIds.SampleSizeIcc or AnalysisIds.SampleSizeBlandAltman
-                    or AnalysisIds.Histogram or AnalysisIds.CategoricalHistogram or AnalysisIds.BoxAndWhiskers or AnalysisIds.ViolinPlot or AnalysisIds.CumulativeDistributionPlot or AnalysisIds.SankeyPlot or AnalysisIds.RocCurve or AnalysisIds.NormalPlot
+                    or AnalysisIds.Histogram or AnalysisIds.CategoricalHistogram or AnalysisIds.BoxAndWhiskers or AnalysisIds.ViolinPlot or AnalysisIds.CumulativeDistributionPlot or AnalysisIds.PolarPlot or AnalysisIds.SankeyPlot or AnalysisIds.RocCurve or AnalysisIds.NormalPlot
                     or AnalysisIds.Pca or AnalysisIds.Hotelling or AnalysisIds.CorrespondenceAnalysis or AnalysisIds.MultipleCorrespondenceAnalysis
                     or AnalysisIds.KMeans or AnalysisIds.HierarchicalClustering or AnalysisIds.FactorAnalysis or AnalysisIds.DiscriminantAnalysis
                     or AnalysisIds.ControlCharts or AnalysisIds.MultivariateControlCharts or AnalysisIds.PropensityScoreMatching;
@@ -659,13 +701,22 @@ public sealed class AnalysisComponentTests
                 if (supported) Assert.AreEqual(metadata[i].AnalysisId, options[i].Value);
             }
         }
-        Assert.AreEqual(84, methods);
+        Assert.AreEqual(85, methods);
+        Assert.AreEqual(12, renderedGroups.Count);
+        var occurrences = renderedGroups.Values.SelectMany(values => values).ToArray();
+        Assert.AreEqual(84, occurrences.Distinct(StringComparer.Ordinal).Count());
+        Assert.AreEqual(2, occurrences.Count(id => id == AnalysisIds.CorrespondenceAnalysis));
+        var multivariateOrder = renderedGroups["Multivariate Analysis"];
+        var hotelling = Array.IndexOf(multivariateOrder, AnalysisIds.Hotelling);
+        Assert.IsTrue(hotelling >= 0);
+        Assert.AreEqual(hotelling + 1, Array.IndexOf(multivariateOrder, AnalysisIds.Manova));
+        Assert.IsTrue(Array.IndexOf(multivariateOrder, AnalysisIds.Manova) < Array.IndexOf(multivariateOrder, AnalysisIds.KMeans));
         await renderer.Change("analysis-group", "Graphics");
-        CollectionAssert.AreEquivalent(new[] { AnalysisIds.Histogram, AnalysisIds.CategoricalHistogram, AnalysisIds.BoxAndWhiskers, AnalysisIds.ViolinPlot, AnalysisIds.CumulativeDistributionPlot, AnalysisIds.SankeyPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot },
+        CollectionAssert.AreEquivalent(new[] { AnalysisIds.Histogram, AnalysisIds.CategoricalHistogram, AnalysisIds.BoxAndWhiskers, AnalysisIds.ViolinPlot, AnalysisIds.CumulativeDistributionPlot, AnalysisIds.PolarPlot, AnalysisIds.SankeyPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot },
             renderer.Options("analysis-method").Skip(1).Where(o => !o.Disabled).Select(o => o.Value).ToArray());
         await renderer.Change("analysis-group", "Multivariate Analysis");
         Assert.IsFalse(renderer.Has("id", "analysis-alpha"));
-        CollectionAssert.AreEquivalent(new[] { AnalysisIds.Pca, AnalysisIds.Hotelling,
+        CollectionAssert.AreEquivalent(new[] { AnalysisIds.Pca, AnalysisIds.Hotelling, AnalysisIds.Manova,
             AnalysisIds.CorrespondenceAnalysis, AnalysisIds.MultipleCorrespondenceAnalysis, AnalysisIds.KMeans, AnalysisIds.HierarchicalClustering,
             AnalysisIds.FactorAnalysis, AnalysisIds.DiscriminantAnalysis },
             renderer.Options("analysis-method").Skip(1).Where(o => !o.Disabled).Select(o => o.Value).ToArray());
@@ -703,6 +754,9 @@ public sealed class AnalysisComponentTests
         Assert.AreEqual("", renderer.Attribute("id", "analysis-group", "value"));
         Assert.IsFalse(renderer.Has("id", "analysis-alpha"));
         Assert.AreEqual(true, renderer.Attribute("id", "analysis-method", "disabled"));
+        PolarWorkflowTests.Save("dropdown-contract.json", new { groups = renderedGroups.Count, occurrences = methods,
+            uniqueChoices = occurrences.Distinct(StringComparer.Ordinal).Count(),
+            correspondences = occurrences.Count(id => id == AnalysisIds.CorrespondenceAnalysis), renderedGroups });
     }
 
     private sealed class Ready(HostState state) : IOfficeHostReadiness

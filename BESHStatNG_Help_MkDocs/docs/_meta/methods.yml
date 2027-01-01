@@ -794,9 +794,10 @@ methods:
   categories:
   - Sample Size
 - key: Polarplot
+  analysisId: graphics.polar-plot
   title: Polar plot
   slug: polar-plot
-  short: "**Includes:** Paired radius–angle plots, degrees/radians/percentage angles, clockwise or counterclockwise rotation, four zero-angle positions, optional connecting lines, optional text or numeric grouping, automatic radial scaling, configurable radial and angular tick intervals."
+  short: "**Includes:** Paired radius–angle plots, degrees/radians/percentage angles, clockwise or counterclockwise rotation, four zero-angle positions, optional connecting lines, optional text or numeric grouping, automatic radial scaling, configurable radial and angular tick intervals. In the Office development pane, review the retained plot and row audit before writing tables or a permitted static worksheet picture."
   ribbonIds:
   - btm2_8Polar
   onActions:

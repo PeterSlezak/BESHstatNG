@@ -622,6 +622,13 @@ Partial Public NotInheritable Class PortableOutputCodec
         Dim ksGroup As Integer = -1
         Dim ksCount As Integer = 0
         Select Case kind
+            Case OutputPlotData.PolarKind
+                If id <> PolarWorksheetApplication.PlotId OrElse referenceKey <> PolarWorksheetApplication.PlotKey OrElse geometry <> "" OrElse sources.Any() OrElse
+                    (available AndAlso diagnostic <> "") OrElse
+                    (Not available AndAlso (payload <> "" OrElse diagnostic <> OutputPlotData.PolarCapacity)) Then
+                    Throw Invalid("Invalid polar plot envelope.")
+                End If
+                If available Then PolarPlotTransport.Read(payload)
             Case OutputPlotData.SankeyKind
                 If id <> "plot-sankey" OrElse referenceKey <> SankeyWorksheetApplication.PlotKey OrElse geometry <> "" OrElse sources.Any() OrElse
                     (available AndAlso diagnostic <> "") OrElse

@@ -159,6 +159,7 @@ public sealed partial class AnalysisPilotState
         "output.chart-columns-unavailable" => "ChartReviewColumnsUnavailable",
         "output.chart-bars-unavailable" => "ChartReviewBarsUnavailable",
         "output.chart-legend-unavailable" => "ChartReviewLegendUnavailable",
+        "chart.polar-axis-unsupported" => "PolarNativeReason",
         _ => "ChartReviewUnsupportedFeatures"
     };
 

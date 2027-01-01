@@ -21,6 +21,8 @@ worksheet image** lets Excel insert a PNG when an editable chart is
 unavailable. A PNG supports moving and resizing. To change series values or
 formatting, use the editable Excel chart.
 
+[Polar plots](methods/polar-plot.md#office-development-pane) retain an SVG preview and worksheet-row audit. The Office pane offers a static worksheet picture with permission, or tables only. The Windows ribbon creates an editable XY chart with polar rings and spokes.
+
 A report can contain editable, static and omitted charts alongside its result
 tables. Review each chart’s status and the proposed worksheet ranges before
 you confirm. Result tables use the Output allowance first. Every position in

@@ -35,14 +35,14 @@ internal static class PortableWorksheetCharts
     private static readonly string[] Colors =
         ["#1e5d91", "#a33536", "#29734f", "#68469c", "#93591a", "#007178", "#af3476", "#525862"];
 
-    internal static bool Supports(OutputPlotArtifact plot) => SankeySvg.IsSankey(plot) || plot.ReferenceKey == "passing-bablok-fit" ||
+    internal static bool Supports(OutputPlotArtifact plot) => PolarSvg.IsPolar(plot) || SankeySvg.IsSankey(plot) || plot.ReferenceKey == "passing-bablok-fit" ||
         plot.Data?.Kind is "kaplan-meier" or "prepared-distribution" or "prepared-xy" or "prepared-categorical" or
             "box" or "paired-differences" or "ks";
 
     internal static bool UsesGuardedPublication(OutputPlotArtifact plot) => Supports(plot) ||
         plot.Data?.Kind == "comparison" || plot.ReferenceKey is "deming-fit" or "bland-altman-limits" or "lin-concordance";
 
-    internal static bool IsSelfContainedCurve(OutputPlotArtifact plot) => SankeySvg.IsSankey(plot) || plot.Data?.Kind is "prepared-xy" or "ks";
+    internal static bool IsSelfContainedCurve(OutputPlotArtifact plot) => PolarSvg.IsPolar(plot) || SankeySvg.IsSankey(plot) || plot.Data?.Kind is "prepared-xy" or "ks";
 
     internal static bool IsCorrespondencePlot(string id) => id is "ca-map" or "mca-map" or
         "ca-row-contribution-1" or "ca-row-contribution-2" or "ca-column-contribution-1" or "ca-column-contribution-2" or
@@ -274,6 +274,7 @@ internal static class PortableWorksheetCharts
         CancellationToken token, out string? labelNotice, ChartViewport? size = null)
     {
         labelNotice = null;
+        if (PolarSvg.IsPolar(plot)) return PolarSvg.Preview(plot, null, strings, size, token, out labelNotice);
         if (SankeySvg.IsSankey(plot)) return SankeySvg.Preview(plot, new(), strings, size, token, out labelNotice);
         try
         {
@@ -454,6 +455,21 @@ internal static class PortableWorksheetCharts
                 return Omit("PortableChartImageDisabled", excluded);
             if (excluded == "output.chart-image-unsupported")
                 return Omit("ChartReviewImageUnsupported", excluded);
+            if (PolarSvg.IsPolar(artifact))
+            {
+                const string reason = "chart.polar-axis-unsupported";
+                string? notice = null;
+                var scene = legacyPreview is null ? PolarSvg.Preview(artifact, null, strings, size, token, out notice)
+                    : legacyPreview(artifact);
+                if (scene is null)
+                    return Omit(notice ?? (artifact.Data?.Available == true ? "PolarDrawingFit" : "PolarDrawingCapacity"), "chart.polar-unavailable");
+                if (probe is not { Code: "workbook.ok", Image: true })
+                    return Omit("ChartReviewImageUnsupported", "output.chart-image-unsupported", reason);
+                if (!allowImage)
+                    return Omit("PortableChartImageDisabled", "chart.fallback-disabled", reason);
+                return (new(scene, ImageId, ExactSize: true),
+                    new(artifact.Id, scene.Caption, "PortableChartImage", "chart.image", reason));
+            }
             if (SankeySvg.IsSankey(artifact))
             {
                 string? notice = null;

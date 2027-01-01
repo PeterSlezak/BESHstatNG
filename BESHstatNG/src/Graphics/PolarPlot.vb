@@ -305,9 +305,11 @@ Public NotInheritable Class PolarPlotExcel
 
             Dim legendSeriesIndices As New List(Of Integer)()
             Dim groups As PolarPlotGroupSeries() = result.GroupSeries
+            Dim seriesNames = PolarChartPreparation.ResolveSeriesNames(groups, result, SnapshotPolarSettings(resolvedAppearance),
+                                                                      Globalization.CultureInfo.CurrentUICulture)
             For groupIndex As Integer = 0 To groups.Length - 1
                 Dim group As PolarPlotGroupSeries = groups(groupIndex)
-                Dim seriesName As String = ResolveSeriesName(group, groupIndex, result, resolvedAppearance)
+                Dim seriesName As String = seriesNames(groupIndex)
                 Dim seriesColor As Integer = ResolveGroupColor(groupIndex, result, resolvedAppearance)
                 Dim markerStyle As XlMarkerStyle = ResolveGroupMarkerStyle(groupIndex,
                                                                           result,
@@ -344,7 +346,7 @@ Public NotInheritable Class PolarPlotExcel
             MakePlotAreaSquare(chart)
             chart.Refresh()
             ChartAccessibility.Apply(ChartSemanticDescription.Create(If(String.IsNullOrWhiteSpace(resolvedAppearance.ChartTitle), "Polar plot", resolvedAppearance.ChartTitle), "Angle (" & result.AngleUnit.ToString() & ")", "Radius",
-                LegacyChartDescriptions.PolarMeaning(result), seriesNames:=Array.ConvertAll(result.GroupSeries, Function(group) group.Name)), Sub(value) chartShape.AlternativeText = value)
+                LegacyChartDescriptions.PolarMeaning(result), seriesNames:=If(result.HasGrouping, seriesNames, Array.ConvertAll(groups, Function(group) group.Name))), Sub(value) chartShape.AlternativeText = value)
             Return chart
         Catch failure As Exception
             If chartShape IsNot Nothing Then
@@ -610,16 +612,6 @@ Public NotInheritable Class PolarPlotExcel
         End With
 
         Return seriesCollection.Count
-    End Function
-
-    ''' <summary>
-    ''' Resolves the visible series name for grouped or ungrouped data.
-    ''' </summary>
-    Private Shared Function ResolveSeriesName(group As PolarPlotGroupSeries,
-                                              groupIndex As Integer,
-                                              result As PolarPlotResult,
-                                              appearance As PolarPlotAppearance) As String
-        Return Global.BESHStatNG.Excel.Common.ChartPreparation.PolarChartPreparation.ResolveSeriesName(group, groupIndex, result, SnapshotPolarSettings(appearance))
     End Function
 
     ''' <summary>

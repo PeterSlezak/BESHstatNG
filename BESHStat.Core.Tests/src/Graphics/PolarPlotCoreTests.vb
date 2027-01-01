@@ -29,6 +29,17 @@ Public Class PolarPlotCoreTests
     End Function
 
     <TestMethod>
+    Public Sub TinyRadius_KeepsRelativeDistancesAndDistinctLabels()
+        Dim result = Compute({1.0E-16, 2.0E-16}, {0, 90},
+                             New PolarPlotOptions With {.RadialTickInterval = 5.0E-17})
+        Assert.AreEqual(4, result.GridCircles.Length)
+        Close(1, result.Points(0).X / 1.0E-16, 1.0E-12)
+        Close(2, result.Points(1).Y / 1.0E-16, 1.0E-12)
+        Assert.AreEqual("0", result.RadialLabels(0).Text)
+        Assert.AreNotEqual("0", result.RadialLabels(1).Text)
+    End Sub
+
+    <TestMethod>
     Public Sub DefaultOptions_UseMathematicalCoordinatesAndEightSpokes()
         Dim r As PolarPlotResult = Compute({1, 2}, {0, 90})
         Assert.AreEqual(PolarAngleUnit.Degrees, r.AngleUnit)
@@ -189,6 +200,18 @@ Public Class PolarPlotCoreTests
         Assert.AreEqual(4, r.Spokes.Length)
         Close(90, r.AngularTickInterval)
         Close(Math.PI / 2.0R, r.AngularMajorIntervalRadians)
+    End Sub
+
+    <TestMethod>
+    Public Sub AngularTicks_KeepLastValidTickBelowSeam()
+        Dim options = FixedScale()
+        options.AngularTickInterval = 359.99999999R
+        Dim result = Compute({2}, {30}, options)
+        Assert.AreEqual(2, result.Spokes.Length)
+        Assert.IsTrue(result.Spokes(1).InputAngleRadians < 2 * Math.PI)
+        Assert.AreNotEqual(result.AngularLabels(0).Text, result.AngularLabels(1).Text)
+        options.AngularTickInterval = 360
+        Assert.AreEqual(1, Compute({2}, {30}, options).Spokes.Length)
     End Sub
 
     <TestMethod>

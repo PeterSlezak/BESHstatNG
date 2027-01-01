@@ -1276,9 +1276,7 @@ Public Class PolarPlotCore
                 Continue For
             End If
 
-            Dim effectiveRadius As Double = sourceRadius
-            If NearlyEqual(effectiveRadius, radialMinimum, radialSpan) Then effectiveRadius = radialMinimum
-            If NearlyEqual(effectiveRadius, radialMaximum, radialSpan) Then effectiveRadius = radialMaximum
+            Dim effectiveRadius As Double = Math.Max(radialMinimum, Math.Min(radialMaximum, sourceRadius))
             Dim plotRadius As Double = effectiveRadius - radialMinimum
             Dim x As Double = plotRadius * Math.Cos(plotAngle)
             Dim y As Double = plotRadius * Math.Sin(plotAngle)
@@ -1468,10 +1466,11 @@ Public Class PolarPlotCore
     ''' Counts angular ticks from zero up to, but excluding, a duplicate full-turn tick.
     ''' </summary>
     Private Shared Function CountAngularTicks(intervalRadians As Double) As Integer
-        Dim adjustedTurn As Double = FullTurnRadians * (1.0R - ScaleToleranceFactor)
-        Dim rawCount As Double = Math.Floor(adjustedTurn / intervalRadians) + 1.0R
-        If rawCount > Convert.ToDouble(MaximumGeneratedTicks) Then Return MaximumGeneratedTicks + 1
-        Return Math.Max(1, Convert.ToInt32(rawCount))
+        Dim rawCount As Double = Math.Ceiling(FullTurnRadians / intervalRadians)
+        If rawCount > MaximumGeneratedTicks + 1.0R Then Return MaximumGeneratedTicks + 1
+        Dim count As Integer = Math.Max(1, Convert.ToInt32(rawCount))
+        If count > 1 AndAlso (count - 1) * intervalRadians >= FullTurnRadians Then count -= 1
+        Return count
     End Function
 
     ''' <summary>
@@ -1594,7 +1593,12 @@ Public Class PolarPlotCore
 
         majorInterval = If(options.RadialTickInterval.HasValue,
                            options.RadialTickInterval.Value,
-                           NiceStep(rawRange / Convert.ToDouble(TargetRadialIntervals)))
+                           NiceStep(Math.Max(Double.Epsilon, rawRange / Convert.ToDouble(TargetRadialIntervals))))
+
+        If rawRange / majorInterval > MaximumGeneratedTicks Then
+            Throw New ArgumentOutOfRangeException(NameOf(options.RadialTickInterval),
+                                                  $"RadialTickInterval creates too many ticks; at most {MaximumGeneratedTicks} are supported.")
+        End If
 
         If hasMinimum AndAlso hasMaximum Then
             radialMinimum = options.RadialMinimum.Value
@@ -1659,7 +1663,7 @@ Public Class PolarPlotCore
         If Not IsFinitePositive(rawStep) Then Return 1.0R
 
         Dim exponent As Double = Math.Floor(Math.Log10(rawStep))
-        Dim magnitude As Double = Math.Pow(10.0R, exponent)
+        Dim magnitude As Double = Math.Max(Double.Epsilon, Math.Pow(10.0R, exponent))
         Dim fraction As Double = rawStep / magnitude
         Dim niceFraction As Double
 
@@ -1686,6 +1690,18 @@ Public Class PolarPlotCore
         Friend MarkerX As New List(Of Double)()
         Friend MarkerY As New List(Of Double)()
         Friend SourceIndices As New List(Of Integer)()
+        Friend SegmentStart As Integer
+        Friend LastPointIndex As Integer = -1
+        Friend Segments As New List(Of PolarPlotSeries)()
+
+        Friend Sub EndSegment()
+            Dim length = MarkerX.Count - SegmentStart
+            If length > 0 Then
+                Segments.Add(New PolarPlotSeries(MarkerX.GetRange(SegmentStart, length).ToArray(),
+                                                 MarkerY.GetRange(SegmentStart, length).ToArray()))
+            End If
+            SegmentStart = MarkerX.Count
+        End Sub
     End Class
 
     ''' <summary>
@@ -1791,18 +1807,30 @@ Public Class PolarPlotCore
             Return {New PolarPlotGroupSeries(Nothing,
                                              String.Empty,
                                              New PolarPlotSeries(markerX.ToArray(), markerY.ToArray()),
-                                             BuildSegmentsForGroup(points, Nothing, Nothing, False),
+                                             BuildUngroupedSegments(points),
                                              sourceIndices.ToArray())}
         End If
 
         Dim descriptors As New List(Of GroupDescriptor)()
         Dim descriptorByKey As New Dictionary(Of String, GroupDescriptor)(StringComparer.Ordinal)
 
+        Dim globalGap As Integer = -1
         For i As Integer = 0 To points.Length - 1
-            If Not points(i).IsPlottable OrElse groupKeys(i) Is Nothing Then Continue For
+            Dim point = points(i)
+            Dim key = groupKeys(i)
+            If key Is Nothing Then
+                If point.IsMissing Then globalGap = i
+                Continue For
+            End If
 
             Dim descriptor As GroupDescriptor = Nothing
-            If Not descriptorByKey.TryGetValue(groupKeys(i), descriptor) Then
+            descriptorByKey.TryGetValue(key, descriptor)
+            If Not point.IsPlottable Then
+                If descriptor IsNot Nothing Then descriptor.EndSegment()
+                Continue For
+            End If
+
+            If descriptor Is Nothing Then
                 descriptor = New GroupDescriptor With {
                     .Key = groupKeys(i),
                     .Name = groupNames(i),
@@ -1812,44 +1840,36 @@ Public Class PolarPlotCore
                 descriptors.Add(descriptor)
             End If
 
-            descriptor.MarkerX.Add(points(i).X)
-            descriptor.MarkerY.Add(points(i).Y)
-            descriptor.SourceIndices.Add(points(i).SourceIndex)
+            If descriptor.LastPointIndex < globalGap Then descriptor.EndSegment()
+            descriptor.MarkerX.Add(point.X)
+            descriptor.MarkerY.Add(point.Y)
+            descriptor.SourceIndices.Add(point.SourceIndex)
+            descriptor.LastPointIndex = i
         Next
 
         Dim result(descriptors.Count - 1) As PolarPlotGroupSeries
         For i As Integer = 0 To descriptors.Count - 1
             Dim descriptor As GroupDescriptor = descriptors(i)
+            descriptor.EndSegment()
             result(i) = New PolarPlotGroupSeries(
                 descriptor.Value,
                 descriptor.Name,
                 New PolarPlotSeries(descriptor.MarkerX.ToArray(), descriptor.MarkerY.ToArray()),
-                BuildSegmentsForGroup(points, groupKeys, descriptor.Key, True),
+                descriptor.Segments.ToArray(),
                 descriptor.SourceIndices.ToArray())
         Next
         Return result
     End Function
 
     ''' <summary>
-    ''' Builds connected sections for one group without allowing other groups to interrupt it.
+    ''' Builds connected sections for an ungrouped plot.
     ''' </summary>
-    Private Shared Function BuildSegmentsForGroup(points As PolarPlotPoint(),
-                                                  groupKeys As String(),
-                                                  targetKey As String,
-                                                  hasGrouping As Boolean) As PolarPlotSeries()
+    Private Shared Function BuildUngroupedSegments(points As PolarPlotPoint()) As PolarPlotSeries()
         Dim result As New List(Of PolarPlotSeries)()
         Dim currentX As New List(Of Double)()
         Dim currentY As New List(Of Double)()
 
         For i As Integer = 0 To points.Length - 1
-            If hasGrouping Then
-                If groupKeys(i) Is Nothing Then
-                    If points(i).IsMissing Then FlushSegment(currentX, currentY, result)
-                    Continue For
-                End If
-                If Not String.Equals(groupKeys(i), targetKey, StringComparison.Ordinal) Then Continue For
-            End If
-
             If Not points(i).IsPlottable Then
                 FlushSegment(currentX, currentY, result)
             Else
@@ -2119,8 +2139,10 @@ Public Class PolarPlotCore
     ''' <param name="value">Finite number to format.</param>
     ''' <returns>A concise culture-aware numeric label.</returns>
     Private Shared Function FormatNumber(value As Double) As String
-        If Math.Abs(value) < 0.00000000000001R Then value = 0.0R
-        Return value.ToString("0.###############", CultureInfo.CurrentCulture)
+        Dim magnitude As Double = Math.Abs(value)
+        Dim format As String = If(magnitude <> 0 AndAlso (magnitude < 0.0000001R OrElse magnitude >= 1.0E12),
+                                  "G15", "0.###############")
+        Return value.ToString(format, CultureInfo.CurrentCulture)
     End Function
 
     ''' <summary>
@@ -2129,7 +2151,7 @@ Public Class PolarPlotCore
     Private Shared Function NearlyEqual(left As Double,
                                         right As Double,
                                         scale As Double) As Boolean
-        Dim tolerance As Double = Math.Max(1.0R, Math.Abs(scale)) * ScaleToleranceFactor
+        Dim tolerance As Double = Math.Abs(scale) * ScaleToleranceFactor
         Return Math.Abs(left - right) <= tolerance
     End Function
 

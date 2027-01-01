@@ -40,6 +40,7 @@ public sealed class AnalysisEditorRegistry
             Register<DistributionPlotOptions, DistributionPlotDraft, DistributionPlotEditor>(id + ".options.v1", o => new(o.Kind));
         foreach (var id in new[] { AnalysisIds.CumulativeDistributionPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot })
             Register<DistributionCurveOptions, DistributionCurveDraft, DistributionCurveEditor>(id + ".options.v1", o => new(o));
+        Register<PolarWorksheetOptions, PolarDraft, PolarEditor>(AnalysisIds.PolarPlot + ".options.v1", _ => new());
         Register<SankeyWorksheetOptions, SankeyDraft, SankeyEditor>(AnalysisIds.SankeyPlot + ".options.v1", _ => new());
         Register<PcaAnalysisOptions, PcaOptionDraft, PcaEditor>(AnalysisIds.Pca + ".options.v1", o => new(o));
         Register<FactorInputAnalysisOptions, FactorInputOptionDraft, FactorInputEditor>(AnalysisIds.FactorAnalysis + ".options.v1", o => new(o));

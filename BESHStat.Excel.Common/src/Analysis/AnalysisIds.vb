@@ -27,6 +27,7 @@ Option Strict On
         Public Const ViolinPlot As String = "graphics.violin-plot"
         Public Const CumulativeDistributionPlot As String = "graphics.cdf-plot"
         Public Const SankeyPlot As String = "graphics.sankey-plot"
+        Public Const PolarPlot As String = "graphics.polar-plot"
         Public Const RocCurve As String = "graphics.roc-curve"
         Public Const NormalPlot As String = "graphics.normal-plot"
         Public Const Pca As String = "multivariate.pca"

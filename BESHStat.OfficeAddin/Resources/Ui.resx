@@ -2150,4 +2150,118 @@
   <data name="sankey.shape" xml:space="preserve"><value>Check the number of columns selected for {0}.</value></data>
   <data name="sankey.alignment" xml:space="preserve"><value>Use the same worksheet and the same row boundaries for all roles.</value></data>
   <data name="sankey.no-data" xml:space="preserve"><value>Select at least one data row in addition to any heading row.</value></data>
+  <data name="PolarMenu" xml:space="preserve">
+    <value>Polar plot</value>
+  </data>
+  <data name="PolarInput" xml:space="preserve">
+    <value>Worksheet data</value>
+  </data>
+  <data name="PolarRadius" xml:space="preserve">
+    <value>Radius range</value>
+  </data>
+  <data name="PolarAngle" xml:space="preserve">
+    <value>Angle range</value>
+  </data>
+  <data name="PolarGroup" xml:space="preserve">
+    <value>Group range (optional)</value>
+  </data>
+  <data name="PolarHeadings" xml:space="preserve">
+    <value>First row contains headings</value>
+  </data>
+  <data name="PolarRangeHint" xml:space="preserve">
+    <value>Use aligned columns on one worksheet. Enter radii and angles as Excel numbers. If numeric and text groups share a caption, the legend labels them by type.</value>
+  </data>
+  <data name="PolarOptions" xml:space="preserve">
+    <value>Polar axes</value>
+  </data>
+  <data name="PolarUnit" xml:space="preserve">
+    <value>Angle unit</value>
+  </data>
+  <data name="PolarDegrees" xml:space="preserve">
+    <value>Degrees</value>
+  </data>
+  <data name="PolarRadians" xml:space="preserve">
+    <value>Radians</value>
+  </data>
+  <data name="PolarPercentage" xml:space="preserve">
+    <value>Percentage of a turn (0–100)</value>
+  </data>
+  <data name="PolarPercentageHint" xml:space="preserve">
+    <value>Enter 25 in a General-format cell for a quarter turn. Excel stores a cell displaying 25% as 0.25, which gives 0.9°. Multiply that stored fraction by 100 first.</value>
+  </data>
+  <data name="PolarRotation" xml:space="preserve">
+    <value>Positive direction</value>
+  </data>
+  <data name="PolarClockwise" xml:space="preserve">
+    <value>Clockwise</value>
+  </data>
+  <data name="PolarCounterclockwise" xml:space="preserve">
+    <value>Counterclockwise</value>
+  </data>
+  <data name="PolarZero" xml:space="preserve">
+    <value>Zero position</value>
+  </data>
+  <data name="PolarEast" xml:space="preserve">
+    <value>Right</value>
+  </data>
+  <data name="PolarNorth" xml:space="preserve">
+    <value>Top</value>
+  </data>
+  <data name="PolarWest" xml:space="preserve">
+    <value>Left</value>
+  </data>
+  <data name="PolarSouth" xml:space="preserve">
+    <value>Bottom</value>
+  </data>
+  <data name="PolarConnect" xml:space="preserve">
+    <value>Connect points in worksheet order</value>
+  </data>
+  <data name="PolarRadialTick" xml:space="preserve">
+    <value>Radial interval</value>
+  </data>
+  <data name="PolarAngularTick" xml:space="preserve">
+    <value>Angular interval</value>
+  </data>
+  <data name="PolarTickHint" xml:space="preserve">
+    <value>Blank intervals are automatic. Enter the angular step in the selected unit.</value>
+  </data>
+  <data name="PolarRadialInvalid" xml:space="preserve">
+    <value>Enter a positive finite radial interval or leave it blank.</value>
+  </data>
+  <data name="PolarAngularInvalid" xml:space="preserve">
+    <value>Enter a positive angular interval of at most one turn or leave it blank.</value>
+  </data>
+  <data name="PolarAppearance" xml:space="preserve">
+    <value>Chart appearance</value>
+  </data>
+  <data name="PolarTitle" xml:space="preserve">
+    <value>Chart title (optional)</value>
+  </data>
+  <data name="PolarLegend" xml:space="preserve">
+    <value>Show group legend</value>
+  </data>
+  <data name="PolarTruncated" xml:space="preserve">
+    <value>The input limit retains the first {1} of {2} aligned rows in {0}, including any heading row.</value>
+  </data>
+  <data name="PolarDrawingCapacity" xml:space="preserve">
+    <value>This plot exceeds the drawing capacity. The tables are available.</value>
+  </data>
+  <data name="PolarDrawingFit" xml:space="preserve">
+    <value>The polar labels and legend do not fit. Enlarge the chart, hide the legend or use wider tick spacing.</value>
+  </data>
+  <data name="PolarNativeReason" xml:space="preserve">
+    <value>The Office worksheet chart adapter cannot preserve numeric polar axes with equal physical units, rings, spokes and labels.</value>
+  </data>
+  <data name="polar.reference" xml:space="preserve">
+    <value>Select a valid range for {0}.</value>
+  </data>
+  <data name="polar.shape" xml:space="preserve">
+    <value>Select one continuous worksheet column for {0}.</value>
+  </data>
+  <data name="polar.alignment" xml:space="preserve">
+    <value>Select columns that cover the same rows on one worksheet.</value>
+  </data>
+  <data name="polar.no-data" xml:space="preserve">
+    <value>Select at least one complete radius and angle row below any headings.</value>
+  </data>
 </root>

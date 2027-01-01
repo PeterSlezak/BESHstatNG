@@ -29,7 +29,7 @@ public sealed partial class AnalysisPilotState
         }
         if (size == ChartSize(plot)) return true;
 
-        if (SankeySvg.IsSankey(plot))
+        if (SankeySvg.IsSankey(plot) || PolarSvg.IsPolar(plot))
         {
             // A valid viewport can be too small for a faithful route. Keep that
             // requested size and retire the previous picture and confirmation.

@@ -86,6 +86,7 @@ Imports System.Collections.Generic
         PropensityScoreMatching = 72
         Manova = 73
         SankeyPlot = 74
+        PolarPlot = 75
     End Enum
 
     ''' <summary>

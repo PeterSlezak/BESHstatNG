@@ -18,6 +18,44 @@ The radius and angle values on each worksheet row belong to the same observation
 
 ---
 
+## Office development pane
+
+Open **Graphics → Polar plot**. Select the radius and angle columns and, optionally, a group column. All ranges must cover the same rows on one worksheet. Leave **First row contains headings** selected if you included headings. For whole-column references the pane uses the populated worksheet extent. Review any reduced input before continuing.
+
+The defaults are **Degrees**, **Clockwise**, **Right**, connected points and automatic ticks. The zero position determines where the input angle 0 points. The direction determines which way positive angles increase from there. Negative angles and angles beyond one revolution wrap. Percentage angles use raw numbers on a 0–100 scale. In Excel, type `25` in a General-format cell for a quarter turn. A cell displaying `25%` normally stores `0.25`, which is only 0.9°. Convert such a cell with `=100*A2` and use the General-format result as the angle.
+
+Enter Excel numbers for radius and angle. Blanks, errors and nonnumeric values in either column omit that row from plotting. The row audit shows physical worksheet rows, source values and the reason for an omission. A zero is a valid observation. Negative radii shift the radial scale without reflecting angles. Group text is trimmed and case-sensitive. Numeric group IDs and text IDs remain distinct. A missing group omits the row when grouping is selected. Lines connect within each group in source order. A gap with a known group breaks its line. A missing pair without a group breaks all lines. A complete pair with a missing group is omitted without joining groups. To close a line, repeat its starting observation at the end.
+
+Automatic radii include zero and expand the data range to a readable interval. All zero radii use an initial scale of 0 to 1. Radial intervals use the radius unit. Angular intervals use the selected angle unit and can be any positive supported step up to a full turn. Automatic angular intervals are 45°, π/4 or 12.5 percentage points. The angular axis stops before a repeated full-turn label. Crowded axes can require a larger chart or wider intervals.
+
+Use **Validate inputs** for a read-only check. **Run analysis** retains the plot and tables in the pane. The report shows the effective radial limits and tick intervals, row admissions, exclusions and mathematical X and Y coordinates. Mathematical Y increases upward. Display Y increases downward, and the renderer applies that conversion when drawing.
+
+#### Worked check in Excel
+
+Paste this into `A1:C8`, select `A1:A8` for radius, `B1:B8` for angle and leave Group blank for the first run.
+
+| Radius | Angle | Group |
+|---:|---:|---|
+| 2 | 0 | A |
+| 1 | 90 | B |
+| 2 | 180 | A |
+| 1 | 270 | B |
+| 2 | 45 | A |
+| 0 | 123 | B |
+| 2 | 360 | A |
+
+Choose **Degrees**, **Right**, **Counterclockwise**, a radial interval of `0.5` and an angular interval of `45`. Clear **Connect points** for the first run. Radius 1 should be halfway to the outer ring at 2. Rows 2 and 8 coincide on the right and row 7 is at the centre. Row 6 is at mathematical (√2, √2). Add `C1:C8` as the group and enable lines. The audit should still contain seven plotted rows. Group A has four observations and Group B has three.
+
+#### Worksheet review and downloads
+
+Change the chart title, group legend or retained chart size to review the same calculation with a new layout. **Restore default size** returns to 560 × 560 CSS pixels. The plot is circular in a rectangular pane preview or download. If the measured labels cannot fit, use a larger size, hide the legend or increase a tick interval. The results tables remain available.
+
+Office offers a static worksheet picture for Polar plots. The worksheet chart adapter cannot preserve arbitrary numeric polar axes as a linked editable chart. Select **Allow a static worksheet image** to include the picture or select **Tables only**. Inspect the destination, actual chart dimensions and cell ranges, then confirm. Size and appearance changes require another inspection. Existing occupied cells require separate overwrite confirmation. The picture can be moved in Excel and resized proportionally. To change series values, run the analysis again and review the new output. The Windows chart workflow below produces an editable Excel chart.
+
+Use the retained plot for local **SVG**, **PNG** or **Raster PDF** downloads. PNG and PDF offer density choices. The PDF has 18 pt margins. Downloading is independent of permission to write a worksheet picture. See [Export Chart](../export-chart.md#office-development-pane).
+
+---
+
 ## When to use it
 
 Use a polar plot when angle or phase is an essential part of the measurement, for example:
@@ -269,6 +307,10 @@ When **Group ID** is supplied:
 With **Connect Points** selected, observations are connected independently within each group and in their original worksheet order. Rows belonging to another group are skipped without breaking the current group's line. A missing radius or angle breaks the affected group's line; a completely blank worksheet row breaks every grouped line.
 
 Rows with a valid radius and angle but a missing Group ID are omitted from a grouped plot.
+
+Excel number `1` and text `1` are separate group IDs. When their legend captions would be identical, the plot uses **1 (number)** and **1 (text)** in English, or **1 (číslo)** and **1 (text)** in Slovak. Close numbers may show extra digits, and a remaining caption collision may add a suffix such as **[2]**. The worksheet audit retains the original group cell and row. Points that share a position still overlap.
+
+**Slovensky.** Číslo `1` a text `1` tvoria samostatné skupiny. Pri rovnakom popise sa v legende rozlíšia ako **1 (číslo)** a **1 (text)**. Pri blízkych číslach sa môžu zobraziť ďalšie číslice alebo prípona ako **[2]**. Kontrola riadkov zachová pôvodnú bunku a číslo riadka.
 
 !!! note
     Grouping separates and styles observations; it does not calculate group means, bin angles, or otherwise aggregate the data.

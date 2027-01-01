@@ -203,6 +203,8 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     internal OutputDocument? PreparedDocument => document;
     private PortablePreview PresentPortable(OutputPlotArtifact plot) => portablePreviews.GetValue(plot, artifact =>
     {
+        if (PolarSvg.IsPolar(artifact))
+            return new(PolarSvg.Preview(artifact, Polar, strings, ChartSize(artifact), lifetime.Token, out var polarNotice), polarNotice);
         var preview = SankeySvg.IsSankey(artifact)
             ? SankeySvg.Preview(artifact, Sankey?.Appearance ?? new(), strings, ChartSize(artifact), lifetime.Token, out var notice)
             : PortableWorksheetCharts.Preview(artifact, strings, CdfAppearance, lifetime.Token, out notice, ChartSize(artifact));
@@ -334,6 +336,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
                         : IsAgreementInput ? typeof(PreparedAgreementIcc) : IsBlockedInput ? typeof(BlockedSubjectPreparation)
                         : IsSurvivalInput ? typeof(PreparedSurvivalInput)
                         : IsHotelling || IsClustering ? typeof(SpreadsheetRangeSetData)
+                        : Polar is not null ? typeof(PolarWorksheetInput)
                         : Sankey is not null ? typeof(SankeyWorksheetInput)
                         : IsMultivariate || UsesColumnRoleReview || IsProcessOrMatching ? typeof(SpreadsheetRangeData)
                         : IsCompetingRisk ? IsFineGray ? typeof(PreparedFineGrayInput) : typeof(PreparedCompetingRiskInput)
@@ -354,7 +357,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         }
     }
     private bool CanStartOperation => !disposed && preferenceSession?.Applying != true && !RequiresRecovery && !Picking && !Busy;
-    private bool CanUseSelectedRange => Sankey is null && !IsScalarInput && !IsRegressionModel && !IsAgreementInput && !IsPairedInput && !IsSurvivalInput &&
+    private bool CanUseSelectedRange => !UsesAlignedChartInput && !IsScalarInput && !IsRegressionModel && !IsAgreementInput && !IsPairedInput && !IsSurvivalInput &&
         !IndependentSamples && !IsHotelling && (UsesLabelFrequencies || Orientation != SpreadsheetGroupedOrientation.LongFormat);
     private bool HasInputDraft => IsScalarInput || EnteredCategoricalInput || CanUseSelectedRange ||
         IsHotelling && FirstPairedReference.Text.Length > 0 && SecondPairedReference.Text.Length > 0 ||
@@ -448,7 +451,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     public bool IsNegativeBinomial2 => draft is NegativeBinomial2OptionDraft;
     public bool IsZeroInflatedPoisson => draft is ZeroInflatedPoissonOptionDraft;
     public bool IsRegressionModel => draft is RegressionModelOptionDraft;
-    public bool UsesTypedInputPresentation => Sankey is not null || IsBlockedInput || IsCategoricalInput || IsAgreementInput || IsScalarInput || IsRankPair || IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate || UsesColumnRoleReview || IsProcessOrMatching;
+    public bool UsesTypedInputPresentation => UsesAlignedChartInput || IsBlockedInput || IsCategoricalInput || IsAgreementInput || IsScalarInput || IsRankPair || IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate || UsesColumnRoleReview || IsProcessOrMatching;
     private bool RequiresEmptyConfirmation => HasBoundedCorrespondenceReport || UsesTypedInputPresentation && !IsMultivariate;
     public RangeReferenceState FirstPairedReference => CategoryReference;
     public RangeReferenceState SecondPairedReference => ValueReference;
@@ -463,7 +466,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         get { MannWhitneyApplicationResult? prepared = null;
             return result?.TypedDetail is { } detail && detail.TryGet(ref prepared) ? prepared : null; }
     }
-    public string Interpretation => Sankey is not null || IsCategoricalInput || IsAgreementInput || IsRegressionModel || IsSurvivalInput || IsProcessOrMatching ? ""
+    public string Interpretation => UsesAlignedChartInput || IsCategoricalInput || IsAgreementInput || IsRegressionModel || IsSurvivalInput || IsProcessOrMatching ? ""
         : IsBlockedInput ? $"Subjects in worksheet rows, treatments in columns. Headers: {Header}."
         : IsPairedInput ? $"Paired worksheet rows; headers: {Header}" : $"{Orientation}; headers: {Header}";
     public event Action? Changed;
@@ -494,10 +497,11 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (IsScalarInput) OutputReference.SetDefault(StartCell);
         InputReference.Changed += ReferenceChanged; OutputReference.Changed += OutputReferenceChanged;
         CategoryReference.Changed += ReferenceChanged; ValueReference.Changed += ReferenceChanged;
-        if (IsSurvivalInput || IsCox || IsMmrm || IsLmm || IsCompetingRisk) { Destination = SpreadsheetOutputDestination.NewWorksheet; StartCell = newSheetCell; }
+        if (IsSurvivalInput || IsCox || IsMmrm || IsLmm || IsCompetingRisk || Polar is not null) { Destination = SpreadsheetOutputDestination.NewWorksheet; StartCell = newSheetCell; }
         if (strings is not null) strings.Changed += PreviewLanguageChanged;
         if (draft is DistributionCurveDraft curves) curves.AppearanceChanged += CurveAppearanceChanged;
         if (Sankey is { } sankey) sankey.AppearanceChanged += CurveAppearanceChanged;
+        if (Polar is { } polar) polar.AppearanceChanged += CurveAppearanceChanged;
         draft.Changed += OptionsChanged; host.Invalidated += Invalidate;
         if (draft is LinearModelOptionDraft linearDraft) linearDraft.ObservationPresentationChanged += ProjectLinearObservationWeights;
     }
@@ -625,6 +629,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         enteredSource = null; sourceToken = session = null;
         retainedLinearWeights = null;
         sankeyInput = null;
+        polarInput = null; polarConsentWasValidation = false;
         result = null; document = null; writtenDocument = null; fittedModel = null; SelectedFittedArtifact = null;
         lmmSummary = null; LmmComparison = null;
         AllowChartImage = TablesOnly = false;
@@ -647,7 +652,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         Orientation = SpreadsheetGroupedOrientation.GroupsInColumns; Header = draft.ResetInputHeader;
         Destination = SpreadsheetOutputDestination.CurrentWorksheet; StartCell = "J1"; NewSheetName = "BESHStat results";
         newSheetCell = "A1"; ChartPlacement = default; AllowChartImage = false; outputCellEdited = false;
-        if (IsSurvivalInput || IsCox || IsMmrm || IsLmm || IsCompetingRisk) { Destination = SpreadsheetOutputDestination.NewWorksheet; StartCell = newSheetCell; }
+        if (IsSurvivalInput || IsCox || IsMmrm || IsLmm || IsCompetingRisk || Polar is not null) { Destination = SpreadsheetOutputDestination.NewWorksheet; StartCell = newSheetCell; }
         if (IsScalarInput) OutputReference.SetDefault(StartCell);
         draft.Reset(); Code = RequiresRecovery ? "output.mutation-uncertain" : "input.not-acquired";
         Changed?.Invoke();
@@ -916,6 +921,12 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (draft is AgreementOptionDraft agreementDraft)
         {
             await AcquireAgreementWithinOperationAsync(agreementDraft, token, version);
+            return;
+        }
+        if (Polar is { } polar)
+        {
+            await AcquirePolarAsync(polar, token, version);
+            if (validationRequested && Accept(version, token)) await ValidatePolarAsync(polar, token, version);
             return;
         }
         if (Sankey is { } sankey)
@@ -2050,7 +2061,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         return false;
     }
 
-    private SpreadsheetAnalysisInput? PreparedInput => Sankey is not null ? sankeyInput : IsScalarInput ? scalarInput : IsAgreementInput ? agreement : IsSurvivalInput ? survival
+    private SpreadsheetAnalysisInput? PreparedInput => Polar is not null ? polarInput : Sankey is not null ? sankeyInput : IsScalarInput ? scalarInput : IsAgreementInput ? agreement : IsSurvivalInput ? survival
         : IsMultivariate ? multivariateInput : IsCategoricalInput ? categorical : IsBlockedInput ? blocked : IsPairedInput ? paired : IsRegressionModel || IsCompetingRisk ? regressionModel : UsesLabelFrequencies || UsesColumnRoleReview || IsProcessOrMatching ? source : grouped;
 
     private async Task<bool> CheckPreparedSourceAsync(CancellationToken token, long version)
@@ -2073,7 +2084,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         reducedInputIsReview = false;
         if (!approve)
         {
-            if (reviewOnly || IsDiscriminant || UsesColumnRoleReview || Sankey is not null) Invalidate();
+            if (reviewOnly || IsDiscriminant || UsesColumnRoleReview || UsesAlignedChartInput) Invalidate();
             Code = "input.truncation-declined";
             Changed?.Invoke();
             return Task.CompletedTask;
@@ -2081,6 +2092,11 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (reviewOnly && cohort is SpreadsheetRangeData snapshot)
             return Operation((token, version) => ValidateFactorOrDiscriminantAsync(snapshot, true, token, version));
         acceptedInputConsent = cohort;
+        if (Polar is { } polar && polarConsentWasValidation)
+        {
+            polarConsentWasValidation = false;
+            return Operation((token, version) => ValidatePolarAsync(polar, token, version));
+        }
         if (UsesColumnRoleReview && ancovaConsentIsReview && cohort is SpreadsheetRangeData ancovaSource)
             return Operation((token, version) => ValidateColumnRoleAsync(ancovaSource, token, version));
         return RunAsync();
@@ -2102,7 +2118,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             await AcquireWithinOperationAsync(token, version, allowSelection: CanUseSelectedRange);
         if (!Accept(version, token)) return;
         var preparedInput = PreparedInput;
-        if (Sankey is not null && RequiresInputConsent) return;
+        if (UsesAlignedChartInput && RequiresInputConsent) return;
         if (UsesColumnRoleReview && Current && preparedInput is SpreadsheetRangeData ancovaSource &&
             ReferenceEquals(acceptedInputConsent, ancovaSource) && Preview is null)
         {
@@ -2145,6 +2161,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             ManovaOptionDraft manovaDraft => manovaDraft.Capture(Header, AncovaReportCulture),
             AncovaOptionDraft ancovaDraft => ancovaDraft.Capture(Header, AncovaReportCulture),
             SpcOptionDraft or PsmOptionDraft => CaptureProcessOrMatchingOptions(),
+            PolarDraft polar => polar.Capture(strings?.Culture.TwoLetterISOLanguageName ?? "en"),
             SankeyDraft sankey => sankey.Capture(strings?.Culture.TwoLetterISOLanguageName ?? "en"),
             _ => draft.SnapshotForInput(Orientation, Header)
         };
@@ -2218,6 +2235,12 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         else if (IsMultivariate)
         {
             workerDocument = await RunMultivariateAsync(preparedInput, options, token, version);
+            if (!Accept(version, token) || workerDocument is null) return;
+            computed = ResultFromWorker(workerDocument);
+        }
+        else if (options is PolarWorksheetOptions polarOptions && preparedInput is PolarWorksheetInput polarSource)
+        {
+            workerDocument = await ComputePolarAsync(polarSource, polarOptions, token, version);
             if (!Accept(version, token) || workerDocument is null) return;
             computed = ResultFromWorker(workerDocument);
         }
@@ -2917,6 +2940,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (draft is LinearModelOptionDraft linearDraft) linearDraft.ObservationPresentationChanged -= ProjectLinearObservationWeights;
         retainedLinearWeights = null;
         if (Sankey is { } sankey) sankey.AppearanceChanged -= CurveAppearanceChanged;
+        if (Polar is { } polar) polar.AppearanceChanged -= CurveAppearanceChanged;
         draft.Changed -= OptionsChanged; host.Invalidated -= Invalidate; generation++; disposed = true;
         pending?.Cancel(); lifetime.Cancel(); Changed = null;
         QueueRetirement(); // Retire immediately, before asynchronous picker disposal can yield to a new owner.
@@ -2925,6 +2949,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         await retirement; source = null; grouped = null; paired = null; blocked = null; categorical = null; agreement = null; enteredSource = null;
         scalarInput = null; scalarDocumentIdentity = null; ScalarIssues = []; regressionModel = null;
         sankeyInput = null;
+        polarInput = null; polarConsentWasValidation = false;
         survival = null; survivalSources = null;
         result = null; document = null; geeSnapshot = null; geeRequest = null; worksheetWorkerRequest = null;
         predictionRequest = null; ClearOutput(); lifetime.Dispose();

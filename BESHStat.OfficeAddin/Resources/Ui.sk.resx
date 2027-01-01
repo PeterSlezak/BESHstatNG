@@ -2345,4 +2345,118 @@
   <data name="sankey.shape" xml:space="preserve"><value>Skontrolujte počet vybraných stĺpcov pre položku {0}.</value></data>
   <data name="sankey.alignment" xml:space="preserve"><value>Vo všetkých poliach použite rovnaký hárok a rovnaké hranice riadkov.</value></data>
   <data name="sankey.no-data" xml:space="preserve"><value>Vyberte aspoň jeden dátový riadok okrem prípadného riadka názvov.</value></data>
+  <data name="PolarMenu" xml:space="preserve">
+    <value>Polárny graf</value>
+  </data>
+  <data name="PolarInput" xml:space="preserve">
+    <value>Údaje hárka</value>
+  </data>
+  <data name="PolarRadius" xml:space="preserve">
+    <value>Rozsah polomeru</value>
+  </data>
+  <data name="PolarAngle" xml:space="preserve">
+    <value>Rozsah uhla</value>
+  </data>
+  <data name="PolarGroup" xml:space="preserve">
+    <value>Rozsah skupiny (voliteľné)</value>
+  </data>
+  <data name="PolarHeadings" xml:space="preserve">
+    <value>Prvý riadok obsahuje hlavičky</value>
+  </data>
+  <data name="PolarRangeHint" xml:space="preserve">
+    <value>Použite zarovnané stĺpce na jednom hárku. Polomery a uhly zadajte ako čísla v Exceli. Ak má číselná a textová skupina rovnaký popis, legenda ich označí podľa typu.</value>
+  </data>
+  <data name="PolarOptions" xml:space="preserve">
+    <value>Polárne osi</value>
+  </data>
+  <data name="PolarUnit" xml:space="preserve">
+    <value>Jednotka uhla</value>
+  </data>
+  <data name="PolarDegrees" xml:space="preserve">
+    <value>Stupne</value>
+  </data>
+  <data name="PolarRadians" xml:space="preserve">
+    <value>Radiány</value>
+  </data>
+  <data name="PolarPercentage" xml:space="preserve">
+    <value>Percentá otáčky (0–100)</value>
+  </data>
+  <data name="PolarPercentageHint" xml:space="preserve">
+    <value>Pre štvrť otáčky zadajte 25 do bunky so všeobecným formátom. Excel ukladá hodnotu zobrazenú ako 25 % ako 0,25. Tá predstavuje 0,9°. Uložený zlomok najprv vynásobte 100.</value>
+  </data>
+  <data name="PolarRotation" xml:space="preserve">
+    <value>Kladný smer</value>
+  </data>
+  <data name="PolarClockwise" xml:space="preserve">
+    <value>V smere hodinových ručičiek</value>
+  </data>
+  <data name="PolarCounterclockwise" xml:space="preserve">
+    <value>Proti smeru hodinových ručičiek</value>
+  </data>
+  <data name="PolarZero" xml:space="preserve">
+    <value>Poloha nuly</value>
+  </data>
+  <data name="PolarEast" xml:space="preserve">
+    <value>Vpravo</value>
+  </data>
+  <data name="PolarNorth" xml:space="preserve">
+    <value>Hore</value>
+  </data>
+  <data name="PolarWest" xml:space="preserve">
+    <value>Vľavo</value>
+  </data>
+  <data name="PolarSouth" xml:space="preserve">
+    <value>Dole</value>
+  </data>
+  <data name="PolarConnect" xml:space="preserve">
+    <value>Spojiť body v poradí riadkov hárka</value>
+  </data>
+  <data name="PolarRadialTick" xml:space="preserve">
+    <value>Radiálny interval</value>
+  </data>
+  <data name="PolarAngularTick" xml:space="preserve">
+    <value>Uhlový interval</value>
+  </data>
+  <data name="PolarTickHint" xml:space="preserve">
+    <value>Prázdne intervaly sa určia automaticky. Uhlový krok zadajte vo zvolenej jednotke.</value>
+  </data>
+  <data name="PolarRadialInvalid" xml:space="preserve">
+    <value>Zadajte kladný konečný radiálny interval alebo pole nechajte prázdne.</value>
+  </data>
+  <data name="PolarAngularInvalid" xml:space="preserve">
+    <value>Zadajte kladný uhlový interval najviac jednej otáčky alebo pole nechajte prázdne.</value>
+  </data>
+  <data name="PolarAppearance" xml:space="preserve">
+    <value>Vzhľad grafu</value>
+  </data>
+  <data name="PolarTitle" xml:space="preserve">
+    <value>Názov grafu (voliteľné)</value>
+  </data>
+  <data name="PolarLegend" xml:space="preserve">
+    <value>Zobraziť legendu skupín</value>
+  </data>
+  <data name="PolarTruncated" xml:space="preserve">
+    <value>Limit vstupu ponechá prvých {1} z {2} zarovnaných riadkov v {0} vrátane prípadnej hlavičky.</value>
+  </data>
+  <data name="PolarDrawingCapacity" xml:space="preserve">
+    <value>Graf prekračuje kapacitu vykreslenia. Tabuľky sú k dispozícii.</value>
+  </data>
+  <data name="PolarDrawingFit" xml:space="preserve">
+    <value>Polárne popisy a legenda sa nezmestia. Zväčšite graf, skryte legendu alebo zväčšite krok osi.</value>
+  </data>
+  <data name="PolarNativeReason" xml:space="preserve">
+    <value>Adaptér grafov hárka Office nedokáže zachovať číselné polárne osi s rovnakou fyzickou mierkou, kružnicami, lúčmi a popismi.</value>
+  </data>
+  <data name="polar.reference" xml:space="preserve">
+    <value>Vyberte platný rozsah pre {0}.</value>
+  </data>
+  <data name="polar.shape" xml:space="preserve">
+    <value>Vyberte jeden súvislý stĺpec hárka pre {0}.</value>
+  </data>
+  <data name="polar.alignment" xml:space="preserve">
+    <value>Vyberte stĺpce pokrývajúce rovnaké riadky na jednom hárku.</value>
+  </data>
+  <data name="polar.no-data" xml:space="preserve">
+    <value>Vyberte aspoň jeden úplný riadok s polomerom a uhlom pod prípadnými hlavičkami.</value>
+  </data>
 </root>

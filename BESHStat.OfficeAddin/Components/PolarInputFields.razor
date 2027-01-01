@@ -1,0 +1,22 @@
+@inject OfficeStrings Text
+
+<fieldset disabled="@State.Busy">
+    <legend>@Text["PolarInput"]</legend>
+    <RangeReferencePicker State="State.InputReference" Id="polar-radius" Label="@Text["PolarRadius"]"
+        PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
+    <RangeReferencePicker State="State.CategoryReference" Id="polar-angle" Label="@Text["PolarAngle"]"
+        PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
+    <RangeReferencePicker State="State.ValueReference" Id="polar-group" Label="@Text["PolarGroup"]"
+        PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
+    <label><input id="polar-headings" type="checkbox" @bind="Draft.Headings" /> @Text["PolarHeadings"]</label>
+    <p class="option-hint">@Text["PolarRangeHint"]</p>
+    <button id="polar-validate" type="button" disabled="@(!HostAvailable || State.Picking || State.RequiresRecovery || !Draft.IsValid)"
+        @onclick="State.ValidateAsync">@Text["SankeyValidate"]</button>
+    <button id="polar-reset" type="button" @onclick="State.Reset">@Text["SurvivalReset"]</button>
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public AnalysisPilotState State { get; set; } = default!;
+    [Parameter] public bool HostAvailable { get; set; }
+    private PolarDraft Draft => State.Polar!;
+}

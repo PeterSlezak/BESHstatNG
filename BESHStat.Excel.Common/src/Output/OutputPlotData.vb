@@ -12,6 +12,22 @@ Imports BESHStatNG.Core.parametric
 Public NotInheritable Class OutputPlotData
     Friend Const PreparedXYKind As String = "prepared-xy"
     Friend Const PreparedCategoricalKind As String = "prepared-categorical"
+    Friend Const PolarKind As String = "polar-drawing-v1"
+    Friend Const PolarCapacity As String = "polar.drawing-limit"
+
+    Friend Shared Function FromPolar(result As PolarPlotResult, firstRow As Integer,
+                                     displayCulture As Globalization.CultureInfo) As OutputPlotData
+        Dim payload = PolarPlotTransport.Write(result, firstRow, displayCulture)
+        Return New OutputPlotData(PolarKind, payload, "", payload.Length > 0, If(payload.Length > 0, "", PolarCapacity))
+    End Function
+
+    Public ReadOnly Property Polar As PolarDrawing
+        Get
+            If Kind <> PolarKind OrElse Not Available OrElse Not TransportAvailable Then Return Nothing
+            Return PolarPlotTransport.Read(Payload)
+        End Get
+    End Property
+
     Friend Const SankeyKind As String = "sankey-topology-v1"
     Friend Const SankeyCapacity As String = "sankey.drawing-limit"
 

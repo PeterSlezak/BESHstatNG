@@ -386,6 +386,8 @@ Imports System.Collections.Generic
                     {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, GetType(DistributionPlotOptions),
                     Function() New DistributionPlotOptions(SpreadsheetAnalysisKind.ViolinPlot), charts:=True),
                 DistributionCurveDescriptor(AnalysisIds.CumulativeDistributionPlot, SpreadsheetAnalysisKind.CumulativeDistributionPlot),
+                PreparedDescriptor(AnalysisIds.PolarPlot, SpreadsheetAnalysisKind.PolarPlot, "polar.worksheet.v1",
+                    {GetType(PolarWorksheetInput)}, GetType(PolarWorksheetOptions), Function() New PolarWorksheetOptions(), charts:=True),
                 PreparedDescriptor(AnalysisIds.SankeyPlot, SpreadsheetAnalysisKind.SankeyPlot, "sankey.worksheet.v1",
                     {GetType(SankeyWorksheetInput)}, GetType(SankeyWorksheetOptions), Function() New SankeyWorksheetOptions(), charts:=True),
                 DistributionCurveDescriptor(AnalysisIds.RocCurve, SpreadsheetAnalysisKind.RocCurve),

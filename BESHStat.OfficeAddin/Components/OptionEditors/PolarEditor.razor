@@ -1,0 +1,57 @@
+@using BESHStatNG.Core
+@implements IAnalysisOptionEditor<PolarDraft>
+@inject OfficeStrings Text
+
+<fieldset disabled="@Disabled">
+    <legend>@Text["PolarOptions"]</legend>
+    <label for="polar-unit">@Text["PolarUnit"]</label>
+    <select id="polar-unit" @bind="Draft.Unit">
+        <option value="@PolarAngleUnit.Degrees">@Text["PolarDegrees"]</option>
+        <option value="@PolarAngleUnit.Radians">@Text["PolarRadians"]</option>
+        <option value="@PolarAngleUnit.Percentage">@Text["PolarPercentage"]</option>
+    </select>
+    @if (Draft.Unit == PolarAngleUnit.Percentage)
+    {
+        <p class="option-hint" id="polar-percentage-hint">@Text["PolarPercentageHint"]</p>
+    }
+    <label for="polar-rotation">@Text["PolarRotation"]</label>
+    <select id="polar-rotation" @bind="Draft.Rotation">
+        <option value="@PolarRotation.Clockwise">@Text["PolarClockwise"]</option>
+        <option value="@PolarRotation.Counterclockwise">@Text["PolarCounterclockwise"]</option>
+    </select>
+    <label for="polar-zero">@Text["PolarZero"]</label>
+    <select id="polar-zero" @bind="Draft.Zero">
+        <option value="@PolarZeroAngle.East">@Text["PolarEast"]</option>
+        <option value="@PolarZeroAngle.North">@Text["PolarNorth"]</option>
+        <option value="@PolarZeroAngle.West">@Text["PolarWest"]</option>
+        <option value="@PolarZeroAngle.South">@Text["PolarSouth"]</option>
+    </select>
+    <label><input id="polar-connect" type="checkbox" @bind="Draft.ConnectPoints" /> @Text["PolarConnect"]</label>
+    <label for="polar-radial-tick">@Text["PolarRadialTick"]</label>
+    <input id="polar-radial-tick" inputmode="decimal" maxlength="24" @bind="Draft.Radial"
+        aria-invalid="@((!Draft.RadialValid).ToString().ToLowerInvariant())" aria-describedby="polar-tick-hint" />
+    @if (!Draft.RadialValid)
+    {
+        <p class="option-error" role="alert">@Text["PolarRadialInvalid"]</p>
+    }
+    <label for="polar-angular-tick">@Text["PolarAngularTick"]</label>
+    <input id="polar-angular-tick" inputmode="decimal" maxlength="24" @bind="Draft.Angular"
+        aria-invalid="@((!Draft.AngularValid).ToString().ToLowerInvariant())" aria-describedby="polar-tick-hint" />
+    @if (!Draft.AngularValid)
+    {
+        <p class="option-error" role="alert">@Text["PolarAngularInvalid"]</p>
+    }
+    <p class="option-hint" id="polar-tick-hint">@Text["PolarTickHint"]</p>
+</fieldset>
+
+<fieldset disabled="@Disabled">
+    <legend>@Text["PolarAppearance"]</legend>
+    <label for="polar-title">@Text["PolarTitle"]</label>
+    <input id="polar-title" maxlength="120" @bind="Draft.Title" />
+    <label><input id="polar-legend" type="checkbox" @bind="Draft.ShowLegend" /> @Text["PolarLegend"]</label>
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public PolarDraft Draft { get; set; } = default!;
+    [Parameter] public bool Disabled { get; set; }
+}
