@@ -88,7 +88,8 @@ public sealed partial class AnalysisPilotState
                         _ => "ChartReviewHelperSeries"
                     }) + (source?.HelperBounds is { } bounds ? " " + HelperRangeLabel(bounds) : "") +
                     " " + ChartText("ChartReviewNativeAppearance") +
-                    (PortableWorksheetCharts.UsesEqualPlotUnits(item.ArtifactId) ? " " + ChartText("ChartReviewInnerUnits") : ""),
+                    (PortableWorksheetCharts.UsesEqualPlotUnits(item.ArtifactId) ? " " + ChartText("ChartReviewInnerUnits") : "") +
+                    (item.ArtifactId == JitterGraphics.Id ? " " + ChartText("JitterNativeGroupKey") : ""),
                 PortableWorksheetCharts.ImageId => ChartText("ChartReviewPictureFidelity"),
                 _ => null
             };

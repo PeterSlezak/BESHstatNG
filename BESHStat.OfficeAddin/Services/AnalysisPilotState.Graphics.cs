@@ -41,7 +41,8 @@ public sealed partial class AnalysisPilotState
         graphicsConsentWasValidation = false;
     }
 
-    private sealed record GraphicsRole(int Index, int Group, SpreadsheetRangeReference Reference, string Handle);
+    private sealed record GraphicsRole(int Index, int Group, SpreadsheetRangeReference Reference, string Handle,
+        SpreadsheetRangeReference Original);
 
     private async Task AcquireGraphicsAsync(GraphicsDraft options, CancellationToken token, long version)
     {
@@ -52,28 +53,34 @@ public sealed partial class AnalysisPilotState
         var preferenceRevision = preferenceSession?.InputRevision ?? 0;
         var references = GraphicsReferences;
         var roles = new List<GraphicsRole>();
+        var jitter = options.Method == AnalysisIds.JitterPlot;
+        var jitterById = jitter && options.Get("grouping") == "id";
         await host.InvalidateAsync();
         if (!Accept(version, token)) return;
         for (var index = 0; index < options.Profile.Ranges.Length; index++)
         {
             var role = options.Profile.Ranges[index];
             var reference = references[index];
-            if (role.Optional && reference.Text.Length == 0) continue;
+            if (jitter && index == 1 && !jitterById) continue;
+            if (role.Optional && !jitterById && reference.Text.Length == 0) continue;
             InputRole = GraphicsCulture == "sk" ? role.Slovak : role.English;
             var reply = await reference.ResolveAsync(token);
             if (!Accept(version, token)) return;
             if (reply?.Reference is not { } shape || string.IsNullOrEmpty(reply.Handle) ||
                 string.IsNullOrEmpty(shape.WorksheetId))
             { Code = "graphics.reference"; return; }
-            if (role.SingleColumn && shape.ColumnCount != 1)
+            if ((role.SingleColumn || jitterById) && shape.ColumnCount != 1)
             { Code = "graphics.shape"; return; }
             if (reply.OriginalReference is { } original && RangeReferenceState.WholeColumns(original))
                 InputNotices = InputNotices.Append(new("input.columns-narrowed", InputRole, shape.RowCount, 0)).ToArray();
-            roles.Add(new(index, role.AlignmentGroup, shape, reply.Handle));
+            roles.Add(new(index, role.AlignmentGroup, shape, reply.Handle, reply.OriginalReference ?? shape));
         }
         InputRole = null;
         if (roles.Count == 0) { Code = "graphics.reference"; return; }
         var first = roles[0].Reference;
+        if (jitterById && (roles.Count != 2 || roles[0].Original.StartRow != roles[1].Original.StartRow ||
+            roles[0].Original.RowCount != roles[1].Original.RowCount))
+        { Code = "graphics.alignment"; return; }
         if (roles.Any(role => role.Reference.WorksheetId != first.WorksheetId || role.Reference.WorksheetName != first.WorksheetName))
         { Code = "graphics.alignment"; return; }
 
@@ -94,7 +101,7 @@ public sealed partial class AnalysisPilotState
             var prefix = probe.AdmitRectangle("active-document", first.WorksheetId, anchor.RowCount, columns, starts);
             var rows = prefix.CompleteRows;
             var headingRows = dumbbellOptions is null
-                ? (options.Headings ? 1 : 0)
+                ? (jitter ? (options.Get("heading") == "Required" ? 1 : 0) : (options.Headings ? 1 : 0))
                 : GraphicsBatch1012.DumbbellHeadingRows(dumbbellOptions, group.Key);
             if (rows <= headingRows) { Code = "graphics.no-data"; return; }
             reservation.AdmitRectangle("active-document", first.WorksheetId, rows, columns, starts);

@@ -617,7 +617,7 @@ Partial Public NotInheritable Class PortableOutputCodec
     Private Shared Function IsRetainedGraphicsPlot(id As String, referenceKey As String) As Boolean
         If id <> "plot-" & referenceKey Then Return False
         Select Case referenceKey
-            Case "scatter-plot-matrix", "xyz-3d-scatterplot", "dumbbell-plot", "ladder-plot", "bullet-chart", "convex-hull-plot", "kite-chart"
+            Case "scatter-plot-matrix", "xyz-3d-scatterplot", "dumbbell-plot", "ladder-plot", "bullet-chart", "convex-hull-plot", "kite-chart", "jitter-plot"
                 Return True
             Case Else
                 Return False
@@ -654,7 +654,9 @@ Partial Public NotInheritable Class PortableOutputCodec
                 Dim document = ReadChartDocument({payload})
                 Dim isXY = kind = OutputPlotData.PreparedXYKind
                 Dim label = If(isXY, "XY", "categorical")
-                Dim graphicsScene = isXY AndAlso id = "plot-dumbbell-plot" AndAlso referenceKey = "dumbbell-plot" AndAlso
+                Dim graphicsScene = isXY AndAlso
+                    ((id = "plot-dumbbell-plot" AndAlso referenceKey = "dumbbell-plot") OrElse
+                     (id = "plot-jitter-plot" AndAlso referenceKey = "jitter-plot")) AndAlso
                     geometry.Length <= OutputPlotData.GraphicsMaximumCharacters
                 If document.Id <> id OrElse document.Charts.Count <> 1 OrElse (geometry <> "" AndAlso Not graphicsScene) OrElse sources.Any() Then
                     Throw Invalid("Invalid prepared " & label & " plot envelope.")

@@ -88,10 +88,11 @@ export function pilotWorkbook() {
                         const labels = new Map();
                         const entry = { name, gapWidth: 150, overlap: 0, hasDataLabels: state.initialDataLabels,
                             labels, points: { getItemAt(index) {
+                                if (state.chartTextLabels === false) throw new TypeError("Linked text labels unavailable");
                                 if (!labels.has(index)) labels.set(index, { load() {} });
                                 return { dataLabel: labels.get(index) };
                             } },
-                            format: { line: {}, fill: { setSolidColor(color) { this.color = color; } } }, load() {},
+                            format: { line: { load() {} }, fill: { setSolidColor(color) { this.color = color; } } }, load() {},
                             setXAxisValues(range) {
                                 entry.xRange = range;
                                 state.chartOps.push(["setXAxisValues", state.syncs, name, range.address]);

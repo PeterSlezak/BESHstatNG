@@ -94,6 +94,7 @@ Imports System.Collections.Generic
         BulletChart = 80
         ConvexHull = 81
         KiteChart = 82
+        JitterPlot = 83
     End Enum
 
     ''' <summary>

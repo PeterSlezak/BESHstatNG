@@ -56,6 +56,7 @@ nav:
     - Kite Chart: methods/kite-chart.md
     - Categorical Histogram: methods/categorical-histogram.md
     - Violin Plot: methods/violin-plot.md
+    - Jitter Plot: methods/jitter-plot.md
     - Sankey Plot: methods/sankey-plot.md
     - Dumbbell Plot: methods/dumbbell-plot.md
     - Ladder Plot: methods/ladder-plot.md

@@ -154,7 +154,8 @@ export function validateProductionPlan(plan, intent, plots = []) {
                 (isPortableNative(plot) && (!validNativeScatter(plot.scatter) ||
                     (plot.renderer === "office.columns") !== (plot.scatter.columns != null) ||
                     typeof plot.scatter.displayTitle !== "boolean" || typeof plot.scatter.showLegend !== "boolean" ||
-                    !integer(plot.scatter.helperPositions, 10000))))) ||
+                    !(integer(plot.scatter.helperPositions, 10000) || plot.artifactId === "plot-jitter-plot" &&
+                        plot.scatter.helperPositions === 0 && plot.scatter.jitterGroupAxis != null))))) ||
             plot.bounds.endRow - plot.bounds.startRow + 1 > 84 || plot.bounds.endColumn - plot.bounds.startColumn + 1 > 16 ||
             region.artifactId !== plot.artifactId || region.mayMutate !== true || !equal(region.bounds, plot.bounds) ||
             !equal(intent.guards[i], plot.bounds) || plan.tables.some(table => intersects(table.bounds, plot.bounds)) ||

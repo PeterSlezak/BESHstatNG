@@ -1028,6 +1028,8 @@ When **Group by Column** is selected and the first selected cell is numeric, BES
 
 ## See also
 
+- [Jitter Plot](jitter-plot.md) for comparing individual observations with editable scatter markers.
+
 - [Histogram - Categorical](categorical-histogram.md)
 - [Box and Whiskers](box-and-whiskers.md)
 - [Histogram](histogram.md)

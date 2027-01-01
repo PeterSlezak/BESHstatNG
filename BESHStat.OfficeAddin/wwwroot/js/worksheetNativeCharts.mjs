@@ -25,6 +25,22 @@ const categoryDimension = plot => plot.scatter.columns ? "Categories" : "XValues
 const valueDimension = plot => plot.scatter.columns ? "Values" : "YValues";
 const valueAxisFormat = "0.##;0.##;0";
 const chartType = plot => plot.scatter.columns?.type ?? "XYScatter";
+const jitterPlot = plot => plot.artifactId === "plot-jitter-plot";
+const jitterAxisIndex = scatter => scatter.jitterGroupAxis === "x" ? 0 : 1;
+const jitterAxisFormat = scatter => `[<1]"";[>${scatter.series.length}]"";0`;
+
+function validJitter(scatter) {
+    if (scatter.jitterGroupAxis == null && scatter.jitterMarkerSize == null) return true;
+    if (!["x", "y"].includes(scatter.jitterGroupAxis) || !Number.isInteger(scatter.jitterMarkerSize) ||
+        scatter.jitterMarkerSize < 2 || scatter.jitterMarkerSize > 12 || !Array.isArray(scatter.series)) return false;
+    const axis = scatter.jitterGroupAxis;
+    return !scatter.columns && !scatter.hideY && scatter.showLegend === true && scatter.helperPositions === 0 &&
+        scatter[axis + "Minimum"] === 0 && scatter[axis + "Maximum"] === scatter.series.length + 1 &&
+        scatter[axis + "Major"] === 1 && scatter.series.every((series, index) =>
+            series?.markers && !series.connect && !series.plus && !series.diamond && series.legend === true &&
+            typeof series.name === "string" && series.name.startsWith(`${index + 1} | `) &&
+            Array.isArray(series[axis]) && series[axis].every(value => Math.abs(value - (index + 1)) <= .45000000000001));
+}
 const plottedSeriesType = (plot, series) => plot.scatter.columns?.type ?? seriesType(series);
 const helperWidth = series => 2 + Number(Boolean(series.provenance)) + Number(Boolean(series.pointKeys));
 const validPointKeys = (keys, length) => Array.isArray(keys) && keys.length === length &&
@@ -43,7 +59,7 @@ function validColumns(scatter) {
 
 export function validNativeScatter(scatter) {
     if (scatter == null) return true;
-    return (scatter.columns == null || typeof scatter.columns === "object" && validColumns(scatter)) && chartText(scatter.xTitle, 256) && chartText(scatter.yTitle, 256) &&
+    return validJitter(scatter) && (scatter.columns == null || typeof scatter.columns === "object" && validColumns(scatter)) && chartText(scatter.xTitle, 256) && chartText(scatter.yTitle, 256) &&
         finiteAxis(scatter.xMinimum, scatter.xMaximum) && finiteAxis(scatter.yMinimum, scatter.yMaximum) &&
         [scatter.automaticXRange, scatter.automaticYRange].every(flag => flag == null || typeof flag === "boolean") &&
         (scatter.horizontalGridlines == null && scatter.verticalGridlines == null ||
@@ -90,6 +106,7 @@ export function canWriteNativeChart(scope, sheet, plot) {
     if (isPortableNative(plot) || plot.artifactScoped && plot.renderer == null)
         return worksheetChartProbe(scope, sheet).native && plot.scatter && validNativeScatter(plot.scatter) &&
             (plot.renderer === "office.columns" ? plot.scatter.columns && worksheetChartProbe(scope, sheet).columns : !plot.scatter.columns) &&
+            (jitterPlot(plot) === (plot.scatter.jitterGroupAxis != null)) &&
             (plot.scatter.displayTitle === false || chartText(plot.caption, 256));
     if (plot.renderer != null) return false;
     return plot.placement != null && plot.scatter && validNativeScatter(plot.scatter) && chartText(plot.caption, 256) &&
@@ -225,6 +242,7 @@ function endpointFormula(source) {
 // The inspected backing block contains the remaining series and their ragged blanks.
 export function nativeBacking(plot, row, column, plan) {
     const scatter = plot.scatter;
+    if (jitterPlot(plot)) return jitterBacking(plot, plan);
     if (scatter.columns) {
         const { labels, pointKeys } = scatter.columns;
         const cols = 1 + scatter.series.length + Number(Boolean(pointKeys));
@@ -290,6 +308,45 @@ export function nativeBacking(plot, row, column, plan) {
         if (endpointLinks.length) return { bounds, values, sources, endpointLinks };
     }
     return { bounds, values, sources };
+}
+
+function jitterBacking(plot, plan) {
+    const artifactId = "jitter-plot-points";
+    const table = plan.tables.find(item => item.artifactId === artifactId);
+    const groups = plan.tables.find(item => item.artifactId === "jitter-plot-groups");
+    const { series } = plot.scatter;
+    if (!table || !groups || table.columnCount !== 6 || groups.columnCount !== 3 ||
+        groups.rowCount !== series.length + 1 ||
+        table.rowCount !== 1 + series.reduce((count, item) => count + item.x.length, 0)) return null;
+
+    let firstRow = 1;
+    const sources = [];
+    for (const [index, item] of series.entries()) {
+        const groupId = groups.cells[(index + 1) * 3].value;
+        const caption = groups.cells[(index + 1) * 3 + 1].value;
+        const count = groups.cells[(index + 1) * 3 + 2].value;
+        if (groupId.kind !== "number" || groupId.numberValue !== index + 1 ||
+            caption.kind !== "text" || item.name !== `${index + 1} | ${caption.textValue}` ||
+            count.kind !== "number" || count.numberValue !== item.x.length) return null;
+        for (const [ordinal, x] of item.x.entries()) {
+            const start = (firstRow + ordinal) * 6;
+            const group = table.cells[start].value;
+            const boundX = table.cells[start + 4].value, boundY = table.cells[start + 5].value;
+            if (group.kind !== "text" || group.textValue !== caption.textValue ||
+                boundX.kind !== "number" || boundX.numberValue !== x ||
+                boundY.kind !== "number" || boundY.numberValue !== item.y[ordinal]) return null;
+        }
+        const startRow = table.bounds.startRow + firstRow;
+        const endRow = startRow + item.x.length - 1;
+        const column = table.bounds.startColumn + 4;
+        sources.push({
+            x: { startRow, endRow, startColumn: column, endColumn: column },
+            y: { startRow, endRow, startColumn: column + 1, endColumn: column + 1 },
+            tableArtifactId: artifactId
+        });
+        firstRow += item.x.length;
+    }
+    return { bounds: null, values: null, sources };
 }
 
 export function writeWorksheetChartBacking(sheet, backing, portable) {
@@ -358,13 +415,17 @@ export function configureWorksheetNativeChart(sheet, artifact) {
         }
         native.markerStyle = markerStyle(series, plot, index);
         if (series.markers) {
-            native.markerForegroundColor = series.color;
+            native.markerForegroundColor = jitterPlot(plot) ? "#242424" : series.color;
             native.markerBackgroundColor = series.color;
         }
         native.format.line.color = series.color;
         native.format.line.lineStyle = lineStyle(series);
         if (series.weight != null && series.connect) native.format.line.weight = series.weight;
         if (series.plus) native.markerSize = 5;
+        if (jitterPlot(plot)) {
+            native.markerSize = scatter.jitterMarkerSize;
+            native.hasDataLabels = false;
+        }
         native.smooth = false;
         return { native, spec: series, xRange: x, yRange: y };
     });
@@ -399,6 +460,10 @@ export function configureWorksheetNativeChart(sheet, artifact) {
         native.minimum = minimum;
         native.maximum = maximum;
         if (Number.isFinite(major) && major > 0) native.majorUnit = major;
+        if (jitterPlot(plot)) {
+            native.tickLabelPosition = "Low";
+            if (index === jitterAxisIndex(scatter)) native.numberFormat = jitterAxisFormat(scatter);
+        }
         if (grid != null) {
             if (typeof native.majorGridlines?.load !== "function" || !("visible" in native.majorGridlines))
                 throw new TypeError("Chart gridline settings unavailable.");
@@ -655,6 +720,10 @@ export function loadWorksheetNativeChart(artifact, geometryProperties) {
     for (const entry of series) {
         entry.labels?.forEach(({ label }) => label.load(orientation ? "formula,position" : "formula"));
         entry.native.load(plot.scatter.columns ? "name,chartType,gapWidth,overlap" : "name,chartType");
+        if (jitterPlot(plot)) {
+            entry.native.load("markerStyle,markerSize,markerForegroundColor,markerBackgroundColor,smooth,hasDataLabels");
+            entry.native.format.line.load("lineStyle");
+        }
         if (correspondenceContribution(plot)) entry.native.load("hasDataLabels");
         if (typeof entry.native.getDimensionValues !== "function" ||
             typeof entry.native.getDimensionDataSourceString !== "function")
@@ -669,6 +738,7 @@ export function loadWorksheetNativeChart(artifact, geometryProperties) {
             : plot.scatter.columns?.mirror ? "minimum,maximum,majorUnit,positionAt,numberFormat" : "minimum,maximum,majorUnit");
         native.title.load("text");
         if (orientation) native.load(dendrogramHeightAxis(orientation, index) ? "numberFormat" : "tickLabelPosition");
+        if (jitterPlot(plot)) native.load(index === jitterAxisIndex(plot.scatter) ? "tickLabelPosition,numberFormat" : "tickLabelPosition");
         if (grid != null) native.majorGridlines.load("visible");
     }
 }
@@ -738,7 +808,8 @@ export function ownsWorksheetNativeState(artifact, state, worksheetName) {
             const { spec, xRange, yRange } = series[i];
             return name === spec.name && type === seriesType(spec) && marker === markerStyle(spec, plot, i) &&
                 smooth === false && colorMatches(color, spec.color) && line === lineStyle(spec) &&
-                (!spec.markers || colorMatches(fg, spec.color) && colorMatches(bg, spec.color) && (!spec.plus || size === 5)) &&
+                (!spec.markers || colorMatches(fg, jitterPlot(plot) ? "#242424" : spec.color) && colorMatches(bg, spec.color) &&
+                    (!spec.plus || size === 5) && (!jitterPlot(plot) || size === plot.scatter.jitterMarkerSize)) &&
                 (!spec.connect || spec.weight == null || near(weight, spec.weight)) &&
                 sameSource(x, xRange, worksheetName) && sameSource(y, yRange, worksheetName);
         });
@@ -767,11 +838,16 @@ export function verifyWorksheetNativeChart(artifact, sameNumber, worksheetName) 
                 : sameNumber(native.minimum, minimum) && sameNumber(native.maximum, maximum) &&
                   (major == null || sameNumber(native.majorUnit, major)) &&
                   (grid == null || native.majorGridlines.visible === grid) &&
+                  (!jitterPlot(plot) || native.tickLabelPosition === "Low" && (index !== jitterAxisIndex(plot.scatter) ||
+                      native.numberFormat === jitterAxisFormat(plot.scatter))) &&
                   (!columns?.mirror || native.positionAt === 0 && native.numberFormat === valueAxisFormat) &&
                   (!orientation || (dendrogramHeightAxis(orientation, index)
                       ? native.numberFormat === dendrogramHeightFormat(plot.scatter, index) : native.tickLabelPosition === "None")))) &&
         series.every(({ native, spec, x, y, xRange, yRange, xSource, ySource, labels }) => native.name === spec.name &&
             native.chartType === plottedSeriesType(plot, spec) &&
+            (!jitterPlot(plot) || native.markerStyle === "Circle" && native.markerSize === plot.scatter.jitterMarkerSize &&
+                native.markerForegroundColor?.toUpperCase() === "#242424" && native.markerBackgroundColor?.toUpperCase() === spec.color.toUpperCase() &&
+                native.smooth === false && native.hasDataLabels === false && native.format.line.lineStyle === "None") &&
             (columns ? native.gapWidth === columns.gapWidth && native.overlap === columns.overlap &&
                 (!correspondenceContribution(plot) || native.hasDataLabels === false) &&
                 Array.isArray(x.value) && x.value.length === columns.labels.length &&

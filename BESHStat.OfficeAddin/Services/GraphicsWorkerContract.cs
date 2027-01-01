@@ -86,12 +86,16 @@ internal static class GraphicsWorkerContract
             if (result.Artifacts.OfType<OutputDiagnosticArtifact>().Any(item => item.Severity == OutputDiagnosticSeverity.Fault))
                 return new(result.Artifacts);
             var id = "plot-" + profile.Key;
-            var caption = options.Local(profile.English, profile.Slovak);
+            var caption = method == AnalysisIds.JitterPlot && result.Native is { } jitter
+                ? jitter.Caption : options.Local(profile.English, profile.Slovak);
             var description = options.Local(profile.StaticReason, profile.SlovakStaticReason);
-            var payload = GraphicsSvg.Pack(result.Scene);
+            // The Jitter recipe accompanies the prepared XY chart even when the requested picture cannot fit.
+            var payload = result.JitterStyle is { } style ? GraphicsSvg.PackJitterStyle(style) : GraphicsSvg.Pack(result.Scene);
             var data = result.Native is null || payload.Length == 0
                 ? OutputPlotData.FromRetainedGraphics(payload, payload.Length == 0 ? "graphics.drawing-limit" : "", token)
                 : OutputPlotData.FromRetainedGraphics(payload, "", token, result.Native);
+            if (result.JitterStyle is not null && data.Kind != "prepared-xy")
+                data = OutputPlotData.FromRetainedGraphics("", "graphics.drawing-limit", token);
             var plot = new OutputPlotArtifact(id, profile.Key, caption, data, caption, description);
             var provenance = GraphicsData.Table("graphics-worksheet-sources", options.Local("Worksheet sources", "Zdroje v hárku"),
                 [options.Local("Role", "Úloha"), options.Local("Workbook", "Zošit"), options.Local("Worksheet", "Hárok"),
@@ -127,4 +131,5 @@ internal static class GraphicsWorkerContract
 
 [JsonSerializable(typeof(GraphicsWorkerRequest))]
 [JsonSerializable(typeof(GraphicsScene))]
+[JsonSerializable(typeof(JitterDrawingRecipe))]
 internal sealed partial class GraphicsWorkerJson : JsonSerializerContext;

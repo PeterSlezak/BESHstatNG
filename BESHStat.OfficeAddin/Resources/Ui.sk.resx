@@ -2469,6 +2469,7 @@
   <data name="GraphicsInvalidOption" xml:space="preserve"><value>Zadajte platné nastavenie grafu.</value></data>
   <data name="GraphicsTruncated" xml:space="preserve"><value>{0}. Do limitu vstupu sa zmestí prvých {1} z {2} zarovnaných riadkov. Skontrolujte a potvrďte zmenšený vstup.</value></data>
   <data name="GraphicsDrawingCapacity" xml:space="preserve"><value>Úplný graf prekračuje kapacitu vykresľovania. Dostupné výsledky zostávajú v tabuľkách.</value></data>
+  <data name="JitterDrawingFit" xml:space="preserve"><value>Bodový graf s posunom sa do zvolenej veľkosti nezmestí. Zväčšite šírku alebo výšku, prípadne spustite analýzu s menším počtom skupín.</value></data>
   <data name="GraphicsDrawingFit" xml:space="preserve"><value>Graf sa nezmestí do zvolenej veľkosti alebo pohľadu. Obnovte predvolenú veľkosť alebo upravte pohľad.</value></data>
   <data name="GraphicsResetView" xml:space="preserve"><value>Obnoviť pohľad</value></data>
   <data name="graphics.reference" xml:space="preserve"><value>Vyberte rozsah hárka pre {0}.</value></data>
@@ -2478,4 +2479,7 @@
   <data name="graphics.tile-limit" xml:space="preserve"><value>Vybrané prekrývajúce sa rozsahy prekračujú kapacitu sledovania zdrojov. Vyberte jednoduchšie rozsahy.</value></data>
   <data name="GraphicsResetViewAndInputs" xml:space="preserve"><value>Obnoviť vstup a nastavenia</value></data>
   <data name="DumbbellPrimaryHeadings" xml:space="preserve"><value>Primárne rozsahy obsahujú hlavičky</value></data>
+  <data name="JitterRangeHint" xml:space="preserve"><value>Vyberte jeden alebo viac stĺpcov meraní. Pri zoskupení podľa ID vyberte jeden stĺpec meraní a jeden stĺpec ID s rovnakými riadkami hárka.</value></data>
+  <data name="JitterLayoutHint" xml:space="preserve"><value>Posun bodov rozloží všetky body. Vycentrované stĺpce bodov rozložia presné zhody. Posun prebieha iba v osi skupín. Pri prekrývaní použite menšie značky alebo väčší graf.</value></data>
+  <data name="JitterNativeGroupKey" xml:space="preserve"><value>Upraviteľný graf používa celočíselné ID skupín. Názvy nájdete v legende alebo tabuľke skupín. Jednotlivé body presuniete úpravou prepojených buniek X a Y grafu.</value></data>
 </root>

@@ -2274,6 +2274,7 @@
   <data name="GraphicsInvalidOption" xml:space="preserve"><value>Enter a valid chart setting.</value></data>
   <data name="GraphicsTruncated" xml:space="preserve"><value>{0}. Only the first {1} of {2} aligned rows fit the input allowance. Review and confirm this reduced input.</value></data>
   <data name="GraphicsDrawingCapacity" xml:space="preserve"><value>The complete plot exceeds drawing capacity. The available results remain in the tables.</value></data>
+  <data name="JitterDrawingFit" xml:space="preserve"><value>The Jitter Plot picture cannot fit at this size. Increase its width or height, or run the analysis with fewer groups.</value></data>
   <data name="GraphicsDrawingFit" xml:space="preserve"><value>The chart does not fit the selected size or view. Restore the default size or adjust the view.</value></data>
   <data name="GraphicsResetView" xml:space="preserve"><value>Reset view</value></data>
   <data name="graphics.reference" xml:space="preserve"><value>Select a worksheet range for {0}.</value></data>
@@ -2283,4 +2284,7 @@
   <data name="graphics.tile-limit" xml:space="preserve"><value>The selected overlapping ranges exceed the source tracking capacity. Choose simpler ranges.</value></data>
   <data name="GraphicsResetViewAndInputs" xml:space="preserve"><value>Reset inputs and settings</value></data>
   <data name="DumbbellPrimaryHeadings" xml:space="preserve"><value>Primary ranges include headings</value></data>
+  <data name="JitterRangeHint" xml:space="preserve"><value>Select one or more measurement columns. Group by ID uses one measurement column and one ID column with the same worksheet rows.</value></data>
+  <data name="JitterLayoutHint" xml:space="preserve"><value>Jitter spreads all points. Centered stacks spreads exact ties. Spread moves points along the group axis only. Use smaller markers or a larger chart if points overlap.</value></data>
+  <data name="JitterNativeGroupKey" xml:space="preserve"><value>The editable chart uses integer group IDs. Match them to the legend or the Jitter groups table. Edit the linked Chart X and Chart Y cells to move individual points.</value></data>
 </root>

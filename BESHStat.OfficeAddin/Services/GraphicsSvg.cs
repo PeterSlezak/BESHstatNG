@@ -2,8 +2,11 @@ using System.Globalization;
 using System.Text.Json;
 using System.Xml.Linq;
 using BESHStatNG.Excel.Common;
+using BESHStatNG.Excel.Common.ChartPreparation;
 
 namespace BESHStat.OfficeAddin.Services;
+
+internal sealed record JitterDrawingRecipe(int Version, JitterGraphicsStyle Style);
 
 internal static class GraphicsSvg
 {
@@ -16,13 +19,35 @@ internal static class GraphicsSvg
     private static string Payload(OutputPlotArtifact plot) =>
         IsNative(plot) ? plot.Data?.GeometryPayload ?? "" : plot.Data?.Payload ?? "";
 
+    internal const string JitterFitNotice = "JitterDrawingFit";
+    internal static string PackJitterStyle(JitterGraphicsStyle style) =>
+        JsonSerializer.Serialize(new JitterDrawingRecipe(1, style), Json.JitterDrawingRecipe);
+
+    internal static JitterGraphicsStyle? JitterStyle(OutputPlotArtifact plot)
+    {
+        if (plot.Id != JitterGraphics.Id || !IsNative(plot)) return null;
+        var payload = Payload(plot);
+        if (payload.Length is > 0 and <= 256)
+        {
+            try
+            {
+                if (JsonSerializer.Deserialize(payload, Json.JitterDrawingRecipe) is
+                    { Version: 1, Style: { MarkerSize: >= 2 and <= 12 } style }) return style;
+            }
+            catch (JsonException) { return null; }
+        }
+        // Accept a report retained in the reviewed version, which carried the style in its scene.
+        return Retained(plot)?.Jitter is { MarkerSize: >= 2 and <= 12 } previous ? previous : null;
+    }
+
     private sealed record RetainedScene(GraphicsScene? Scene);
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<OutputPlotArtifact, RetainedScene> Scenes = new();
     private static GraphicsScene? Retained(OutputPlotArtifact plot) => Scenes.GetValue(plot,
         artifact => new(Unpack(Payload(artifact)))).Scene;
 
     internal static ChartViewport DefaultSize(OutputPlotArtifact plot) =>
-        Retained(plot) is { } scene ? new((int)scene.Width, (int)scene.Height) : new(720, 480);
+        plot.Id == JitterGraphics.Id ? new(JitterChartPreparation.DefaultWidth, JitterChartPreparation.DefaultHeight)
+        : Retained(plot) is { } scene ? new((int)scene.Width, (int)scene.Height) : new(720, 480);
 
     internal static string Pack(GraphicsScene? scene)
     {
@@ -44,10 +69,15 @@ internal static class GraphicsSvg
 
     private static bool Valid(GraphicsScene? scene)
     {
-        if (scene is not { Width: >= 100 and <= 2400, Height: >= 100 and <= 1800,
-            Marks.Length: > 0 and <= MaximumMarks } || scene.ViewData?.Length > 800000) return false;
+        return scene is { Width: >= 100 and <= 2400, Height: >= 100 and <= 1800 } &&
+            (scene.ViewData is null || scene.ViewData.Length <= 800000) && ValidMarks(scene.Marks);
+    }
+
+    private static bool ValidMarks(GraphicsMark[]? marks)
+    {
+        if (marks is not { Length: > 0 and <= MaximumMarks }) return false;
         int points = 0;
-        foreach (var mark in scene.Marks)
+        foreach (var mark in marks)
         {
             if (mark?.Coordinates is not { } xy || xy.Length > 24000 || (points += xy.Length) > 160000 ||
                 xy.Any(n => !double.IsFinite(n) || Math.Abs(n) > 24000) || mark.Size is < 0 or > 96 ||
@@ -76,16 +106,31 @@ internal static class GraphicsSvg
         CancellationToken token, out string? notice)
     {
         notice = "GraphicsDrawingCapacity";
-        if (!IsGraphics(plot) || Retained(plot) is not { } scene) return null;
-        if (view is not null && scene.ViewData is not null && plot.Id == "plot-" + GraphicsWorkflow.Profile(AnalysisIds.XYZ3DScatterplot).Key)
+        if (!IsGraphics(plot)) return null;
+        GraphicsScene? scene;
+        if (plot.Id == JitterGraphics.Id)
         {
-            try { scene = GraphicsBatch1011.ReviewXyz(scene, view, token); }
-            catch (Exception ex) when (ex is ArgumentException or JsonException or InvalidOperationException)
-            { notice = "GraphicsDrawingFit"; return null; }
-            if (!Valid(scene)) return null;
+            if (JitterStyle(plot) is not { } jitter || plot.Data?.PreparedXY is not { } chart) return null;
+            var size = viewport ?? DefaultSize(plot);
+            notice = JitterFitNotice;
+            if (!ChartViewport.TryCreate(size.Width, size.Height, out _)) return null;
+            // Lay out at final CSS size. No scene scaling can enlarge the point-sized markers.
+            scene = JitterDrawing.Draw(chart, jitter, size, token);
+            if (scene is null) return null;
+            if (!ValidMarks(scene.Marks)) { notice = "GraphicsDrawingCapacity"; return null; }
         }
-
-        notice = "GraphicsDrawingFit";
+        else
+        {
+            scene = Retained(plot);
+            if (scene is null) return null;
+            notice = "GraphicsDrawingFit";
+            if (view is not null && scene.ViewData is not null && plot.Id == "plot-" + GraphicsWorkflow.Profile(AnalysisIds.XYZ3DScatterplot).Key)
+            {
+                try { scene = GraphicsBatch1011.ReviewXyz(scene, view, token); }
+                catch (Exception ex) when (ex is ArgumentException or JsonException or InvalidOperationException) { return null; }
+                if (!Valid(scene)) return null;
+            }
+        }
         var width = viewport?.Width ?? scene.Width;
         var height = viewport?.Height ?? scene.Height;
         var scale = Math.Min(width / scene.Width, height / scene.Height);
@@ -116,7 +161,8 @@ internal static class GraphicsSvg
                     "path" => new XElement(Svg + "path", A("d", "M " + Pairs(" L "))),
                     "polygon" => new XElement(Svg + "polygon", A("points", Pairs(" "))),
                     _ => new XElement(Svg + "text", A("x", X(xy[0])), A("y", Y(xy[1])),
-                        A("font-size", mark.Size * scale), A("font-family", "Arial"), mark.Text)
+                        A("font-size", mark.Size * scale), A("font-family", "Arial"),
+                        plot.Id == JitterGraphics.Id && mark.CenterText ? A("text-anchor", "middle") : null, mark.Text)
                 };
                 element.SetAttributeValue("fill", mark.Fill);
                 if (mark.Kind != "text")

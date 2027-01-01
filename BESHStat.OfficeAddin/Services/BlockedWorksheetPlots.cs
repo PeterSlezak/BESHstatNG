@@ -48,6 +48,10 @@ public sealed record NativeWorksheetScatter(string XTitle, string YTitle, double
     public bool? AutomaticYRange { get; init; }
     public bool? HorizontalGridlines { get; init; }
     public bool? VerticalGridlines { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? JitterGroupAxis { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? JitterMarkerSize { get; init; }
 }
 
 public sealed record NativeWorksheetColumns(string Type, string[] Labels, int GapWidth, int Overlap, bool Mirror)

@@ -84,6 +84,22 @@ public sealed class PortableChartTests
         foreach (var plot in plots.Where(plot => routes[plot.ArtifactId] != "office.png"))
         {
             var scatter = plot.Scatter!;
+            if (plot.ArtifactId == JitterGraphics.Id)
+            {
+                var pointTable = plan.Tables.Single(item => item.ArtifactId == "jitter-plot-points");
+                var pointRow = pointTable.Bounds.StartRow + 1;
+                var x = pointTable.Bounds.StartColumn + 4;
+                var links = new List<PilotSeriesBinding>();
+                foreach (var item in scatter.Series)
+                {
+                    var last = pointRow + item.X.Length - 1;
+                    links.Add(new(new(pointRow, x, last, x), new(pointRow, x + 1, last, x + 1),
+                        TableArtifactId: pointTable.ArtifactId));
+                    pointRow = last + 1;
+                }
+                sources.Add(plot.ArtifactId, new("report", null, pointTable.ArtifactId, links));
+                continue;
+            }
             var ranges = new List<PilotSeriesBinding>();
             var column = intent.StartColumn;
             var firstDataRow = next + 1;

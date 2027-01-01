@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 Imports BESHStatNG.Core.regression
 Imports BESHStatNG.Excel.Common
 
@@ -201,6 +201,11 @@ Public Class Ribbon
     Public Sub OnbtmViolinPressed(control As IRibbonControl)
         Dim mwForm As New UibyID("Violin Plot", HelpTopic.ViolinPlot)
         mwForm.Show()
+    End Sub
+
+    Public Sub OnbtmJitterPressed(control As IRibbonControl)
+        Dim form As New UiJitterPlot(HelpTopic.JitterPlot)
+        form.Show()
     End Sub
 
     Public Sub OnbtmSankeyPressed(control As IRibbonControl)

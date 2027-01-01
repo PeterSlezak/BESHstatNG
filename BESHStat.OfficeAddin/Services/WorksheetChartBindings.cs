@@ -1,4 +1,5 @@
 using BESHStatNG.Excel.Common;
+using BESHStatNG.Excel.Common.ChartPreparation;
 
 namespace BESHStat.OfficeAddin.Services;
 
@@ -151,6 +152,7 @@ internal static class WorksheetChartBindings
         var scatter = plot.Scatter!;
         var column = plan.Target.StartColumn;
         var series = scatter.Series;
+        if (plot.ArtifactId == JitterGraphics.Id) return JitterReportSource(scatter, plan);
         if (scatter.Columns is { } columns)
         {
             var rows = columns.Labels.Length + 2;
@@ -201,6 +203,49 @@ internal static class WorksheetChartBindings
                 return null;
             return new(row, column, row + rows - 1, column + width - 1);
         }
+    }
+
+    internal static PilotChartSeriesSource? JitterReportSource(NativeWorksheetScatter scatter, OfficeOutputPlan plan)
+    {
+        if (scatter.HelperPositions != 0 ||
+            plan.Tables.SingleOrDefault(item => item.ArtifactId == JitterChartPreparation.PointsId) is not { ColumnCount: 6 } points ||
+            plan.Tables.SingleOrDefault(item => item.ArtifactId == JitterChartPreparation.GroupsId) is not { ColumnCount: 3 } groups ||
+            groups.RowCount != scatter.Series.Count + 1 ||
+            points.RowCount != 1 + scatter.Series.Sum(series => series.X.Length))
+            return null;
+
+        var bindings = new List<PilotSeriesBinding>(scatter.Series.Count);
+        var first = 1;
+        foreach (var (series, index) in scatter.Series.Select((series, index) => (series, index)))
+        {
+            var group = (index + 1) * groups.ColumnCount;
+            var id = groups.Cells[group].Value;
+            var name = groups.Cells[group + 1].Value;
+            var count = groups.Cells[group + 2].Value;
+            if (id.Kind != "number" || id.NumberValue != index + 1 || name.Kind != "text" ||
+                series.Name != FormattableString.Invariant($"{index + 1} | {name.TextValue}") ||
+                count.Kind != "number" || count.NumberValue != series.X.Length ||
+                series.X.Length == 0 || series.X.Length != series.Y.Length || !series.Markers || series.Connect)
+                return null;
+
+            for (var point = 0; point < series.X.Length; point++)
+            {
+                var cell = (first + point) * points.ColumnCount;
+                var pointGroup = points.Cells[cell].Value;
+                var x = points.Cells[cell + JitterChartPreparation.XColumn].Value;
+                var y = points.Cells[cell + JitterChartPreparation.YColumn].Value;
+                if (pointGroup.Kind != "text" || pointGroup.TextValue != name.TextValue ||
+                    x.Kind != "number" || x.NumberValue != series.X[point] ||
+                    y.Kind != "number" || y.NumberValue != series.Y[point])
+                    return null;
+            }
+            var row = points.Bounds.StartRow + first;
+            bindings.Add(new(Range(row, points.Bounds.StartColumn + JitterChartPreparation.XColumn, series.X.Length),
+                Range(row, points.Bounds.StartColumn + JitterChartPreparation.YColumn, series.Y.Length),
+                TableArtifactId: points.ArtifactId));
+            first += series.X.Length;
+        }
+        return new("report", null, points.ArtifactId, bindings);
     }
 
     private static PilotSeriesBinding? ReportLink(OfficeOutputPlan plan, string plotId, NativeWorksheetSeries series)

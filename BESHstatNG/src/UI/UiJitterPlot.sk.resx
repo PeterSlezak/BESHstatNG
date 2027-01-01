@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Text" xml:space="preserve"><value>Bodový graf s posunom</value></data>
+  <data name="GroupingLabel" xml:space="preserve"><value>Zoskupenie</value></data>
+  <data name="MeasurementsLabel" xml:space="preserve"><value>Merania</value></data>
+  <data name="GroupIdsLabel" xml:space="preserve"><value>ID skupín</value></data>
+  <data name="HeadingsLabel" xml:space="preserve"><value>Hlavičky</value></data>
+  <data name="LayoutLabel" xml:space="preserve"><value>Rozloženie</value></data>
+  <data name="Hint" xml:space="preserve"><value>Posun bodov rozloží všetky body. Vycentrované stĺpce bodov rozložia presné zhody. Posun prebieha iba v osi skupín.</value></data>
+  <data name="OrientationLabel" xml:space="preserve"><value>Orientácia</value></data>
+  <data name="SpreadLabel" xml:space="preserve"><value>Rozpätie posunu (0–0,45)</value></data>
+  <data name="PaletteLabel" xml:space="preserve"><value>Paleta skupín</value></data>
+  <data name="MarkerLabel" xml:space="preserve"><value>Veľkosť značky (b)</value></data>
+  <data name="TitleLabel" xml:space="preserve"><value>Názov grafu</value></data>
+  <data name="WidthLabel" xml:space="preserve"><value>Šírka (b)</value></data>
+  <data name="HeightLabel" xml:space="preserve"><value>Výška (b)</value></data>
+  <data name="Grid" xml:space="preserve"><value>Mriežka stupnice meraní</value></data>
+  <data name="Counts" xml:space="preserve"><value>Zobraziť veľkosti vzoriek</value></data>
+  <data name="DestinationBox" xml:space="preserve"><value>Výstup</value></data>
+  <data name="ExistingSheet" xml:space="preserve"><value>Rozsah výstupu</value></data>
+  <data name="NewSheet" xml:space="preserve"><value>Nový hárok</value></data>
+  <data name="NewBook" xml:space="preserve"><value>Nový zošit</value></data>
+  <data name="TablesOnly" xml:space="preserve"><value>Iba tabuľky</value></data>
+  <data name="ComputeButton" xml:space="preserve"><value>Vypočítať</value></data>
+  <data name="ResetButton" xml:space="preserve"><value>Obnoviť</value></data>
+  <data name="HelpButtonControl" xml:space="preserve"><value>Pomocník</value></data>
+  <data name="Columns" xml:space="preserve"><value>Zoskupiť podľa stĺpca</value></data>
+  <data name="Ids" xml:space="preserve"><value>Zoskupiť podľa ID</value></data>
+  <data name="Auto" xml:space="preserve"><value>Automaticky</value></data>
+  <data name="Required" xml:space="preserve"><value>Prvý riadok obsahuje hlavičky</value></data>
+  <data name="NoHeadings" xml:space="preserve"><value>Bez hlavičiek</value></data>
+  <data name="Jitter" xml:space="preserve"><value>Posun bodov</value></data>
+  <data name="Centered" xml:space="preserve"><value>Vycentrované stĺpce bodov</value></data>
+  <data name="Vertical" xml:space="preserve"><value>Zvislá</value></data>
+  <data name="Horizontal" xml:space="preserve"><value>Vodorovná</value></data>
+  <data name="Grayscale" xml:space="preserve"><value>Odtiene sivej</value></data>
+  <data name="InvalidSpread" xml:space="preserve"><value>Zadajte rozpätie posunu od 0 do 0,45.</value></data>
+  <data name="InvalidRange" xml:space="preserve"><value>Vyberte súvislý rozsah hárka.</value></data>
+  <data name="InvalidPair" xml:space="preserve"><value>Vyberte jeden stĺpec ID a jeden stĺpec meraní na tom istom hárku s rovnakými hranicami riadkov.</value></data>
+  <data name="InputReview" xml:space="preserve"><value>Kontrola vstupu</value></data>
+  <data name="LinkedCells" xml:space="preserve"><value>Bodový graf používa upraviteľné stĺpce X a Y grafu. Excel môže zobraziť ID skupín s legendou.</value></data>
+  <data name="KeyedLabels" xml:space="preserve"><value>Graf používa celočíselné ID skupín. Názvy nájdete v legende alebo tabuľke skupín.</value></data>
+</root>

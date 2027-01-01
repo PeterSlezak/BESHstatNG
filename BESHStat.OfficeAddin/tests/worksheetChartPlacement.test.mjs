@@ -1968,3 +1968,172 @@ test("managed Dumbbell worksheet series remain range linked through helper edits
         t.diagnostic(JSON.stringify(linkEvidence));
     } finally { await writer.dispose(); }
 });
+
+test("managed Jitter keeps editable scatter coordinates and a keyed legend without text labels", async t => {
+    const evidence = process.env.BESH_JITTER_EVIDENCE;
+    assert.ok(evidence, "The focused managed Debug test supplies this payload.");
+    const { plan, intent, plots } = JSON.parse(readFileSync(evidence + "/jitter-native-worksheet.json", "utf8"));
+    const [plot] = plots;
+    const fake = pilotWorkbook();
+    fake.state.nativeCharts = true;
+    fake.state.chartTextLabels = false;
+    fake.state.expectChartSeed = true;
+    fake.state.setCell(2, 1, 123, "Double");
+    const writer = createProductionWriter(fake.scope);
+    try {
+        const pin = await writer.pinSource(fake.state.snapshot());
+        intent.workbookIdentity = pin.sessionIdentity;
+        assert.equal(plot.scatter.helperPositions, 0);
+        plot.helperAllowance = 0;
+        const mismatch = structuredClone(plots);
+        mismatch[0].scatter.series[1].y[0] = 10.1;
+        const before = fake.state.mutations;
+        const refused = await writer.prepareOutput(plan, plotIntent(intent, plan, mismatch, "jitter-wrong-cell"), pin.sourceToken, mismatch);
+        assert.equal(refused.code, "output.chart-backing-unavailable");
+        assert.equal(fake.state.mutations, before);
+        const inspection = await writer.prepareOutput(plan, intent, pin.sourceToken, plots);
+        assert.equal(inspection.code, "workbook.ok");
+        assert.deepEqual(inspection.chartRoutes, { [plot.artifactId]: "office.xy" });
+        assert.deepEqual(inspection.plotDimensions, [{ width: 540, height: 330 }]);
+        const links = inspection.chartSeriesSources[plot.artifactId];
+        const audit = plan.tables.find(table => table.artifactId === "jitter-plot-points").bounds;
+        assert.equal(links.kind, "report");
+        assert.equal(links.helperBounds, null);
+        const first = audit.startRow + 1, x = audit.startColumn + 4, y = x + 1;
+        assert.deepEqual(links.series, [
+            { x: bounds(first, x, first + 3, x), y: bounds(first, y, first + 3, y), tableArtifactId: "jitter-plot-points" },
+            { x: bounds(first + 4, x, first + 4, x), y: bounds(first + 4, y, first + 4, y), tableArtifactId: "jitter-plot-points" }
+        ]);
+        assert.equal(fake.state.mutations, before);
+        const written = await writer.execute(plan, intent, null);
+        assert.equal(written.code, "output.completed");
+        const [chart] = fake.charts;
+        assert.equal(fake.charts.length, 1);
+        assert.equal(fake.images.length, 0);
+        assert.equal(chart.chartType, "XYScatter");
+        assert.equal(chart.legend.visible, true);
+        const axis = chart.axes.categoryAxis;
+        assert.deepEqual([axis.minimum, axis.maximum, axis.majorUnit, axis.tickLabelPosition, axis.numberFormat],
+            [0, 3, 1, "Low", '[<1]"";[>2]"";0']);
+        assert.deepEqual(chart.series.items.map(series => series.name), ["1 | First", "2 | =SUM(1,2)"]);
+        assert.ok(chart.series.items.every(series => series.chartType === "XYScatter" && series.markerStyle === "Circle" &&
+            series.markerSize === 7 && series.markerForegroundColor === "#242424" && series.format.line.lineStyle === "None" &&
+            series.smooth === false && !series.hasDataLabels && series.labels.size === 0));
+        const read = () => Promise.all(chart.series.items.map(async series => ({
+            x: await boundValues({ ...fake, plan }, series, "x"), y: await boundValues({ ...fake, plan }, series, "y")
+        })));
+        const expected = [{ x: [.7, 1.3, 1, 1], y: [10, 10, 20, 30] }, { x: [2], y: [10] }];
+        assert.deepEqual(await read(), expected);
+        fake.state.sheetId = chart.sheetId;
+        fake.state.setCell(first + 4, y, 11, "Double");
+        const edited = await read();
+        assert.deepEqual(edited, [expected[0], { x: [2], y: [11] }]);
+        fake.state.setCell(first + 4, y, 10, "Double");
+        assert.deepEqual(await read(), expected);
+        assert.equal(fake.cells.get("sheet-1:2:1").value, 123);
+        const types = chart.series.items.map(series => ({
+            kind: series.chartType, x: series.xRange.address, y: series.yRange.address, name: series.name
+        }));
+        const proof = { dimensions: inspection.plotDimensions, links, series: types, expected, edited, restored: await read(),
+            refused: refused.code };
+        writeFileSync(evidence + "/office-native-ranges.json", JSON.stringify(proof, null, 2));
+        t.diagnostic(JSON.stringify(proof));
+    } finally { await writer.dispose(); }
+});
+
+test("managed Jitter refuses denied destination and stale source confirmations before writing", async t => {
+    const evidence = process.env.BESH_JITTER_EVIDENCE;
+    assert.ok(evidence, "The focused managed Debug test supplies this payload.");
+    const fixture = JSON.parse(readFileSync(evidence + "/jitter-native-worksheet.json", "utf8"));
+    const codes = {};
+    for (const change of ["denied", "stale"]) {
+        const { plan, intent, plots } = structuredClone(fixture);
+        const fake = pilotWorkbook();
+        fake.state.nativeCharts = true;
+        const writer = createProductionWriter(fake.scope);
+        try {
+            const pin = await writer.pinSource(fake.state.snapshot());
+            intent.workbookIdentity = pin.sessionIdentity;
+            const occupied = "occupied-jitter";
+            if (change === "denied") {
+                fake.sheets.set(occupied, { id: occupied, name: "Jitter output" });
+                const first = plan.tables[0].bounds;
+                fake.cells.set(`${occupied}:${first.startRow}:${first.startColumn}`,
+                    { value: "Keep me", formula: "Keep me", format: "General", type: "String" });
+                plan.target = { ...plan.target, destination: 0, worksheetName: "Jitter output" };
+                Object.assign(intent, plan.target, { worksheetIdentity: occupied });
+            }
+            const inspected = await writer.prepareOutput(plan, intent, pin.sourceToken, plots);
+            assert.equal(inspected.code, "workbook.ok");
+            assert.equal(inspected.state, change === "denied" ? 1 : 0);
+            let result;
+            if (change === "denied") {
+                result = await writer.execute(plan, intent, { inspection: inspected, approved: false });
+                assert.equal(result.state, 1);
+            } else {
+                fake.state.setCell(2, 1, 123, "Double");
+                result = await writer.execute(plan, intent, null);
+                assert.equal(result.code, "output.consent-stale");
+            }
+            assert.equal(fake.state.mutations, 0);
+            assert.equal(fake.state.added, 0);
+            assert.equal(fake.charts.length, 0);
+            assert.equal(fake.images.length, 0);
+            codes[change] = result.code;
+        } finally { await writer.dispose(); }
+    }
+    writeFileSync(evidence + "/office-native-refusals.json", JSON.stringify(codes, null, 2));
+    t.diagnostic(JSON.stringify(codes));
+});
+
+test("JP2 Jitter publishes the native group map when its picture cannot fit", async t => {
+    const directory = process.env.BESH_JITTER_EVIDENCE;
+    assert.ok(directory, "Use current managed Debug evidence from the refused preview.");
+    const { plan, intent, plots } = JSON.parse(readFileSync(directory + "/jp2-small-native.json", "utf8"));
+    const [plot] = plots;
+    assert.equal(plot.renderer, "office.xy");
+    assert.equal(plot.svg, "");
+    assert.equal(plot.allowStaticImage, false);
+    assert.deepEqual([plot.width, plot.height], [420, 224]);
+    const fake = pilotWorkbook();
+    fake.state.nativeCharts = true;
+    fake.state.chartTextLabels = false;
+    const writer = createProductionWriter(fake.scope);
+    try {
+        const pin = await writer.pinSource(fake.state.snapshot());
+        intent.workbookIdentity = pin.sessionIdentity;
+        const prepared = await writer.prepareOutput(plan, intent, pin.sourceToken, plots);
+        assert.equal(prepared.code, "workbook.ok");
+        assert.deepEqual(prepared.plotDimensions, [{ width: 315, height: 168 }]);
+        const links = prepared.chartSeriesSources[plot.artifactId];
+        assert.equal(links.kind, "report");
+        assert.equal(links.helperBounds, null);
+        assert.equal(links.series.length, 20);
+        assert.equal(fake.state.mutations, 0);
+        const written = await writer.execute(plan, intent, null);
+        assert.equal(written.code, "output.completed");
+        const [chart] = fake.charts;
+        assert.equal(fake.charts.length, 1);
+        assert.equal(fake.images.length, 0);
+        assert.equal(chart.chartType, "XYScatter");
+        assert.equal(chart.legend.visible, true);
+        const yAxis = chart.axes.valueAxis;
+        assert.deepEqual([yAxis.minimum, yAxis.maximum, yAxis.majorUnit, yAxis.numberFormat], [0, 21, 1, '[<1]"";[>20]"";0']);
+        const series = [];
+        for (const [index, item] of chart.series.items.entries()) {
+            const group = index + 1;
+            assert.equal(item.name, `${group} | Treatment group ${String(group).padStart(2, "0")}`);
+            assert.equal(item.markerSize, 12);
+            assert.equal(item.markerStyle, "Circle");
+            assert.equal(item.chartType, "XYScatter");
+            assert.deepEqual(await boundValues({ ...fake, plan }, item, "x"), [group]);
+            assert.deepEqual(await boundValues({ ...fake, plan }, item, "y"), [group]);
+            series.push({ group, name: item.name, markerPoints: item.markerSize, x: item.xRange.address, y: item.yRange.address });
+        }
+        assert.equal(series.length, 20);
+        writeFileSync(directory + "/jp2-native-worksheet-readback.json", JSON.stringify({
+            dimensions: prepared.plotDimensions, links, series
+        }, null, 2));
+        t.diagnostic("Verified 20 singleton report links and 12 pt native markers from a retained fit refusal.");
+    } finally { await writer.dispose(); }
+});

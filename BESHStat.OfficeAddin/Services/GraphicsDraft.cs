@@ -31,7 +31,18 @@ public sealed class GraphicsDraft : AnalysisOptionDraft
         else NotifyChanged();
     }
 
-    internal bool Valid(GraphicsSetting setting) => setting.Accepts(values[setting.Key]);
+    internal bool Valid(GraphicsSetting setting)
+    {
+        var value = values[setting.Key];
+        if (Method != AnalysisIds.JitterPlot) return setting.Accepts(value);
+        return setting.Key switch
+        {
+            "spread" => JitterGraphics.TrySpread(value, "sk", out _),
+            "size" => JitterGraphics.ValidSize(value, out _),
+            "title" => JitterGraphics.ValidTitle(value),
+            _ => setting.Accepts(value)
+        };
+    }
     internal bool ViewValid => Profile.Settings.All(setting => !setting.ViewOnly || Valid(setting));
 
     internal void ResetView()

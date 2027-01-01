@@ -3,7 +3,11 @@
 
 <fieldset>
     <legend>@Text["GraphicsOptions"]</legend>
-    @foreach (var setting in Draft.Profile.Settings)
+    @if (IsJitter)
+    {
+        <p class="option-hint">@Text["JitterLayoutHint"]</p>
+    }
+    @foreach (var setting in Draft.Profile.Settings.Where(setting => !IsJitter || !JitterGraphics.IsInputSetting(setting)))
     {
         var id = "graphics-option-" + Draft.Profile.Key + "-" + setting.Key;
         var label = Slovak ? setting.Slovak : setting.English;
@@ -55,4 +59,5 @@
         Draft.Edit(setting, args.Value?.ToString() ?? "");
 
     private bool Slovak => Text.Culture.TwoLetterISOLanguageName == "sk";
+    private bool IsJitter => Draft.Method == BESHStatNG.Excel.Common.AnalysisIds.JitterPlot;
 }

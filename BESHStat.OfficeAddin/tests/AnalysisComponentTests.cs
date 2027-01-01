@@ -673,6 +673,44 @@ public sealed class AnalysisComponentTests
     }
 
     [TestMethod]
+    [DataRow("en-US", "Jitter Plot")]
+    [DataRow("sk-SK", "Bodový graf s posunom")]
+    public async Task JitterDropdownOpensLocalizedEditorAndResets(string locale, string caption)
+    {
+        var storage = new OfficePreferenceTests.Storage { Saved = OfficePreferenceTests.Snapshot().ToData(), SavedForceEnglish = false };
+        await using var services = Services().AddSingleton<IOfficeWorkspaceBrowser>(new OfficePreferenceTests.Browser(locale))
+            .AddSingleton<IOfficePreferenceStorage>(storage).AddSingleton<IOfficeHostReadiness>(new Ready(HostState.Excel))
+            .BuildServiceProvider();
+        await using var renderer = new EventRenderer(services);
+        await renderer.Mount<App>();
+        await renderer.InitializationSettled();
+        await renderer.Change("analysis-group", "Graphics");
+        var options = renderer.Options("analysis-method").ToList();
+        var violin = options.FindIndex(option => option.Value == AnalysisIds.ViolinPlot);
+        Assert.IsTrue(violin > 0);
+        Assert.AreEqual(AnalysisIds.JitterPlot, options[violin + 1].Value);
+        Assert.AreEqual(caption, options[violin + 1].Label);
+        Assert.IsFalse(options[violin + 1].Disabled);
+        await renderer.Change("analysis-method", AnalysisIds.JitterPlot);
+        Assert.IsTrue(renderer.Labelled("graphics-jitter-plot-measurements"));
+        Assert.IsTrue(renderer.Labelled("jitter-grouping"));
+        Assert.IsTrue(renderer.Labelled("jitter-heading"));
+        Assert.IsFalse(renderer.Has("id", "graphics-jitter-plot-ids"));
+        await renderer.Change("jitter-grouping", "id");
+        Assert.IsTrue(renderer.Labelled("graphics-jitter-plot-ids"));
+        await renderer.Change("graphics-option-jitter-plot-layout", "CenteredStacks");
+        await renderer.Change("graphics-option-jitter-plot-orientation", "horizontal");
+        await renderer.Change("graphics-option-jitter-plot-spread", locale == "sk-SK" ? "0,30" : "0.30");
+        await renderer.Event("id", "graphics-reset", "onclick", new MouseEventArgs());
+        Assert.IsFalse(renderer.Has("id", "graphics-jitter-plot-ids"));
+        Assert.AreEqual("Jitter", renderer.Attribute("id", "graphics-option-jitter-plot-layout", "value"));
+        Assert.AreEqual("vertical", renderer.Attribute("id", "graphics-option-jitter-plot-orientation", "value"));
+        Assert.AreEqual("0.25", renderer.Attribute("id", "graphics-option-jitter-plot-spread", "value"));
+        StringAssert.Contains((string)renderer.Attribute("id", "method-help", "href")!,
+            HelpLaunchTarget.ResolverPublished ? "route=JitterPlot" : "/jitter-plot/");
+    }
+
+    [TestMethod]
     public async Task ActualDropdownEventsRepresentAllMethodsAndRejectUnsupportedGroupsAndForgedChoices()
     {
         await using var services = Services().BuildServiceProvider();
@@ -695,6 +733,12 @@ public sealed class AnalysisComponentTests
                 metadata.Remove(manova);
                 metadata.Insert(metadata.FindIndex(m => m.AnalysisId == AnalysisIds.Hotelling) + 1, manova);
             }
+            if (category == "Graphics")
+            {
+                var jitter = metadata.Single(m => m.AnalysisId == AnalysisIds.JitterPlot);
+                metadata.Remove(jitter);
+                metadata.Insert(metadata.FindIndex(m => m.AnalysisId == AnalysisIds.ViolinPlot) + 1, jitter);
+            }
             Assert.AreEqual(metadata.Count, options.Length);
             methods += options.Length;
             renderedGroups.Add(category, options.Select(o => o.Value).ToArray());
@@ -707,7 +751,7 @@ public sealed class AnalysisComponentTests
                     or AnalysisIds.PassingBablok or AnalysisIds.Icc or AnalysisIds.Deming or AnalysisIds.BlandAltman or AnalysisIds.Kappa or AnalysisIds.LinConcordance or AnalysisIds.SampleSizePairedTTest
                     or AnalysisIds.SampleSizeUnpairedTTest or AnalysisIds.SampleSizeSingleProportion
                     or AnalysisIds.SampleSizeIndependentProportions or AnalysisIds.SampleSizeLogRank or AnalysisIds.SampleSizeCox or AnalysisIds.SampleSizeIcc or AnalysisIds.SampleSizeBlandAltman
-                    or AnalysisIds.Histogram or AnalysisIds.CategoricalHistogram or AnalysisIds.BoxAndWhiskers or AnalysisIds.ViolinPlot or AnalysisIds.CumulativeDistributionPlot or AnalysisIds.PolarPlot or AnalysisIds.SankeyPlot or AnalysisIds.RocCurve or AnalysisIds.NormalPlot
+                    or AnalysisIds.Histogram or AnalysisIds.CategoricalHistogram or AnalysisIds.BoxAndWhiskers or AnalysisIds.ViolinPlot or AnalysisIds.JitterPlot or AnalysisIds.CumulativeDistributionPlot or AnalysisIds.PolarPlot or AnalysisIds.SankeyPlot or AnalysisIds.RocCurve or AnalysisIds.NormalPlot
                     or AnalysisIds.ScatterPlotMatrix or AnalysisIds.XYZ3DScatterplot or AnalysisIds.DumbbellPlot or AnalysisIds.LadderPlot or AnalysisIds.BulletChart or AnalysisIds.ConvexHull or AnalysisIds.KiteChart
                     or AnalysisIds.Pca or AnalysisIds.Hotelling or AnalysisIds.CorrespondenceAnalysis or AnalysisIds.MultipleCorrespondenceAnalysis
                     or AnalysisIds.KMeans or AnalysisIds.HierarchicalClustering or AnalysisIds.FactorAnalysis or AnalysisIds.DiscriminantAnalysis
@@ -748,10 +792,10 @@ public sealed class AnalysisComponentTests
                 if (supported) Assert.AreEqual(metadata[i].AnalysisId, options[i].Value);
             }
         }
-        Assert.AreEqual(85, methods);
+        Assert.AreEqual(86, methods);
         Assert.AreEqual(12, renderedGroups.Count);
         var occurrences = renderedGroups.Values.SelectMany(values => values).ToArray();
-        Assert.AreEqual(84, occurrences.Distinct(StringComparer.Ordinal).Count());
+        Assert.AreEqual(85, occurrences.Distinct(StringComparer.Ordinal).Count());
         Assert.AreEqual(2, occurrences.Count(id => id == AnalysisIds.CorrespondenceAnalysis));
         var multivariateOrder = renderedGroups["Multivariate Analysis"];
         var hotelling = Array.IndexOf(multivariateOrder, AnalysisIds.Hotelling);
@@ -759,7 +803,7 @@ public sealed class AnalysisComponentTests
         Assert.AreEqual(hotelling + 1, Array.IndexOf(multivariateOrder, AnalysisIds.Manova));
         Assert.IsTrue(Array.IndexOf(multivariateOrder, AnalysisIds.Manova) < Array.IndexOf(multivariateOrder, AnalysisIds.KMeans));
         await renderer.Change("analysis-group", "Graphics");
-        CollectionAssert.AreEquivalent(new[] { AnalysisIds.Histogram, AnalysisIds.CategoricalHistogram, AnalysisIds.BoxAndWhiskers, AnalysisIds.ViolinPlot, AnalysisIds.CumulativeDistributionPlot, AnalysisIds.PolarPlot, AnalysisIds.SankeyPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot, AnalysisIds.ScatterPlotMatrix, AnalysisIds.XYZ3DScatterplot, AnalysisIds.DumbbellPlot, AnalysisIds.LadderPlot, AnalysisIds.BulletChart, AnalysisIds.ConvexHull, AnalysisIds.KiteChart },
+        CollectionAssert.AreEquivalent(new[] { AnalysisIds.Histogram, AnalysisIds.CategoricalHistogram, AnalysisIds.BoxAndWhiskers, AnalysisIds.ViolinPlot, AnalysisIds.JitterPlot, AnalysisIds.CumulativeDistributionPlot, AnalysisIds.PolarPlot, AnalysisIds.SankeyPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot, AnalysisIds.ScatterPlotMatrix, AnalysisIds.XYZ3DScatterplot, AnalysisIds.DumbbellPlot, AnalysisIds.LadderPlot, AnalysisIds.BulletChart, AnalysisIds.ConvexHull, AnalysisIds.KiteChart },
             renderer.Options("analysis-method").Skip(1).Where(o => !o.Disabled).Select(o => o.Value).ToArray());
         await renderer.Change("analysis-group", "Multivariate Analysis");
         Assert.IsFalse(renderer.Has("id", "analysis-alpha"));

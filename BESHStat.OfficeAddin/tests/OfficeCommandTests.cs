@@ -110,19 +110,19 @@ public sealed class OfficeCommandTests
     {
         await using var services=AnalysisComponentTests.Services().BuildServiceProvider();var registry=services.GetRequiredService<OfficeCommandRegistry>();
         Assert.AreEqual(GeneratedMethodMetadata.All.Count+6,registry.All.Count);
-        Assert.AreEqual(92,GeneratedRibbonCommands.All.Count);Assert.AreEqual(12,GeneratedRibbonCommands.All.Where(r=>r.CommandId.StartsWith("method.")).Select(r=>r.Category).Distinct().Count());
+        Assert.AreEqual(93,GeneratedRibbonCommands.All.Count);Assert.AreEqual(12,GeneratedRibbonCommands.All.Where(r=>r.CommandId.StartsWith("method.")).Select(r=>r.Category).Distinct().Count());
         var editors=registry.All.Where(c=>c.Capability==OfficeCommandCapability.MethodEditor).Select(c=>c.AnalysisId).Order().ToArray();
         CollectionAssert.AreEqual(new[]{AnalysisIds.OneWayAnova,AnalysisIds.KruskalWallis,AnalysisIds.DescriptiveStatistics,AnalysisIds.UnpairedTTest,AnalysisIds.MannWhitney,AnalysisIds.NormalityTests,AnalysisIds.UnivariateOutliers,AnalysisIds.HomogeneityOfVariance,AnalysisIds.Symmetry,AnalysisIds.PairedTTest,AnalysisIds.SpearmanRankCorrelation,AnalysisIds.WilcoxonSignedRank,AnalysisIds.RepeatedMeasuresAnova,AnalysisIds.Friedman,
             AnalysisIds.KendallRankCorrelation,AnalysisIds.TheilSenSimpleRegression,AnalysisIds.CochranQ,AnalysisIds.SkillingsMack, AnalysisIds.LinearModel, AnalysisIds.PoissonLog, AnalysisIds.GaussianIdentity, AnalysisIds.NegativeBinomial2, AnalysisIds.BinomialGlm, AnalysisIds.GammaGlm, AnalysisIds.ZeroInflatedPoisson, AnalysisIds.KaplanMeier, AnalysisIds.SurvivalLogRank, AnalysisIds.CoxPh, AnalysisIds.Mmrm, AnalysisIds.Lmm, AnalysisIds.Gee, AnalysisIds.MultinomialLogit, AnalysisIds.OrdinalLogit,
             AnalysisIds.AalenJohansen,AnalysisIds.FineGray,AnalysisIds.TwoByTwoTable,AnalysisIds.Proportions,AnalysisIds.RxCTable,AnalysisIds.MantelHaenszel,
             AnalysisIds.PassingBablok,AnalysisIds.Icc,AnalysisIds.Deming,AnalysisIds.BlandAltman,AnalysisIds.Kappa,AnalysisIds.LinConcordance,
             AnalysisIds.SampleSizePairedTTest,AnalysisIds.SampleSizeUnpairedTTest,
-            AnalysisIds.SampleSizeSingleProportion,AnalysisIds.SampleSizeIndependentProportions, AnalysisIds.SampleSizeLogRank, AnalysisIds.SampleSizeCox, AnalysisIds.SampleSizeIcc, AnalysisIds.SampleSizeBlandAltman, AnalysisIds.Histogram, AnalysisIds.CategoricalHistogram, AnalysisIds.BoxAndWhiskers, AnalysisIds.ViolinPlot, AnalysisIds.CumulativeDistributionPlot, AnalysisIds.PolarPlot, AnalysisIds.SankeyPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot, AnalysisIds.Pca, AnalysisIds.Hotelling,
+            AnalysisIds.SampleSizeSingleProportion,AnalysisIds.SampleSizeIndependentProportions, AnalysisIds.SampleSizeLogRank, AnalysisIds.SampleSizeCox, AnalysisIds.SampleSizeIcc, AnalysisIds.SampleSizeBlandAltman, AnalysisIds.Histogram, AnalysisIds.CategoricalHistogram, AnalysisIds.BoxAndWhiskers, AnalysisIds.ViolinPlot, AnalysisIds.JitterPlot, AnalysisIds.ScatterPlotMatrix, AnalysisIds.XYZ3DScatterplot, AnalysisIds.DumbbellPlot, AnalysisIds.LadderPlot, AnalysisIds.BulletChart, AnalysisIds.ConvexHull, AnalysisIds.KiteChart, AnalysisIds.CumulativeDistributionPlot, AnalysisIds.PolarPlot, AnalysisIds.SankeyPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot, AnalysisIds.Pca, AnalysisIds.Hotelling,
             AnalysisIds.CorrespondenceAnalysis, AnalysisIds.MultipleCorrespondenceAnalysis, AnalysisIds.KMeans, AnalysisIds.HierarchicalClustering,
             AnalysisIds.FactorAnalysis, AnalysisIds.DiscriminantAnalysis, AnalysisIds.Ancova, AnalysisIds.Manova, AnalysisIds.ControlCharts, AnalysisIds.MultivariateControlCharts, AnalysisIds.PropensityScoreMatching}.Order().ToArray(),editors);
         foreach(var m in GeneratedMethodMetadata.All){Assert.IsTrue(registry.TryGet("method."+m.Key,out var command));Assert.IsTrue(command!.Sources.Count>0);}
         var native = GeneratedRibbonCommands.All.Where(source => source.WindowsId.Length > 0).ToArray();
-        Assert.AreEqual(88, native.Length);
+        Assert.AreEqual(89, native.Length);
         Assert.AreEqual(native.Length, native.Select(source => source.WindowsId).Distinct(StringComparer.Ordinal).Count());
         CollectionAssert.AreEquivalent(new[] { "method.GaussianIdentityGLM", "method.NegativeBinomial2GLM", "method.BinomialGLM", "method.GammaGLM" },
             GeneratedRibbonCommands.All.Where(source => source.WindowsId.Length == 0).Select(source => source.CommandId).ToArray());
@@ -508,14 +508,14 @@ public sealed class OfficeCommandTests
         var xml=XDocument.Load(Path.Combine(root!.FullName,"BESHStat.OfficeAddin/manifest-dev.xml"));XNamespace ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides",bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0",xsi="http://www.w3.org/2001/XMLSchema-instance";
         var controls=xml.Descendants().Where(e=>e.Name.LocalName is "Control" or "Item").ToArray();Assert.AreEqual(controls.Length,controls.Select(c=>(string?)c.Attribute("id")).Distinct().Count());
         Assert.AreEqual("BESHStatNG Office workspace",(string?)xml.Descendants().Single(e=>e.Name.LocalName=="DisplayName").Attribute("DefaultValue"));
-        CollectionAssert.AreEqual(new[] { "Besh.Open", "Besh.btn00_1About", "Besh.btn00_2Help", "Besh.btn00_3Settings", "Besh.btn00_4logShow" },
+        CollectionAssert.AreEqual(new[] { "Besh.Open", "Besh.btm3_6Ancova", "Besh.btn00_1About", "Besh.btn00_2Help", "Besh.btn00_3Settings", "Besh.btn00_4logShow" },
             controls.Select(c=>(string?)c.Attribute("id")).ToArray());
         Assert.AreEqual(1,xml.Descendants(ov+"Group").Count());
         Assert.IsTrue(controls.All(c=>(string?)c.Attribute(xsi+"type")=="Button"));
         Assert.AreEqual(1,xml.Descendants(ov+"Runtime").Count());Assert.AreEqual("long",(string?)xml.Descendants(ov+"Runtime").Single().Attribute("lifetime"));Assert.IsFalse(xml.Descendants(ov+"TaskpaneID").Any());
         Assert.IsFalse(xml.Descendants(ov+"Enabled").Any());
         Assert.AreEqual("ShowTaskpane",(string?)controls[0].Element(ov+"Action")?.Attribute(xsi+"type"));
-        CollectionAssert.AreEqual(new[] { "BeshAbout", "BeshHelp", "BeshSettings", "BeshLog" },
+        CollectionAssert.AreEqual(new[] { "BeshAncova", "BeshAbout", "BeshHelp", "BeshSettings", "BeshLog" },
             controls.Skip(1).Select(c=>c.Descendants(ov+"FunctionName").Single().Value).ToArray());
         var resources=xml.Descendants().Where(e=>e.Parent?.Name.LocalName is "Images" or "Urls" or "ShortStrings" or "LongStrings").Select(e=>(string?)e.Attribute("id")).ToHashSet();
         foreach(var attr in xml.Descendants().Attributes("resid")){Assert.IsTrue(resources.Contains(attr.Value),attr.Value);Assert.IsTrue(attr.Value.Length<=32);}
@@ -529,7 +529,7 @@ public sealed class OfficeCommandTests
         }
         using var ledger=JsonDocument.Parse(File.ReadAllText(Path.Combine(root.FullName,"docs/architecture/batch-04-07-ribbon-parity.json")));
         var occurrences=ledger.RootElement.GetProperty("occurrences").EnumerateArray().ToArray();
-        Assert.AreEqual(88,occurrences.Count(row=>row.GetProperty("windowsId").GetString()!.Length>0));
+        Assert.AreEqual(89,occurrences.Count(row=>row.GetProperty("windowsId").GetString()!.Length>0));
         CollectionAssert.AreEquivalent(new[] { AnalysisIds.GaussianIdentity, AnalysisIds.NegativeBinomial2, AnalysisIds.BinomialGlm, AnalysisIds.GammaGlm },
             occurrences.Where(row => row.GetProperty("windowsId").GetString() == "")
                 .Select(row => row.GetProperty("analysisId").GetString()).ToArray());

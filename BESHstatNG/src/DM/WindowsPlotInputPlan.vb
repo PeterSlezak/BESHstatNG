@@ -51,7 +51,8 @@ Friend NotInheritable Class WindowsPlotInputPlan
                                   Optional useCoreImporter As Boolean = False,
                                   Optional controls As Excel2007RefEdit() = Nothing,
                                   Optional adjacentHeaders As Integer() = Nothing,
-                                  Optional allowCrossOwnerGroups As Integer() = Nothing) As WindowsPlotInputPlan
+                                  Optional allowCrossOwnerGroups As Integer() = Nothing,
+                                  Optional rawValue2 As Boolean = False) As WindowsPlotInputPlan
         If sources Is Nothing Then Throw New ArgumentNullException(NameOf(sources))
         checkpoint?.Invoke()
         Dim selected = sources.ToArray()
@@ -94,7 +95,7 @@ Friend NotInheritable Class WindowsPlotInputPlan
                 Dim value As Object
                 If useCoreImporter AndAlso Not input.Maximum.HasValue Then
                     value = ExcelDnaDataImporter.ImportFromBook(reference.QualifiedAddress, True, books(index)).ObjectMatrix
-                ElseIf useCoreImporter Then
+                ElseIf useCoreImporter OrElse rawValue2 Then
                     value = ReadWorksheetValues(bounded, reference, ensureCurrent, useValue2:=True)
                 Else
                     'Keep Value: these plot consumers accept DateTime axis values.

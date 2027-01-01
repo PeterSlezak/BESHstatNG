@@ -19,6 +19,7 @@ public static class GeneratedRibbonCommands { public static readonly System.Coll
     new("btm2_10kite", "Graphics", "Kite Chart", "OnbtmKitePressed", "KiteChart", "method.KiteChart", "Besh.btm2_10kite"),
     new("btm2_11CatHistogram", "Graphics", "Histogram - Categorical", "OnbtmCatHistogramPressed", "CategoricalHistogram", "method.CategoricalHistogram", "Besh.btm2_11CatHistogram"),
     new("btm2_12Violin", "Graphics", "Violin Plot", "OnbtmViolinPressed", "ViolinPlot", "method.ViolinPlot", "Besh.btm2_12Violin"),
+    new("btm2_Jitter", "Graphics", "Jitter Plot", "OnbtmJitterPressed", "JitterPlot", "method.JitterPlot", "Besh.btm2_Jitter"),
     new("btm2_13Sankey", "Graphics", "Sankey Plot", "OnbtmSankeyPressed", "SankeyPlot", "method.SankeyPlot", "Besh.btm2_13Sankey"),
     new("btm2_14Dumbbell", "Graphics", "Dumbbell Plot", "OnbtmDumbbellPressed", "DumbbellPlot", "method.DumbbellPlot", "Besh.btm2_14Dumbbell"),
     new("btm2_15Ladder", "Graphics", "Ladder Plot", "OnbtmLadderPressed", "LadderPlot", "method.LadderPlot", "Besh.btm2_15Ladder"),

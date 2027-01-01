@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync, inflateSync } from "node:zlib";
 import { chartCanvas } from "./helpers/chartCanvas.mjs";
 import { sankeyPainter } from "./helpers/sankeyRaster.mjs";
-import { readStaticPlotSvg } from "../wwwroot/js/worksheetPlotImages.mjs";
+import { readStaticPlotSvg, renderWorksheetPlot } from "../wwwroot/js/worksheetPlotImages.mjs";
 import { createChartDownloads, makeChartFile } from "../wwwroot/js/chartExport.mjs";
 
 const evidence = process.env.BESH_1008_EVIDENCE;
@@ -257,4 +257,89 @@ test("Love plot exports through the shared static validator", async t => {
         writeFileSync(correctionEvidence + "/love-canvas-mock.png", buffer);
         writeFileSync(correctionEvidence + "/love-local-provider.pdf", bytes);
     }
+});
+
+test("managed Jitter exports the same horizontal and vertical scenes as SVG PNG and raster PDF", async () => {
+    const directory = process.env.BESH_JITTER_EVIDENCE;
+    assert.ok(directory, "The focused managed Debug test supplies these production scenes.");
+    const textTags = svg => [...svg.matchAll(/<text\b[^>]*>[^<]*<\/text>/g)].map(match => match[0]);
+    for (const [name, observations] of [["tutorial-horizontal", 7], ["comparison-vertical", 10]]) {
+        const plot = JSON.parse(readFileSync(directory + "/" + name + "-export.json", "utf8"));
+        const canvas = chartCanvas();
+        const signal = new AbortController().signal;
+        const vector = await makeChartFile(canvas.scope, plot, "svg", 1, signal);
+        const svg = await vector.blob.text();
+        assert.match(svg, /viewBox="0 0 720 440"/);
+        assert.equal([...svg.matchAll(/data-role="observation"/g)].length, observations);
+        assert.deepEqual(textTags(svg), textTags(plot.svg));
+        const centered = textTags(svg).filter(tag => tag.includes('text-anchor="middle"'));
+        assert.ok(centered.some(tag => /\bx="360"[^>]+data-role="plot-title"/.test(tag)));
+        const role = name === "tutorial-horizontal" ? "measurement-tick" : "group-label";
+        const centeredRole = centered.filter(tag => tag.includes(`data-role="${role}"`));
+        assert.ok(centeredRole.length > 0);
+        assert.deepEqual(centeredRole, textTags(svg).filter(tag => tag.includes(`data-role="${role}"`)));
+        assert.equal([...plot.svg.matchAll(/<circle[^>]*>/g)].map(match => match[0]).join(""),
+            [...svg.matchAll(/<circle[^>]*>/g)].map(match => match[0]).join(""));
+        const png = Buffer.from(await (await makeChartFile(canvas.scope, plot, "png", 2, signal)).blob.arrayBuffer());
+        assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1440, 880]);
+        assert.deepEqual(textTags(canvas.last.svg), textTags(plot.svg));
+        const pdf = Buffer.from(await (await makeChartFile(canvas.scope, plot, "pdf", 1, signal)).blob.arrayBuffer());
+        assert.deepEqual(textTags(canvas.last.svg), textTags(plot.svg));
+        const ascii = pdf.toString("latin1");
+        assert.match(ascii, /\/MediaBox \[0 0 576 366\]/);
+        assert.match(ascii, /\/Subtype \/Image [^>]+\/Width 720 \/Height 440 /);
+        writeFileSync(directory + "/" + name + "-mock.png", png);
+        writeFileSync(directory + "/" + name + "-mock.pdf", pdf);
+    }
+    const picture = JSON.parse(readFileSync(directory + "/alignment-sk-worksheet-picture.json", "utf8"));
+    assert.equal(picture.renderer, "office.png");
+    const canvas = chartCanvas(true);
+    const image = await renderWorksheetPlot(canvas.scope, picture);
+    assert.equal(image, canvas.worksheetPng.toString("base64"));
+    const titles = textTags(canvas.last.svg).filter(tag => tag.includes('data-role="plot-title"'));
+    assert.equal(titles.length, 3);
+    assert.ok(titles.every(tag => /\bx="360"[^>]+text-anchor="middle"/.test(tag)));
+    assert.deepEqual(textTags(canvas.last.svg), textTags(picture.svg));
+});
+
+test("JP3 Jitter keeps marker diameter through SVG and 2x PNG and PDF boundaries", async t => {
+    const directory = process.env.BESH_JITTER_EVIDENCE;
+    assert.ok(directory, "Use current managed Debug evidence.");
+    const results = [];
+    for (const [points, diameter] of [[2, 8 / 3], [5, 20 / 3], [12, 16]]) {
+        for (const orientation of ["horizontal", "vertical"]) {
+            const file = `jp3-${points}-${orientation}`;
+            const plot = JSON.parse(readFileSync(directory + "/" + file + "-export.json", "utf8"));
+            const canvas = chartCanvas();
+            const signal = new AbortController().signal;
+            const vector = await (await makeChartFile(canvas.scope, plot, "svg", 1, signal)).blob.text();
+            const circles = [...vector.matchAll(/<circle\b[^>]*data-role="observation"[^>]*>/g)];
+            assert.equal(circles.length, 4);
+            for (const [circle] of circles) {
+                const radius = Number(/\br="([^"]+)"/.exec(circle)[1]);
+                assert.ok(Math.abs(2 * radius - diameter) < 1e-10);
+                assert.equal(Number(/stroke-width="([^"]+)"/.exec(circle)[1]), .85);
+            }
+            const png = Buffer.from(await (await makeChartFile(canvas.scope, plot, "png", 2, signal)).blob.arrayBuffer());
+            const pngSize = [png.readUInt32BE(16), png.readUInt32BE(20)];
+            assert.deepEqual(pngSize, [1440, 880]);
+            assert.ok(Math.abs(canvas.last.mark.width - 2 * diameter) < 1e-10);
+            const pdf = Buffer.from(await (await makeChartFile(canvas.scope, plot, "pdf", 2, signal)).blob.arrayBuffer());
+            const ascii = pdf.toString("latin1");
+            assert.match(ascii, /\/MediaBox \[0 0 576 366\]/);
+            assert.match(ascii, /540 0 0 330 18 18 cm\n\/Chart Do/);
+            assert.match(ascii, /\/Subtype \/Image [^>]+\/Width 1440 \/Height 880 /);
+            assert.ok(Math.abs(canvas.last.mark.width - 2 * diameter) < 1e-10);
+            assert.ok(Math.abs(canvas.last.mark.width * 540 / 1440 - points) < 1e-10);
+            results.push({ points, orientation, svgDiameter: diameter, pngSize, canvasDiameter: canvas.last.mark.width,
+                pdfImagePoints: [540, 330], pdfPagePoints: [576, 366] });
+            if (points === 12 && orientation === "horizontal") {
+                writeFileSync(directory + "/" + file + ".svg", vector);
+                writeFileSync(directory + "/" + file + "-2x-mock.png", png);
+                writeFileSync(directory + "/" + file + "-2x-mock.pdf", pdf);
+            }
+        }
+    }
+    writeFileSync(directory + "/jp3-export-boundaries.json", JSON.stringify(results, null, 2));
+    t.diagnostic("Canvas mock measured the circle command's extent and encoding dimensions.");
 });

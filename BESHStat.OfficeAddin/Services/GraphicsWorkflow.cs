@@ -43,10 +43,18 @@ internal sealed class GraphicsOptions(bool headings, string culture, Dictionary<
 }
 
 internal sealed record GraphicsResult(OutputArtifact[] Artifacts, GraphicsScene? Scene,
-    ChartDescription? Native = null, string? Notice = null);
-internal sealed record GraphicsScene(double Width, double Height, GraphicsMark[] Marks, string? ViewData = null);
+    ChartDescription? Native = null, string? Notice = null, JitterGraphicsStyle? JitterStyle = null);
+internal sealed record GraphicsScene(double Width, double Height, GraphicsMark[] Marks, string? ViewData = null)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public JitterGraphicsStyle? Jitter { get; init; }
+}
 internal sealed record GraphicsMark(string Kind, double[] Coordinates, string? Text = null, string Stroke = "#505050",
-    string Fill = "none", double Size = 1, int Row = 0, string? Role = null);
+    string Fill = "none", double Size = 1, int Row = 0, string? Role = null)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CenterText { get; init; }
+}
 
 internal static class GraphicsData
 {
@@ -92,6 +100,7 @@ internal static class GraphicsWorkflow
         Func<string, GraphicsInput, GraphicsOptions, CancellationToken, GraphicsResult> Run);
     private static readonly Dictionary<string, Registration> Methods = new(StringComparer.Ordinal)
     {
+        [AnalysisIds.JitterPlot] = new(SpreadsheetAnalysisKind.JitterPlot, _ => JitterGraphics.Profile, JitterGraphics.Run),
         [AnalysisIds.ScatterPlotMatrix] = new(SpreadsheetAnalysisKind.ScatterPlotMatrix, GraphicsBatch1011.Profile, GraphicsBatch1011.Run),
         [AnalysisIds.XYZ3DScatterplot] = new(SpreadsheetAnalysisKind.XYZ3DScatterplot, GraphicsBatch1011.Profile, GraphicsBatch1011.Run),
         [AnalysisIds.DumbbellPlot] = new(SpreadsheetAnalysisKind.DumbbellPlot, GraphicsBatch1012.Profile, GraphicsBatch1012.Run),

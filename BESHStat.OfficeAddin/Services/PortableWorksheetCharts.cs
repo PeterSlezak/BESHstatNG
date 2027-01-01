@@ -555,8 +555,29 @@ internal static class PortableWorksheetCharts
             // Compose with the complete native feature set first. A valid composition
             // identifies the capability Excel needs for this specific plot.
             var possible = ComposeColumns(chart) ?? Compose(chart, legendEntries: true, token);
-            if (possible is not null && GraphicsSvg.IsNative(artifact))
+            if (possible is not null && artifact.Id == JitterGraphics.Id)
+            {
+                // Integer major ticks begin at zero, with the two end ticks blank.
+                possible = GraphicsSvg.JitterStyle(artifact) is not { } jitter ? null : possible with
+                {
+                    XMinimum = jitter.Horizontal ? possible.XMinimum : 0,
+                    XMaximum = jitter.Horizontal ? possible.XMaximum : possible.Series.Count + 1,
+                    YMinimum = jitter.Horizontal ? 0 : possible.YMinimum,
+                    YMaximum = jitter.Horizontal ? possible.Series.Count + 1 : possible.YMaximum,
+                    XMajor = jitter.Horizontal ? null : 1,
+                    YMajor = jitter.Horizontal ? 1 : null,
+                    HorizontalGridlines = !jitter.Horizontal && jitter.Grid,
+                    VerticalGridlines = jitter.Horizontal && jitter.Grid,
+                    JitterGroupAxis = jitter.Horizontal ? "y" : "x",
+                    JitterMarkerSize = jitter.MarkerSize
+                };
+            }
+            else if (possible is not null && GraphicsSvg.IsNative(artifact))
                 possible = possible with { HideY = true, HorizontalGridlines = false, VerticalGridlines = true };
+            if (possible is not null && artifact.Id == JitterGraphics.Id &&
+                WorksheetChartBindings.JitterReportSource(possible, wire) is null)
+                return Omit("PortableChartBacking", "output.chart-backing-unavailable");
+
             var capabilityReason = possible is null ? null : MissingNativeCapability(possible, probe);
             var native = capabilityReason is null && !IsNativeRejection(excluded) &&
                 excluded != "output.chart-backing-unavailable" ? possible : null;
@@ -572,7 +593,8 @@ internal static class PortableWorksheetCharts
                 probe?.Image == true && (native is null || overBudget) &&
                 chart.Availability == ChartAvailability.Available
                 ? GraphicsSvg.IsGraphics(artifact)
-                    ? legacyPreview is null ? GraphicsSvg.Preview(artifact, null, size, token, out labelNotice) : legacyPreview(artifact)
+                    ? legacyPreview is null || artifact.Id == JitterGraphics.Id
+                        ? GraphicsSvg.Preview(artifact, null, size, token, out labelNotice) : legacyPreview(artifact)
                     : PortableChartSvg.Render(chart, appearance, strings?.Culture, token, out labelNotice, size) : null;
             var fallbackReason = excluded ?? (overBudget ? "chart.helper-budget" :
                 capabilityReason ?? "chart.feature-unsupported");
@@ -814,7 +836,8 @@ internal static class PortableWorksheetCharts
         var (ymin, ymax) = Bounds(chart.YAxis, list.SelectMany(s => s.Y));
         static int HelperColumns(NativeWorksheetSeries series) =>
             2 + (series.Provenance is null ? 0 : 1) + (series.PointKeys is null ? 0 : 1);
-        var positions = (2 + list.Max(series => series.X.Length)) * list.Sum(HelperColumns);
+        var positions = chart.ReferenceKey == JitterGraphics.Key ? 0
+            : (2 + list.Max(series => series.X.Length)) * list.Sum(HelperColumns);
         if (positions > 10000 && IsCorrespondenceMap(chart.ReferenceKey))
             positions = (1 + list.Sum(series => 1 + series.X.Length)) * list.Max(HelperColumns);
         if (positions > 10000 || !ExcelNumber(xmin) || !ExcelNumber(xmax) || !ExcelNumber(ymin) || !ExcelNumber(ymax) ||

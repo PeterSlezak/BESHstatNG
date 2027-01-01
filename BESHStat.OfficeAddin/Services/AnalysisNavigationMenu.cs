@@ -50,12 +50,19 @@ public sealed class AnalysisNavigationMenu
         // The shipping Ribbon exposes the same CA command under both categories.
         var ca = entries.FirstOrDefault(entry => entry.AnalysisId == AnalysisIds.CorrespondenceAnalysis);
         var hotellingTitle = entries.FirstOrDefault(entry => entry.AnalysisId == AnalysisIds.Hotelling)?.DisplayName;
+        var violinTitle = entries.FirstOrDefault(entry => entry.AnalysisId == AnalysisIds.ViolinPlot)?.DisplayName;
+        string SortTitle(AnalysisMethodMetadata method) => method.AnalysisId switch
+        {
+            AnalysisIds.Manova => hotellingTitle ?? method.DisplayName,
+            AnalysisIds.JitterPlot => violinTitle ?? method.DisplayName,
+            _ => method.DisplayName
+        };
         Groups = Array.AsReadOnly(entries.GroupBy(m => m.Category, StringComparer.Ordinal)
             .OrderBy(g => g.Key, StringComparer.Ordinal)
             .Select(g => new AnalysisMethodGroup(g.Key, Array.AsReadOnly(
                 (g.Key == "Multivariate Analysis" && ca is { Category: "Contingency Table Analysis" } ? g.Append(ca) : g)
-                .OrderBy(m => m.AnalysisId == AnalysisIds.Manova && hotellingTitle is not null ? hotellingTitle : m.DisplayName, StringComparer.Ordinal)
-                .ThenBy(m => m.AnalysisId == AnalysisIds.Manova).ThenBy(m => m.Key, StringComparer.Ordinal)
+                .OrderBy(SortTitle, StringComparer.Ordinal)
+                .ThenBy(m => m.AnalysisId is AnalysisIds.Manova or AnalysisIds.JitterPlot).ThenBy(m => m.Key, StringComparer.Ordinal)
                 .Select(m => new AnalysisMethodChoice(m.Key, m.AnalysisId, m.DisplayName, supportedIds.Contains(m.AnalysisId))).ToArray())))
             .ToArray());
         byCategory = Groups.ToDictionary(g => g.Category, StringComparer.Ordinal);
