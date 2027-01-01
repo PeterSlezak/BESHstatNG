@@ -2,6 +2,7 @@
 
 ## version 1.3.5.0 (2027-xx-xx)
 - Added [PK/PD → Noncompartmental analysis](methods/pk-nca.md) in Excel-DNA, with input validation, extravascular, IV bolus and infusion profiles, and an auditable worksheet report.
+- Added a stepwise model selection option on LM, GLM, ZIP, NB2 models with functionality similar to the R's step() function.
 - Added [Jitter Plot](methods/jitter-plot.md) to compare individual values in one or more groups with editable Excel scatter markers.
 - Added [MANOVA](methods/manova.md) for one or two factors, with repeated columns, fitted contrasts, diagnostics and worksheet charts.
 - Multiple Linear Regression: Added automatic weighted least squares (WLS), UCLA-compatible weighting methods, robust standard errors (HC0–HC3), and observation-level weight diagnostics.
