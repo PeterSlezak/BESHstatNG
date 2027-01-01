@@ -1,5 +1,7 @@
 # Negative Binomial Regression (NB2)
 
+[Stepwise model selection](multiple-linear-regression-lm.md#stepwise-model-selection) compares authored terms on one retained sample. It is off by default.
+
 The significance level controls coefficient confidence intervals. For example, alpha 0.05 gives 95% intervals and alpha 0.03 gives 97% intervals. Dispersion is estimated from the data.
 
 A worksheet fit returns a model handle if it completes. Dropped or unknown handles return `#N/A`. Review a fit error before calling the result functions.

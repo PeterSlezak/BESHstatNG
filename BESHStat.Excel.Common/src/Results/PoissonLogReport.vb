@@ -24,7 +24,7 @@ Friend NotInheritable Class PoissonLogReport
                                    request As RegressionRequest, fit As GLM,
                                    Optional prediction As RegressionPredictionRows = Nothing) As GeneralizedLinearModelResult
         If Not fit.HasReportData Then Return Unavailable(input, options,
-            "The shared Poisson fit did not produce inference. Check observation count, scale and estimability.")
+            If(fit.strError, "The shared Poisson fit did not produce inference. Check observation count, scale and estimability."))
         Dim design = input.Model.CountDesign
         Dim offsetName = If(design.OffsetName, Nothing)
         Dim weightsName = If(design.WeightName, Nothing)

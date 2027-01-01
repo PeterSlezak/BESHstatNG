@@ -1,5 +1,7 @@
 # Binomial GLM in Office
 
+[Stepwise model selection](multiple-linear-regression-lm.md#stepwise-model-selection) compares authored terms on one retained sample. It is off by default.
+
 Use **Regression → Binomial GLM (binary event)** to estimate the probability of event **1**. Enter a numeric **1** for an event and **0** for a non-event. This workflow accepts individual binary observations. A prior weight controls a row's contribution to the fit and carries no trial count. The model uses unit Binomial dispersion.
 
 ## Set up the fit

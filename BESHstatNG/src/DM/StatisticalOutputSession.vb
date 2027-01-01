@@ -402,6 +402,7 @@ Friend NotInheritable Class WorksheetReportSession
     Private sourceCheck As Action
     Private document As OutputDocument
     Private workbookReport As DeferredWorksheetWorkbook
+    Private workbookSource As Action
     Private competingRiskPublication As Func(Of String)
     Private fineGrayPublication As Func(Of Action, String)
     Private chartSheetPublication As Func(Of InteropExcel.Chart)
@@ -556,6 +557,7 @@ Friend NotInheritable Class WorksheetReportSession
 
     Friend Sub CompleteWorkbook(report As DeferredWorksheetWorkbook, acquisition As WindowsImportOperation)
         CompleteWorkbook(report, AddressOf acquisition.Verify, acquisition.InputWarning)
+        workbookSource = acquisition.VerifyRetainedValues
     End Sub
 
     Friend Sub CompleteWorkbook(report As DeferredWorksheetWorkbook, verify As Action, disclosure As String)
@@ -574,10 +576,10 @@ Friend NotInheritable Class WorksheetReportSession
         workbookReport = report
     End Sub
 
-    Friend Sub PublishWorkbook(owner As System.Windows.Forms.Form)
+    Friend Sub PublishWorkbook(owner As System.Windows.Forms.Form, Optional recording As DeferredRegressionPublication = Nothing)
         EnsureCurrent()
         If workbookReport Is Nothing Then Throw New InvalidOperationException("The worksheet calculation has no completed workbook report.")
-        workbookReport.Publish(owner, AddressOf EnsureCurrent, inputNotice)
+        workbookReport.Publish(owner, AddressOf EnsureCurrent, inputNotice, workbookSource, recording)
     End Sub
 
     Friend Sub CompleteChartSheet(owner As System.Windows.Forms.Form, book As InteropExcel.Workbook,
@@ -712,6 +714,7 @@ Friend NotInheritable Class WorksheetReportSession
         sourceCheck = Nothing
         document = Nothing
         workbookReport = Nothing
+        workbookSource = Nothing
         competingRiskPublication = Nothing
         fineGrayPublication = Nothing
         chartSheetPublication = Nothing

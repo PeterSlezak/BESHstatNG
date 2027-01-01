@@ -417,6 +417,9 @@
     <Compile Include="src\UI\UibyID.vb">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="src\UI\UiGLM.Selection.vb">
+      <DependentUpon>UiGLM.vb</DependentUpon>
+    </Compile>
     <Compile Include="src\UI\UiGLM.Designer.vb">
       <DependentUpon>UiGLM.vb</DependentUpon>
     </Compile>

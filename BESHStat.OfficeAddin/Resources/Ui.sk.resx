@@ -2478,4 +2478,113 @@
   <data name="graphics.tile-limit" xml:space="preserve"><value>Vybrané prekrývajúce sa rozsahy prekračujú kapacitu sledovania zdrojov. Vyberte jednoduchšie rozsahy.</value></data>
   <data name="GraphicsResetViewAndInputs" xml:space="preserve"><value>Obnoviť vstup a nastavenia</value></data>
   <data name="DumbbellPrimaryHeadings" xml:space="preserve"><value>Primárne rozsahy obsahujú hlavičky</value></data>
+  <data name="StepwiseTitle" xml:space="preserve"><value>Výber modelu</value></data>
+  <data name="StepwiseEnable" xml:space="preserve"><value>Zapnúť krokový výber</value></data>
+  <data name="StepwiseWarning" xml:space="preserve"><value>Krokový výber je prieskumný. Vybraný model sa môže zmeniť v závislosti od vzorky alebo východiskového modelu. Bežné p-hodnoty a intervaly nezohľadňujú výber. Predikcie overte na nezávislých údajoch a ponechajte premenné dôležité pre výskum.</value></data>
+  <data name="StepwiseZip" xml:space="preserve"><value>Meniť sa môžu iba členy modelu pre počet. Vzorec pre nadbytočné nuly je pevný.</value></data>
+  <data name="StepwiseDirection" xml:space="preserve"><value>Smer</value></data>
+  <data name="StepwiseForward" xml:space="preserve"><value>Dopredný</value></data>
+  <data name="StepwiseBackward" xml:space="preserve"><value>Spätný</value></data>
+  <data name="StepwiseBoth" xml:space="preserve"><value>Oba smery</value></data>
+  <data name="StepwiseCriterion" xml:space="preserve"><value>Kritérium</value></data>
+  <data name="StepwiseAic" xml:space="preserve"><value>AIC</value></data>
+  <data name="StepwiseBic" xml:space="preserve"><value>BIC</value></data>
+  <data name="StepwiseAicc" xml:space="preserve"><value>AICc</value></data>
+  <data name="StepwiseCustomPenalty" xml:space="preserve"><value>Vlastná penalizácia</value></data>
+  <data name="StepwiseAdjustedRSquared" xml:space="preserve"><value>Upravené R²</value></data>
+  <data name="StepwiseThreshold" xml:space="preserve"><value>Prahy významnosti</value></data>
+  <data name="StepwiseCriterionUnavailable" xml:space="preserve"><value>Vyberte kritérium dostupné pre aktuálne nastavenia modelu.</value></data>
+  <data name="StepwisePenalty" xml:space="preserve"><value>Penalizácia za voľný parameter</value></data>
+  <data name="StepwiseEntry" xml:space="preserve"><value>Vstupná p-hodnota</value></data>
+  <data name="StepwiseRemoval" xml:space="preserve"><value>p-hodnota vyradenia</value></data>
+  <data name="StepwiseSteps" xml:space="preserve"><value>Maximálny počet prijatých krokov</value></data>
+  <data name="StepwiseBudget" xml:space="preserve"><value>Maximálny počet odhadov kandidátnych modelov</value></data>
+  <data name="StepwiseTrace" xml:space="preserve"><value>Zahrnúť všetky posudzované kroky</value></data>
+  <data name="StepwiseCustomStart" xml:space="preserve"><value>Použiť vlastný východiskový model</value></data>
+  <data name="StepwiseLowerRequired" xml:space="preserve"><value>Pri modeli bez konštanty označte povinné členy tak, aby bol dolný model odhadnuteľný.</value></data>
+  <data name="StepwiseInvalid" xml:space="preserve"><value>Skontrolujte prahy, penalizáciu a limity odhadu.</value></data>
+  <data name="StepwiseTerm" xml:space="preserve"><value>Člen</value></data>
+  <data name="StepwiseForced" xml:space="preserve"><value>Povinný</value></data>
+  <data name="StepwiseStart" xml:space="preserve"><value>Východiskový</value></data>
+  <data name="StepwiseReportDirection" xml:space="preserve"><value>Smer</value></data>
+  <data name="StepwiseReportCriterion" xml:space="preserve"><value>Kritérium</value></data>
+  <data name="StepwiseReportConvention" xml:space="preserve"><value>Pravidlo porovnania</value></data>
+  <data name="StepwiseReportObservations" xml:space="preserve"><value>Pozorovania</value></data>
+  <data name="StepwiseReportExcludedRows" xml:space="preserve"><value>Vynechané riadky</value></data>
+  <data name="StepwiseReportFinalParameters" xml:space="preserve"><value>Parametre konečného modelu</value></data>
+  <data name="StepwiseReportUpperTerms" xml:space="preserve"><value>Kandidátne členy</value></data>
+  <data name="StepwiseReportProtectedTerms" xml:space="preserve"><value>Povinné členy</value></data>
+  <data name="StepwiseReportInitialTerms" xml:space="preserve"><value>Východiskové členy</value></data>
+  <data name="StepwiseReportFinalFormula" xml:space="preserve"><value>Konečný vzorec</value></data>
+  <data name="StepwiseReportFitAttempts" xml:space="preserve"><value>Pokusy o odhad</value></data>
+  <data name="StepwiseReportCacheHits" xml:space="preserve"><value>Opätovne použité výsledky</value></data>
+  <data name="StepwiseReportAcceptedMoves" xml:space="preserve"><value>Prijaté kroky</value></data>
+  <data name="StepwiseReportStopped" xml:space="preserve"><value>Dôvod ukončenia</value></data>
+  <data name="StepwiseReportWorkingSample" xml:space="preserve"><value>Analyzovaná vzorka</value></data>
+  <data name="StepwiseReportInflationFormula" xml:space="preserve"><value>Pevný vzorec nadbytočných núl</value></data>
+  <data name="StepwiseReportFixedDispersion" xml:space="preserve"><value>Pevná disperzia NB</value></data>
+  <data name="StepwiseReportFixedPower" xml:space="preserve"><value>Pevný exponent mocninovej väzby</value></data>
+  <data name="StepwiseReportOmittedTrace" xml:space="preserve"><value>Nezobrazené záznamy</value></data>
+  <data name="StepwiseReportStep" xml:space="preserve"><value>Krok</value></data>
+  <data name="StepwiseReportAction" xml:space="preserve"><value>Zmena</value></data>
+  <data name="StepwiseReportTerm" xml:space="preserve"><value>Člen</value></data>
+  <data name="StepwiseReportTermIds" xml:space="preserve"><value>Identifikátory členov</value></data>
+  <data name="StepwiseReportModel" xml:space="preserve"><value>Model</value></data>
+  <data name="StepwiseReportDegrees" xml:space="preserve"><value>Zmena stupňov voľnosti</value></data>
+  <data name="StepwiseReportScore" xml:space="preserve"><value>Skóre</value></data>
+  <data name="StepwiseReportScoreChange" xml:space="preserve"><value>Zmena skóre</value></data>
+  <data name="StepwiseReportStatistic" xml:space="preserve"><value>Štatistika</value></data>
+  <data name="StepwiseReportStatus" xml:space="preserve"><value>Stav</value></data>
+  <data name="StepwiseReportStart" xml:space="preserve"><value>Začiatok</value></data>
+  <data name="StepwiseReportStay" xml:space="preserve"><value>Ponechať</value></data>
+  <data name="StepwiseReportAdd" xml:space="preserve"><value>Pridať</value></data>
+  <data name="StepwiseReportDrop" xml:space="preserve"><value>Vyradiť</value></data>
+  <data name="StepwiseReportAvailable" xml:space="preserve"><value>Dostupné</value></data>
+  <data name="StepwiseReportProtected" xml:space="preserve"><value>Povinný člen.</value></data>
+  <data name="StepwiseReportHierarchy" xml:space="preserve"><value>Vyžaduje ho ponechaný člen.</value></data>
+  <data name="StepwiseFailureIncomplete" xml:space="preserve"><value>Krokový výber sa nedokončil.</value></data>
+  <data name="StepwiseFailureLimit" xml:space="preserve"><value>Nastavený limit {0}.</value></data>
+  <data name="StepwiseFailureCandidate" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="StepwiseFailure.binomial.separation" xml:space="preserve"><value>Úplná separácia neumožňuje konečný binomický odhad.</value></data>
+  <data name="StepwiseFailure.binomial.quasi-separation" xml:space="preserve"><value>Kvázikompletná separácia neumožňuje regulárny konečný binomický odhad.</value></data>
+  <data name="StepwiseFailure.zip.boundary" xml:space="preserve"><value>Model Poissonovej regresie s nadbytkom núl je na hranici a nemá regulárny spoločný odhad.</value></data>
+  <data name="StepwiseFailure.zip.intercepts" xml:space="preserve"><value>V oboch zložkách modelu ZIP zahrňte absolútny člen.</value></data>
+  <data name="StepwiseFailure.zip.unresolved" xml:space="preserve"><value>Konečný a identifikovateľný spoločný odhad modelu ZIP sa nepodarilo potvrdiť.</value></data>
+  <data name="StepwiseFailure.count.boundary" xml:space="preserve"><value>Kontrast modelu pre početnosti nemá konečný odhad.</value></data>
+  <data name="StepwiseFailure.regression.dimensions" xml:space="preserve"><value>Počet riadkov alebo koeficientov je mimo povolených rozmerov modelu.</value></data>
+  <data name="StepwiseFailure.zero-inflated-poisson.workspace" xml:space="preserve"><value>Kandidátny model ZIP presahuje pamäťový limit 64 MiB.</value></data>
+  <data name="StepwiseFailure.aicc.dimensions" xml:space="preserve"><value>AICc vyžaduje n &gt; K + 1.</value></data>
+  <data name="StepwiseFailure.criterion.unavailable" xml:space="preserve"><value>Kritérium sa pre tento odhad nedá vypočítať.</value></data>
+  <data name="StepwiseFailure.comparison.finite" xml:space="preserve"><value>Test vnorených modelov vyžaduje regulárny konečný odhad.</value></data>
+  <data name="StepwiseFailure.comparison.cohort" xml:space="preserve"><value>Množina pozorovaní použitých na odhad sa zmenila.</value></data>
+  <data name="StepwiseFailure.comparison.rank" xml:space="preserve"><value>Hodnosť modelu sa zmenila inak, než sa očakávalo.</value></data>
+  <data name="StepwiseFailure.comparison.reversal" xml:space="preserve"><value>Väčší model sa prispôsobil údajom horšie ako jeho vnorený redukovaný model.</value></data>
+  <data name="StepwiseFailure.comparison.unavailable" xml:space="preserve"><value>Test vnorených modelov sa nedá vypočítať.</value></data>
+  <data name="StepwiseFailure.fit.unavailable" xml:space="preserve"><value>Odhad alebo porovnanie kandidáta nie je dostupné. Pozrite si technické podrobnosti.</value></data>
+  <data name="StepwiseReportInvalidStart" xml:space="preserve"><value>Krokový výber nemožno začať, pretože počiatočný model nie je dostupný.</value></data>
+  <data name="StepwiseReportIncompleteNeighborhood" xml:space="preserve"><value>Pri krokovom výbere sa nepodarilo porovnať všetky potrebné kandidátne modely.</value></data>
+  <data name="StepwiseReportFitBudget" xml:space="preserve"><value>Krokový výber dosiahol limit počtu odhadov kandidátnych modelov pred dokončením porovnania.</value></data>
+  <data name="StepwiseReportStepLimit" xml:space="preserve"><value>Krokový výber dosiahol limit počtu prijatých krokov.</value></data>
+  <data name="StepwiseReportCycle" xml:space="preserve"><value>Krokový výber sa vrátil k už posúdenému modelu.</value></data>
+  <data name="StepwiseReportNoImprovement" xml:space="preserve"><value>Bez zlepšenia</value></data>
+  <data name="StepwiseReportNoLegalMoves" xml:space="preserve"><value>Bez prípustných krokov</value></data>
+  <data name="StepwiseReportSameRows" xml:space="preserve"><value>Všetky porovnané modely používajú rovnaké riadky v rovnakom poradí a rovnaké úlohy premenných.</value></data>
+  <data name="StepwiseReportPathTitle" xml:space="preserve"><value>Prijaté kroky výberu</value></data>
+  <data name="StepwiseReportTraceTitle" xml:space="preserve"><value>Posudzované kroky</value></data>
+  <data name="StepwiseReportTraceLimit" xml:space="preserve"><value>Uchová sa najviac 5 000 záznamov priebehu.</value></data>
+  <data name="StepwiseReportThresholdOrder" xml:space="preserve"><value>Pri výbere v oboch smeroch sa najprv vykoná prípustné vyradenie. Pridania sa posúdia až vtedy, keď žiadne vyradenie nevyhovuje.</value></data>
+  <data name="StepwiseReportCustomValue" xml:space="preserve"><value>Vlastné k = {0}</value></data>
+  <data name="StepwiseReportThresholdValues" xml:space="preserve"><value>Vstupná hranica {0}, hranica vyradenia {1}</value></data>
+  <data name="StepwiseReportPartialTest" xml:space="preserve"><value>Čiastkový F-test alebo test pomeru vierohodností pre celý člen</value></data>
+  <data name="StepwiseReportMaxAdjusted" xml:space="preserve"><value>Maximalizuje sa upravené R².</value></data>
+  <data name="StepwiseReportIcs" xml:space="preserve"><value>Minimalizuje sa záporný dvojnásobok logaritmu vierohodnosti odhadnutého modelu plus penalizácia. Počítajú sa všetky odhadnuteľné voľné parametre. Porovnania NB2 a ZIP sú lokálne.</value></data>
+  <data name="StepwiseReportOmittedDetail" xml:space="preserve"><value>Ďalšie záznamy nad limit 5 000 sa neuložili. Počet vynechaných záznamov je {0}. Stav dokončenia výberu sa uvádza samostatne.</value></data>
+  <data name="StepwiseReportRequires" xml:space="preserve"><value>Vyžaduje členy {0}</value></data>
+  <data name="StepwiseReportAiccSize" xml:space="preserve"><value>AICc vyžaduje n > K + 1.</value></data>
+  <data name="StepwiseReportCriterionUndefined" xml:space="preserve"><value>Kritérium nie je definované, napríklad pri nulovom RSS alebo nedostupnej vierohodnosti.</value></data>
+  <data name="StepwiseReportFiniteNested" xml:space="preserve"><value>Test vnorených modelov vyžaduje regulárny konečný odhad.</value></data>
+  <data name="StepwiseReportCohortChanged" xml:space="preserve"><value>Vzorka pozorovaní použitá na odhad sa zmenila.</value></data>
+  <data name="StepwiseReportRankUnchanged" xml:space="preserve"><value>Krok nezmenil hodnosť v očakávanom smere.</value></data>
+  <data name="StepwiseReportNestedReversal" xml:space="preserve"><value>Rozšírený model má horší výsledok než jeho vnorený redukovaný model.</value></data>
+  <data name="StepwiseReportNestedUndefined" xml:space="preserve"><value>Test vnorených modelov nie je definovaný.</value></data>
 </root>

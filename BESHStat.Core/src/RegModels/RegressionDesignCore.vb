@@ -929,16 +929,7 @@ Public Module RegressionDesignCore
                                             coefName)
 
                 If scale = PredictorScale.Categorical Then
-                    Dim levels As List(Of Double) = GetCategoricalLevelsForExpansion(rawMat:=rawX,
-                                                                                     col:=col,
-                                                                                     nRows:=nRows,
-                                                                                     spec:=spec,
-                                                                                     baseKey:=bk)
-
-                    Dim refVal As Double = GetReferenceLevel(levels, spec)
-
-                    For Each lev As Double In levels
-                        If omitCategoricalReference AndAlso lev = refVal Then Continue For
+                    For Each lev As Double In CodedCategoricalLevels(rawX, col, nRows, spec, bk, omitCategoricalReference)
 
                         Dim newCol(nRows - 1) As Double
                         For i As Integer = 0 To nRows - 1
@@ -1058,6 +1049,44 @@ Public Module RegressionDesignCore
             Next
         Next
     End Sub
+
+    ''' <summary>Counts GLM coefficients over the frozen raw data without building predictor columns.</summary>
+    Public Function CountGlmParameters(raw(,) As Double, rawKeys As IEnumerable(Of String),
+                                       effectKeys As IEnumerable(Of String), specs As Dictionary(Of String, TermSpec),
+                                       includeIntercept As Boolean, maximumColumns As Integer) As Integer
+        Dim indices = rawKeys.Select(Function(key, index) New With {.Key = key, .Index = index}).
+            ToDictionary(Function(item) item.Key, Function(item) item.Index, StringComparer.Ordinal)
+        Dim count = If(includeIntercept, 1, 0)
+        For Each effect In effectKeys
+            Dim spec = specs(effect)
+            Dim width As Integer = 1
+            If String.Equals(spec.Kind, "Interaction", StringComparison.OrdinalIgnoreCase) Then
+                For Each key In spec.BaseVarKeys
+                    Dim factor = GetCategoricalTermSpecForBase(key, specs)
+                    If factor Is Nothing Then Continue For
+                    Dim levels = CodedCategoricalLevels(raw, indices(key), raw.GetLength(0), factor, key, includeIntercept)
+                    If levels.Count = 0 OrElse width > (maximumColumns - count) \ levels.Count Then
+                        Throw New ArgumentException("The expanded model design exceeds the column limit. Reduce the number of terms or factor levels.")
+                    End If
+                    width *= levels.Count
+                Next
+            ElseIf spec.Scale = PredictorScale.Categorical Then
+                Dim key = spec.BaseVarKeys(0)
+                width = CodedCategoricalLevels(raw, indices(key), raw.GetLength(0), spec, key, includeIntercept).Count
+            End If
+            If width > maximumColumns - count Then Throw New ArgumentException(
+                "The expanded model design exceeds the column limit. Reduce the number of terms or factor levels.")
+            count += width
+        Next
+        Return count
+    End Function
+
+    Private Function CodedCategoricalLevels(raw(,) As Double, column As Integer, rows As Integer, spec As TermSpec,
+                                            key As String, omitReference As Boolean) As List(Of Double)
+        Dim levels = GetCategoricalLevelsForExpansion(raw, column, rows, spec, key)
+        If omitReference Then levels.Remove(GetReferenceLevel(levels, spec))
+        Return levels
+    End Function
 
     Private Function ExpandPower(raw(,) As Double, column As Integer, rows As Integer, degree As Integer,
                                  predictorIndex As Integer, polynomialColumns As List(Of regression.LinearModelPolynomialColumn)) As Double()
@@ -1488,15 +1517,7 @@ Public Module RegressionDesignCore
             Return out
         End If
 
-        Dim levels As List(Of Double) = GetCategoricalLevelsForExpansion(rawMat:=rawMat,
-                                                                         col:=col,
-                                                                         nRows:=nRows,
-                                                                         spec:=catSpec,
-                                                                         baseKey:=baseKey)
-        Dim refVal As Double = GetReferenceLevel(levels, catSpec)
-
-        For Each lev As Double In levels
-            If omitCategoricalReference AndAlso lev = refVal Then Continue For
+        For Each lev As Double In CodedCategoricalLevels(rawMat, col, nRows, catSpec, baseKey, omitCategoricalReference)
 
             Dim values(nRows - 1) As Double
             For i As Integer = 0 To nRows - 1

@@ -126,7 +126,7 @@ Namespace regression
         Friend ReadOnly Scales() As Double
         Friend ReadOnly ResponseScale As Double
         Friend ReadOnly ConstantResponse As Double?
-        Private ReadOnly weightScale As Double
+        Friend ReadOnly WeightScale As Double
 
         Friend Sub New(design(,) As Double, y() As Double, weights() As Double,
                        powers As IReadOnlyDictionary(Of Integer, LinearModelPolynomialColumn))

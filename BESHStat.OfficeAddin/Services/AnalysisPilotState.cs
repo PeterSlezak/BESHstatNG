@@ -90,7 +90,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     private RegressionPredictionRequest? predictionRequest;
     private bool UseRegressionWorker => (IsCox || IsMmrm || IsLmm || IsGee || IsCategoricalLogit || IsGaussianIdentity || IsNegativeBinomial2 || IsBinomialGlm || IsGammaGlm || IsZeroInflatedPoisson || draft is RegressionModelOptionDraft
         { FittedOutput: true } or RegressionModelOptionDraft { DiagnosticPlots: true } ||
-        IsLinearModel ||
+        IsLinearModel || draft is RegressionModelOptionDraft { Selection.Enabled: true } ||
         IsRegressionModel && PredictionReference.Text.Length != 0) && (OperatingSystem.IsBrowser() || geeBackground?.UsesWorker == true);
     private string WorkerStatus(string code)
     {
@@ -236,6 +236,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         "poisson-log.unsafe-write" or "gaussian-identity.unsafe-write" or "negative-binomial-2.unsafe-write" or
         "binomial-glm.unsafe-write" or "gamma-glm.unsafe-write" or
         ZeroInflatedPoissonResult.UnsafeWriteCode or CoxAnalysisResult.UnsafeWriteCode or MmrmAnalysisResult.UnsafeWriteCode or LmmAnalysisResult.UnsafeWriteCode;
+    internal IReadOnlyList<AnalysisFault> StepwiseFaults => result?.Faults ?? Array.Empty<AnalysisFault>();
     public string? AgreementRunFaultMessage => IsDeming || IsBlandAltman || IsKappa || IsLin || IsRankPair || IsRegressionModel ||
         IsCompetingRisk ? result?.Faults.FirstOrDefault()?.Message : null;
     public string? AgreementWriteBlockReason
@@ -1289,6 +1290,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             InputReference.FromSnapshot(snapshot);
         var spec = options.Specification;
         var config = spec.ModelOptions(columns);
+        config.SetSelectionScope(options.Selection.Enabled);
         SpreadsheetModelInput? model;
         SpreadsheetAnalysisInput? prepared;
         SpreadsheetValidationReport validation;
@@ -1466,7 +1468,9 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
                     }
                     else
                     {
-                        var preflight = zipInput is null ? model.ValidatePrediction(prediction, token) : zipInput.ValidatePrediction(prediction, token);
+                        var preflight = options.Selection.Enabled
+                            ? new SpreadsheetValidationReport([])
+                            : zipInput is null ? model.ValidatePrediction(prediction, token) : zipInput.ValidatePrediction(prediction, token);
                         foreach (var issue in preflight.Issues)
                             issues.Add(new(issue.Code, issue.FieldPath, issue.SelectedRow, issue.SelectedColumn,
                                 issue.WorksheetRow, issue.WorksheetColumn, issue.Severity) { Message = issue.Message });
@@ -2426,7 +2430,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         LinearModelAnalysisResult? linearResult = null;
         if (computed.TypedDetail is { } detail && detail.TryGet(ref linearResult) && linearResult is not null)
             retainedLinearWeights = linearResult.ObservationWeights;
-        document = LinearObservationProjection(output);
+        document = OutputPlanPresentation.LocalizeStepwise(LinearObservationProjection(output), strings);
         if (IsZeroInflatedPoisson && strings?.Culture.TwoLetterISOLanguageName == "sk")
             document = OutputPlanPresentation.LocalizeZipWarning(document, strings["ZipConvergenceLimitation"]);
         UpdateTablePreviews();

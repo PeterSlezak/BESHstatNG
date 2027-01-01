@@ -13,17 +13,21 @@ public abstract class RegressionModelOptionDraft : AnalysisOptionDraft
     protected RegressionModelOptionDraft(double alpha) : base(alpha)
     {
         Specification = new() { Response = -1, Missing = SpreadsheetIncompleteObservationPolicy.Skip };
+        Selection = new(NotifyChanged);
         Specification.Changed += NotifySpecificationChanged;
     }
 
     public SpecificationDraft Specification { get; }
+    public StepwiseOptionDraft Selection { get; }
+    public IReadOnlyList<StepwiseTermChoice> SelectionTerms => StepwiseTermChoice.ForDraft(Specification, Columns);
+    public override bool IsValid => base.IsValid && Selection.IsValid;
     public IReadOnlyList<SpecificationColumn> Columns { get; private set; } = [];
     public IReadOnlyList<SpreadsheetModelCategoricalColumn> Levels { get; private set; } = [];
     public int Weight { get => weight; set => SetChoice(ref weight, value); }
     public bool FittedOutput { get => fittedOutput; set => SetFlag(ref fittedOutput, value); }
     public bool DiagnosticPlots { get => diagnosticPlots; set => SetFlag(ref diagnosticPlots, value); }
     protected SpreadsheetAnalysisOptions WithDiagnosticOutput(RegressionSpreadsheetAnalysisOptions options) =>
-        options.WithDiagnostics(new(FittedOutput, DiagnosticPlots));
+        options.WithDiagnostics(new(FittedOutput, DiagnosticPlots)).WithSelection(Selection.Snapshot());
     internal override bool PreviewValues => true;
     internal override bool RequiresObservationBinding => true;
 
@@ -41,6 +45,7 @@ public abstract class RegressionModelOptionDraft : AnalysisOptionDraft
                 weight = -1;
                 ClearAdditionalRoles();
                 Levels = [];
+                if (sourceIdentity is not null) Selection.Reset();
                 sourceIdentity = identity;
             }
             finally { capturing = false; }
@@ -52,13 +57,16 @@ public abstract class RegressionModelOptionDraft : AnalysisOptionDraft
 
     protected void NotifySpecificationChanged()
     {
-        if (!capturing) NotifyChanged();
+        if (capturing) return;
+        if (Selection.Enabled) Selection.Reconcile(SelectionTerms.Select(term => term.Id).ToArray());
+        NotifyChanged();
     }
 
     protected virtual void ClearAdditionalRoles() { }
 
     protected void ResetSpecification()
     {
+        Selection.Reset();
         sourceIdentity = null;
         Columns = [];
         Levels = [];

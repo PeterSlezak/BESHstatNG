@@ -43,6 +43,8 @@
     <label><input id="zip-history" type="checkbox" @bind="Draft.IterationDetails" /> @Text["PoissonLogIterationDetails"]</label>
 </details>
 
+<StepwiseEditor Draft="Draft" />
+
 @code {
     [Parameter, EditorRequired] public ZeroInflatedPoissonOptionDraft Draft { get; set; } = default!;
     private SpecificationDraft Count => Draft.Specification;

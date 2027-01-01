@@ -1,4 +1,4 @@
-﻿Option Strict On
+Option Strict On
 Option Explicit On
 
 Imports System
@@ -242,6 +242,7 @@ Namespace regression
             covarianceFactor = Nothing
             pFitted = Nothing
             pResiduals = Nothing
+            fitStatistics = Nothing
             polynomialColumns = If(authoredPowers, Enumerable.Empty(Of LinearModelPolynomialColumn)()).ToArray()
             If dataMatrix Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(dataMatrix)))
             Me.pData = dataMatrix
@@ -624,11 +625,30 @@ Namespace regression
             FitCore(includeIntercept, customTermGroups, computeTermAnova, pointsOnly:=False)
         End Sub
 
+        Public Function FitForEvaluation(includeIntercept As Boolean) As RegressionFitEvaluation
+            FitCore(includeIntercept, Nothing, CType(0, TermSumOfSquaresType), pointsOnly:=False, evaluationOnly:=True)
+            Return FitEvaluation
+        End Function
+
+        Public ReadOnly Property FitEvaluation As RegressionFitEvaluation
+            Get
+                Return fitStatistics
+            End Get
+        End Property
+
+        Private fitStatistics As RegressionFitEvaluation
+
         Private Sub FitCore(includeIntercept As Boolean, customTermGroups As Dictionary(Of String, Integer()),
-                            computeTermAnova As TermSumOfSquaresType, pointsOnly As Boolean)
+                            computeTermAnova As TermSumOfSquaresType, pointsOnly As Boolean,
+                            Optional evaluationOnly As Boolean = False)
+            fitStatistics = Nothing
+            pCovariance = Nothing
+            covarianceFactor = Nothing
+            pFitted = Nothing
+            pResiduals = Nothing
             results = Nothing
             robustDiagnostic = Nothing
-            Dim checkCancellation = pointsOnly OrElse EnableCancellationCheckpoints OrElse
+            Dim checkCancellation = pointsOnly OrElse evaluationOnly OrElse EnableCancellationCheckpoints OrElse
                                     CoefficientCovariance <> LinearModelCovariance.ModelBased
             If checkCancellation Then CoreServices.Regression.ThrowIfCancellationRequested()
             If Not [Enum].IsDefined(GetType(LinearModelCovariance), CoefficientCovariance) Then
@@ -637,7 +657,7 @@ Namespace regression
 
 
             If pData Is Nothing Then CoreServices.Errors.LogAndThrow(New InvalidOperationException("Call Data(...) first."))
-            If Not pointsOnly Then CoreServices.Logger.Debug("LinearModel.Fit start.")
+            If Not pointsOnly AndAlso Not evaluationOnly Then CoreServices.Logger.Debug("LinearModel.Fit start.")
 
             Dim lastCol As Integer = pData.GetUpperBound(1)  '0 means only Y column
             If lastCol < 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("Data matrix must contain at least one column (Y)."))
@@ -674,8 +694,9 @@ Namespace regression
                 Next
             Next
 
-            'term groups (used only for term-wise ANOVA)
-            termGroups = BuildDefaultTermGroups(includeIntercept, pPredictors, customTermGroups)
+            If Not pointsOnly AndAlso Not evaluationOnly Then
+                termGroups = BuildDefaultTermGroups(includeIntercept, pPredictors, customTermGroups)
+            End If
 
             Dim dfResid As Integer = n - p
             If p = 0 Then Throw New InvalidOperationException("The linear-model design has no columns.")
@@ -690,6 +711,16 @@ Namespace regression
             weightedDesign = New LinearModelWeightedDesign(X, y, w, powers)
             Dim factor As New LinearModelQr(weightedDesign, Enumerable.Range(0, p).ToArray(), includeIntercept,
                                             checkHostCancellation:=checkCancellation)
+            Dim total As LinearModelNumber = 0.0R
+            If Not pointsOnly Then
+                normalizedResidualSum = factor.ResidualSum
+                total = weightedDesign.NullSumOfSquares(includeIntercept)
+                Dim logScale = 2.0R * Math.Log(weightedDesign.ResponseScale)
+                fitStatistics = RegressionFitEvaluation.Gaussian(n, p, Math.Log(normalizedResidualSum.Value) + logScale,
+                    Math.Log(total.Value) + logScale, Math.Log(weightedDesign.WeightScale), w)
+                If evaluationOnly Then Return
+            End If
+
             fittedCoefficients = factor.Coefficients()
             Dim beta = fittedCoefficients.Select(Function(value) value.Value).ToArray()
             Dim weightedResidual = factor.ResidualVector()
@@ -702,8 +733,6 @@ Namespace regression
 
             If pointsOnly Then Return
 
-            normalizedResidualSum = factor.ResidualSum
-            Dim total = weightedDesign.NullSumOfSquares(includeIntercept)
             Dim explained = NestedDifference(total, normalizedResidualSum)
             normalizedMse = normalizedResidualSum / CDbl(dfResid)
             Dim sse = weightedDesign.SumOfSquares(normalizedResidualSum)
@@ -735,11 +764,13 @@ Namespace regression
             End If
 
             Dim fStat = FStatistic(explained, dfModel)
-            Dim pStat = Global.BESHStatNG.Core.distributions.F_RT(fStat, dfModel, dfResid)
+            Dim pStat = If(dfModel > 0, Global.BESHStatNG.Core.distributions.F_RT(fStat, dfModel, dfResid), Double.NaN)
 
             'Gaussian LL/AIC/BIC (common convention)
-            Dim sigma2ML As Double = Math.Max(sse / n, 1.0E-300R)
-            Dim ll As Double = -0.5 * n * (Math.Log(2.0 * Math.PI * sigma2ML) + 1.0)
+            ' Keep the historical coefficient-only report penalty. Use FitEvaluation for
+            ' the precision-weighted likelihood with an estimated variance parameter.
+            Dim logVariance = fitStatistics.LogResidualSum + Math.Log(weightedDesign.WeightScale) - Math.Log(n)
+            Dim ll = If(Double.IsInfinity(logVariance), Double.NaN, -0.5R * n * (Math.Log(2.0R * Math.PI) + 1.0R + logVariance))
             Dim aic As Double = -2.0 * ll + 2.0 * p
             Dim bic As Double = -2.0 * ll + Math.Log(n) * p
 

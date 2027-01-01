@@ -151,7 +151,7 @@ Public NotInheritable Class BinomialGlmApplicationService
             .AllowQuotedVariableNames = model.AllowQuotedVariableNames,
             .MaximumExpandedColumns = Math.Min(128, Math.Min(model.MaximumExpandedColumns,
                 CInt(MaximumCells \ Math.Max(1, If(input?.RowCount, 1))))),
-            .MinimumCompleteRows = Math.Max(2, model.MinimumCompleteRows), .RejectRankDeficiency = True,
+            .MinimumCompleteRows = Math.Max(2, model.MinimumCompleteRows), .RejectRankDeficiency = Not model.SelectionScope, .SelectionScope = model.SelectionScope,
             .BinomialGlmDesign = True, .WeightColumnIndex = weightColumn, .OffsetColumnIndex = offsetColumn,
             .Cancellation = cancellation,
             .CellPolicy = New SpreadsheetCellPolicyOptions With {
@@ -161,8 +161,8 @@ Public NotInheritable Class BinomialGlmApplicationService
         cancellation.ThrowIfCancellationRequested()
         If Not parsed.Success Then Return New SpreadsheetTypedParseResult(Of PreparedBinomialGlmInput)(Nothing, parsed.Validation)
         Dim data = parsed.Data, weights = data.CountDesign.Weights, y = data.Response
-        If data.ObservationCount <= data.DesignColumnCount + If(data.IncludesIntercept, 0, 1) OrElse
-           (weights IsNot Nothing AndAlso weights.Count(Function(w) w > 0) <= data.DesignColumnCount) Then
+         If Not model.SelectionScope AndAlso (data.ObservationCount <= data.DesignColumnCount OrElse
+           (weights IsNot Nothing AndAlso weights.Count(Function(w) w > 0) <= data.DesignColumnCount)) Then
             Return Rejected("binomial-glm.residual-df", "design",
                 "Add complete positive-weight observations or reduce the predictor design. The Binomial fitter needs enough rows beyond the expanded design.")
         End If
@@ -223,6 +223,13 @@ Public NotInheritable Class BinomialGlmApplicationService
     Public Shared Function Run(input As PreparedBinomialGlmInput, options As BinomialGlmAnalysisOptions,
                                Optional cancellation As CancellationToken = Nothing) As BinomialGlmResult
         options = If(options, New BinomialGlmAnalysisOptions())
+        If options.Selection IsNot Nothing Then
+            Require(ValidateOptions(options))
+            RegressionSelectionPolicy.RejectStartingCoefficients(options.InitialValues IsNot Nothing)
+            Dim search As New RegressionSelectionDesign(input.Model, RegressionAnalysisKind.GeneralizedLinearModel,
+                options.ToRegressionOptions(), cancellation)
+            input = New PreparedBinomialGlmInput(search.SelectModel(options.Selection, progress:=options.SelectionProgress))
+        End If
         Dim request = Bind(input, options, cancellation)
         Dim prediction = RegressionPredictionDesign.Prepare(input.Model, options.Prediction, cancellation)
         Dim design = input.Model.CountDesign
@@ -249,6 +256,7 @@ Public NotInheritable Class BinomialGlmApplicationService
             Return BinomialGlmReport.Unavailable(input, options,
                 "The Binomial fit could not compute finite estimates. Review the numeric scale and model design.")
         End Try
+        If input.Model.Selection IsNot Nothing Then RegressionSelectionPolicy.VerifyFinal(input.Model.Selection, fit.GetFitEvaluation())
         Return BinomialGlmReport.Prepare(input, options, fit, link, ids, prediction, request.Options)
     End Function
 
@@ -256,6 +264,20 @@ Public NotInheritable Class BinomialGlmApplicationService
                                     Optional cancellation As CancellationToken = Nothing) As SpreadsheetValidationReport
         Try
             options = If(options, New BinomialGlmAnalysisOptions())
+            If options.Selection IsNot Nothing Then
+                RegressionSelectionPolicy.RejectStartingCoefficients(options.InitialValues IsNot Nothing)
+                Dim validation = ValidateOptions(options)
+                If Not validation.IsValid Then Return validation
+                If input?.Model Is Nothing Then Return FaultReport("regression.payload.invalid", "design", "Prepare the upper-scope design before selecting terms.")
+                Try
+                    Dim search As New RegressionSelectionDesign(input.Model, RegressionAnalysisKind.GeneralizedLinearModel,
+                        options.ToRegressionOptions(), cancellation)
+                    search.Validate(options.Selection)
+                Catch ex As ArgumentException When Not TypeOf ex Is SpreadsheetInputValidationException
+                    Return RegressionPredictionDesign.Report("regression.selection.scope", ex.Message, "options.selection")
+                End Try
+                Return validation
+            End If
             Bind(input, options, cancellation)
             RegressionPredictionDesign.Prepare(input.Model, options.Prediction, cancellation)
             Return New SpreadsheetValidationReport(Array.Empty(Of SpreadsheetValidationIssue)())

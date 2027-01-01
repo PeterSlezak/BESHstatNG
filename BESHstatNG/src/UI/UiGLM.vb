@@ -89,6 +89,7 @@ Public Class UiGLM
             Me.btRemoveWeights.Enabled = False
 
         ElseIf Me.Tag = HelpTopic.MultinomialLogisticRegression Or Me.Tag = HelpTopic.OrdinalLogisticRegression Then
+            Me.TabPageSelection.Parent = Nothing
             Me.TabPageLogisticModel.Parent = Nothing
             Me.TabPageOptions_LinearModel.Parent = Nothing
             Me.grpModelSpecification.Visible = False
@@ -738,6 +739,12 @@ Public Class UiGLM
     Private Sub btInterrupt_Click(sender As Object, e As System.EventArgs) Handles btInterrupt.Click
         If Not pRegressionCalculationRunning Then Exit Sub
 
+        If ckModelSelection.Checked Then
+            pRegressionCancelRequested = True
+            Me.lblProgress.Text = "Cancelling model selection..."
+            Me.btInterrupt.Enabled = False
+            Return
+        End If
         pRegressionInterruptRequested = True
 
         Try
@@ -814,6 +821,10 @@ Public Class UiGLM
             fittedWorkbook.BeginWorkbook(Me, TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet),
                 selectedSheet:=Function() TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet),
                 presentationControls:=linearPresentation)
+            Dim selectionRevision = SelectionStamp()
+            fittedWorkbook.BindSourceCheck(Sub()
+                If selectionRevision <> SelectionStamp() Then Throw New DocumentLifecycleException(DocumentInvalidationReason.SelectionChanged)
+            End Sub)
             If linearPresentation IsNot Nothing Then
                 Dim selectedWeighting = lbLmWeightPredictors.SelectedItems.Cast(Of String)().ToArray()
                 fittedWorkbook.BindSourceCheck(Sub()
@@ -859,7 +870,8 @@ Public Class UiGLM
                 checkpoint:=Sub()
                                 If Me.IsDisposed OrElse IsRegressionCancellationRequested() Then Throw New OperationCanceledException("Input acquisition cancelled.")
                             End Sub, preservedLegacyColumns:=weightingColumns.Concat(
-                                If(suppliedColumn < 0, Array.Empty(Of Integer)(), {suppliedColumn})).ToArray())
+                                If(suppliedColumn < 0, Array.Empty(Of Integer)(), {suppliedColumn})).ToArray(),
+                retainRegressionValues:=ckModelSelection.Checked)
             inputs.ImportInto(0, MyData, validate:=If(linearOptions Is Nothing, Nothing,
                 Sub(table) ValidateLmWeightColumns(table, weightingColumns, suppliedColumn)))
             If MyData.bZeroValid Then 'check for zero valid data
@@ -933,11 +945,7 @@ Public Class UiGLM
     ' Controls and localized text are read only here; Common retains cloned typed values.
     ' Strict portable diagnostics are observed, not used to activate a new native refusal path.
     ' Legacy form/Core validation remains authoritative pending exact-ID native timing disposition.
-    Private Function CaptureRegressionRequest(kind As RegressionAnalysisKind, raw As glmData,
-                                              expanded(,) As Double, names() As String,
-                                              Optional logisticRaw As glmData = Nothing,
-                                              Optional logisticExpanded(,) As Double = Nothing,
-                                              Optional logisticNames() As String = Nothing) As RegressionRequest
+    Private Function ReadRegressionSettings(kind As RegressionAnalysisKind) As RegressionOptions
         Dim o As New RegressionOptions With {
             .Alpha = CDbl(Me.spinBtnAlpha.Value),
             .Covariance = If(kind = RegressionAnalysisKind.LinearModel, Me.ckCovarMatrixLM.Checked, Me.ckCovarMatrix.Checked),
@@ -956,14 +964,12 @@ Public Class UiGLM
         End If
         If kind = RegressionAnalysisKind.GeneralizedLinearModel Then
             o.Family = DirectCast([Enum].Parse(GetType(RegressionFamily), Global.BESHStatNG.Core.regression.Family.FamiliesCodes(Me.cbFamily.SelectedIndex), True), RegressionFamily)
-            If o.Family = RegressionFamily.NegativeBinomial AndAlso Me.tbDispersionParameterNB2.Text <> String.Empty Then
-                Try
-                    Dim dispersion = ParseUiDouble(Me.tbDispersionParameterNB2.Text, "Dispersion parameter")
-                    If dispersion > 0 Then o.Dispersion = dispersion
-                Catch
-                    ' Preserve the existing Windows fallback; strict typed callers retain invalid inputs.
-                End Try
+            If o.Family = RegressionFamily.NegativeBinomial Then
+                o.Dispersion = If(String.IsNullOrWhiteSpace(Me.tbDispersionParameterNB2.Text), 1.0R,
+                    ParseUiDouble(Me.tbDispersionParameterNB2.Text, "Fixed negative binomial dispersion"))
             End If
+            Dim fixedFault = RegressionSelectionPolicy.FixedLinkSettingsFault(kind, o)
+            If fixedFault IsNot Nothing Then Throw New ArgumentException(fixedFault)
             o.Classification = IsCurrentBinomialGlmFamily() AndAlso Me.grpClassification.Enabled AndAlso Me.cbPerformClasification.Checked
             If o.Classification Then
                 o.Threshold = GetClassificationThresholdUiValue()
@@ -973,10 +979,21 @@ Public Class UiGLM
                 o.Brier = Me.cbBrierScore.Checked
             End If
         End If
+        Return o
+    End Function
+
+    Private Function CaptureRegressionRequest(kind As RegressionAnalysisKind, raw As glmData,
+                                              expanded(,) As Double, names() As String,
+                                              Optional logisticRaw As glmData = Nothing,
+                                              Optional logisticExpanded(,) As Double = Nothing,
+                                              Optional logisticNames() As String = Nothing,
+                                              Optional selection As RegressionSelection = Nothing,
+                                              Optional settings As RegressionOptions = Nothing) As RegressionRequest
+        Dim o = If(settings, ReadRegressionSettings(kind))
         Dim initial() As Double = Nothing, logisticInitial() As Double = Nothing
         If kind <> RegressionAnalysisKind.LinearModel AndAlso Me.tbInitValues.Text <> String.Empty Then initial = GetNumbersFromStrList(Me.tbInitValues.Text, False)
         If kind = RegressionAnalysisKind.ZeroInflatedPoisson AndAlso Me.tbInitValuesLogistic.Text <> String.Empty Then logisticInitial = GetNumbersFromStrList(Me.tbInitValuesLogistic.Text, False)
-        Dim effects = RegressionEffectModel.FromProjection(Me.lbSelectedEffectsList.Items.Cast(Of String)(), Me.TermSpecs, Me.ckIntercept.Checked)
+        Dim effects = If(selection?.Selected, RegressionEffectModel.FromProjection(Me.lbSelectedEffectsList.Items.Cast(Of String)(), Me.TermSpecs, Me.ckIntercept.Checked))
         Dim logisticEffects As RegressionEffectModel = Nothing
         If logisticRaw IsNot Nothing Then logisticEffects = RegressionEffectModel.FromProjection(Me.lbSelectedEffectsListLogistic.Items.Cast(Of String)(), Me.TermSpecsLogistic, Me.ckInterceptLogistic.Checked)
         Dim request = WindowsRegressionRequestAdapter.Capture(kind, CStr(Me.lbY.Items(0)), raw, expanded, names, effects, o, initial,
@@ -1008,10 +1025,13 @@ Public Class UiGLM
         Dim expandedNames() As String = Nothing
         Dim customGroups As Dictionary(Of String, Integer()) = Nothing
         Dim polynomialColumns As New List(Of Global.BESHStatNG.Core.regression.LinearModelPolynomialColumn)
+        Dim reduced As glmData = Nothing
+        Dim selection = SelectNativeModel(MyData, RegressionAnalysisKind.LinearModel, New RegressionOptions(), reduced, linearOptions)
+        Dim effects = If(selection Is Nothing, lbSelectedEffectsList.Items.Cast(Of String)().ToArray(), selection.Result.Path.Last().Terms.ToArray())
 
-        RegressionDesignCore.BuildExpandedLmDataMatrix(raw:=MyData,
+        RegressionDesignCore.BuildExpandedLmDataMatrix(raw:=reduced,
                                        yKey:=CStr(Me.lbY.Items(0)),
-                                       effectItems:=Me.lbSelectedEffectsList.Items,
+                                       effectItems:=effects,
                                        termSpecs:=Me.TermSpecs,
                                        includeIntercept:=Me.ckIntercept.Checked,
                                        outData:=expanded,
@@ -1020,14 +1040,14 @@ Public Class UiGLM
                                        columnBases:=Nothing,
                                        polynomialColumns:=polynomialColumns)
 
-        Dim request = CaptureRegressionRequest(RegressionAnalysisKind.LinearModel, MyData, expanded, expandedNames)
+        Dim request = CaptureRegressionRequest(RegressionAnalysisKind.LinearModel, MyData, expanded, expandedNames, selection:=selection)
         Dim options = request.Options
         options.Alpha = linearOptions.Alpha
         options.Residuals = linearOptions.Residuals
         options.Covariance = linearOptions.Covariance
         Dim codingNotes As List(Of String) = RegressionDesignCore.BuildCategoricalReferenceFootnotesForLm(
-                                                                    raw:=MyData,
-                                                                    effectItems:=Me.lbSelectedEffectsList.Items,
+                                                                    raw:=reduced,
+                                                                    effectItems:=effects,
                                                                     termSpecs:=Me.TermSpecs,
                                                                     includeIntercept:=Me.ckIntercept.Checked)
         lm.bReturnCov = options.Covariance
@@ -1062,6 +1082,7 @@ Public Class UiGLM
         lm.SetPredictorCodingFootnotes(If(intent.PredictorCodingFootnotes Is Nothing, Nothing, intent.PredictorCodingFootnotes.ToList()))
         lm.Fit(intent.IncludeIntercept, intent.TermGroups, intent.SumOfSquares)
 
+        RegressionSelectionPolicy.VerifyFinal(selection, lm.FitEvaluation)
         Dim res = lm.wrapResults()
         Dim report = Global.BESHStatNG.Excel.Common.LinearBinomialRegressionPolicy.Compose(intent, res, lm.Fitted,
             If(lm.bComputeResiduals, lm.AllResiduals_toPrint, Nothing), actualFitAlpha:=lm.Alpha)
@@ -1073,10 +1094,12 @@ Public Class UiGLM
             If auxiliary IsNot Nothing Then res.Add(auxiliary)
         End If
 
+        AppendSelectionReport(res, selection, MyData)
         Dim observations = LinearModelWeightReport.RetainObservations(weightFit, lm, MyData.RowIds, weights)
         Return Function(outputWeights, weightedPlot)
             'Dump results
-            Dim publication As New DeferredWorksheetWorkbook
+            Dim publication As New DeferredWorksheetWorkbook With {
+                .TruncatedOutputNotice = If(selection Is Nothing, Nothing, RegressionSelection.InferenceWarning)}
             Dim WriteRes = publication.Add("Data")
             WriteRes.write({"Row ID"})
             WriteRes.setRowPointer(2)
@@ -1137,7 +1160,8 @@ Public Class UiGLM
             Return
         End If
         target.Drawings.Add(NativeWorksheetDrawing.AtAnchor(plot.Title, 560, 340,
-            Sub(sheet, anchor, notice) StatisticalPlotExcel.AddPlot(sheet, plot, CDbl(anchor.Left), CDbl(anchor.Top))))
+            Sub(sheet, anchor, notice) StatisticalPlotExcel.AddPlot(sheet, plot, CDbl(anchor.Left), CDbl(anchor.Top)),
+            replaySeries:=Sub(bind) StatisticalPlotExcel.ReplaySeries(plot, bind)))
     End Sub
 
     Private Sub RunOrdLogit(MyData As glmData, bInitialValues As Boolean, inputOperation As WindowsImportOperation)
@@ -1323,6 +1347,15 @@ Public Class UiGLM
 
     Private Sub RunZIP(PoissonData As glmData, bPoissonInitialValues As Boolean,
                        LogisticData As glmData, bLogisticInitialValues As Boolean, inputOperation As WindowsImportOperation)
+        Dim publication = PrepareZipWorkbook(PoissonData, bPoissonInitialValues, LogisticData, bLogisticInitialValues)
+        If publication Is Nothing Then Return
+        If publication.PublicationRefusal IsNot Nothing Then Throw New ArgumentException(publication.PublicationRefusal)
+        fittedWorkbook.CompleteWorkbook(publication, inputOperation)
+        fittedWorkbook.PublishWorkbook(Me)
+    End Sub
+
+    Friend Function PrepareZipWorkbook(PoissonData As glmData, bPoissonInitialValues As Boolean,
+                                       LogisticData As glmData, bLogisticInitialValues As Boolean) As DeferredWorksheetWorkbook
         Dim zipFit = New ZeroInflatedPoisson
         Dim alphaValue As Double = Me.spinBtnAlpha.Value
 
@@ -1331,9 +1364,21 @@ Public Class UiGLM
         Dim fitDataLog(,) As Double = Nothing
         Dim fitVarNamesLog() As String = Nothing
 
-        BuildExpandedZIPPoissonInputs(PoissonData, fitDataPois, fitVarNamesPois)
         BuildExpandedZIPLogisticInputs(LogisticData, fitDataLog, fitVarNamesLog)
-        Dim request = CaptureRegressionRequest(RegressionAnalysisKind.ZeroInflatedPoisson, PoissonData, fitDataPois, fitVarNamesPois, LogisticData, fitDataLog, fitVarNamesLog)
+        If ckModelSelection.Checked AndAlso Not PoissonData.RowIds.SequenceEqual(LogisticData.RowIds) Then
+            Throw New ArgumentException("The ZIP components must retain the same ordered worksheet rows.")
+        End If
+        Dim settings = ReadRegressionSettings(RegressionAnalysisKind.ZeroInflatedPoisson)
+        Dim reduced As glmData = Nothing
+        Dim selection = SelectNativeModel(PoissonData, RegressionAnalysisKind.ZeroInflatedPoisson, settings, reduced,
+            zero:=fitDataLog, zeroNames:=fitVarNamesLog)
+        If selection Is Nothing Then
+            BuildExpandedZIPPoissonInputs(PoissonData, fitDataPois, fitVarNamesPois)
+        Else
+            ExpandSelectedGlm(reduced, selection, fitDataPois, fitVarNamesPois)
+        End If
+        Dim request = CaptureRegressionRequest(RegressionAnalysisKind.ZeroInflatedPoisson, PoissonData, fitDataPois, fitVarNamesPois,
+            LogisticData, fitDataLog, fitVarNamesLog, selection, settings)
         Dim intent = ExtendedRegressionFamilyPolicy.Project(request)
         Dim requestValidation = intent.Validation
         Dim options = intent.Options
@@ -1349,7 +1394,7 @@ Public Class UiGLM
                     modelCaption:="Zero-Inflated Poisson Regression (Poisson part)",
                     includeInterceptFirstNote:=(interceptPois = 1),
                     targetTextBox:=Me.tbInitValues) Then
-                Exit Sub
+                Return Nothing
             End If
         End If
 
@@ -1359,7 +1404,7 @@ Public Class UiGLM
                     modelCaption:="Zero-Inflated Poisson Regression (Logistic part)",
                     includeInterceptFirstNote:=(interceptLog = 1),
                     targetTextBox:=Me.tbInitValuesLogistic) Then
-                Exit Sub
+                Return Nothing
             End If
         End If
 
@@ -1393,12 +1438,17 @@ Public Class UiGLM
                    bLogisticInitialValues,
                    New AppInfrastructure.WinFormsProgressReporter(Me.ProgressBar1, Me.lblProgress))
 
+        If selection IsNot Nothing Then RegressionSelectionPolicy.VerifyFinal(selection, zipFit.GetSelectionEvaluation())
         Dim res = zipFit.wrapResults(If(PoissonData.bOffset, PoissonData.OffsetVarName, Nothing), Nothing)
-        Dim report = WindowsRegressionRequestAdapter.Report(intent, res, WindowsRegressionRequestAdapter.FittedColumn(zipFit.Predicted), If(zipFit.bComputeResiduals, zipFit.AllResiduals(), Nothing), zipFit.Converged)
+        Dim report = WindowsRegressionRequestAdapter.Report(intent, res, WindowsRegressionRequestAdapter.FittedColumn(If(zipFit.Converged, zipFit.Predicted, Nothing)),
+            If(zipFit.Converged AndAlso zipFit.bComputeResiduals, zipFit.AllResiduals(), Nothing), zipFit.Converged)
         res = report.LegacyTables()
+        AppendSelectionReport(res, selection, PoissonData)
 
         'Dump results
-        Dim publication As New DeferredWorksheetWorkbook
+        Dim publication As New DeferredWorksheetWorkbook With {
+            .TruncatedOutputNotice = If(selection Is Nothing, Nothing, RegressionSelection.InferenceWarning),
+            .PublicationRefusal = If(zipFit.Converged, Nothing, If(zipFit.FitDiagnostic, "The ZIP fit could not be qualified."))}
         Dim WriteRes = publication.Add("Data")
 
         WriteRes.write({"Poisson"})
@@ -1433,7 +1483,7 @@ Public Class UiGLM
         WriteRes.shiftColumnPointer(1)
 
         'Residuals
-        If zipFit.bComputeResiduals Then
+        If report.Rows.Residuals IsNot Nothing Then
             WriteRes.write(report.Rows.Residuals)
         End If
 
@@ -1444,18 +1494,28 @@ Public Class UiGLM
 
         Dim rr = New ProcessListofResultTables(res)
         rr.writeToSheet(WriteRes, True)
+        Return publication
+    End Function
+
+    Private Sub RunGLMNB2(MyData As glmData, bInitialValues As Boolean, inputOperation As WindowsImportOperation)
+        Dim publication = PrepareNb2Workbook(MyData, bInitialValues)
+        If publication Is Nothing Then Return
         fittedWorkbook.CompleteWorkbook(publication, inputOperation)
         fittedWorkbook.PublishWorkbook(Me)
     End Sub
 
-    Private Sub RunGLMNB2(MyData As glmData, bInitialValues As Boolean, inputOperation As WindowsImportOperation)
+    Friend Function PrepareNb2Workbook(MyData As glmData, bInitialValues As Boolean) As DeferredWorksheetWorkbook
         Dim lnk As Global.BESHStatNG.Core.regression.Link
         Dim alphaValue As Double = Me.spinBtnAlpha.Value
         Dim fitData(,) As Double = Nothing
         Dim fitVarNames() As String = Nothing
 
-        BuildExpandedRegressionInputs(MyData, fitData, fitVarNames)
-        Dim request = CaptureRegressionRequest(RegressionAnalysisKind.NegativeBinomial2, MyData, fitData, fitVarNames)
+        Dim settings = ReadRegressionSettings(RegressionAnalysisKind.NegativeBinomial2)
+        Dim reduced As glmData = Nothing
+        Dim selection = SelectNativeModel(MyData, RegressionAnalysisKind.NegativeBinomial2, settings, reduced)
+        ExpandSelectedGlm(reduced, selection, fitData, fitVarNames)
+        Dim request = CaptureRegressionRequest(RegressionAnalysisKind.NegativeBinomial2, MyData, fitData, fitVarNames,
+            selection:=selection, settings:=settings)
         Dim intent = ExtendedRegressionFamilyPolicy.Project(request)
         Dim requestValidation = intent.Validation
         Dim options = intent.Options
@@ -1471,7 +1531,7 @@ Public Class UiGLM
                     expectedCount:=requestValidation.PrimaryParameterCount,
                     modelCaption:="Negative Binomial Regression (NB2)",
                     includeInterceptFirstNote:=(lIntercept = 1)) Then
-                Exit Sub
+                Return Nothing
             End If
         End If
 
@@ -1488,14 +1548,17 @@ Public Class UiGLM
         If bInitialValues Then nb2.startParams = request.Primary.InitialValues 'validated above
         nb2.Fit(lIntercept, bInitialValues, New AppInfrastructure.WinFormsProgressReporter(Me.ProgressBar1, Me.lblProgress))
 
+        If selection IsNot Nothing Then RegressionSelectionPolicy.VerifyFinal(selection, nb2.GetSelectionEvaluation())
         Dim res = nb2.wrapResults(If(MyData.bOffset, MyData.OffsetVarName, Nothing),
                                   If(MyData.bWeights, MyData.WeightVarName, Nothing))
         Dim report = WindowsRegressionRequestAdapter.Report(intent, res, WindowsRegressionRequestAdapter.FittedColumn(nb2.PredictedResponses), If(nb2.bComputeResiduals, nb2.AllResiduals(), Nothing), nb2.Converged, estimatedDispersion:=nb2.NBalpha)
         res = report.LegacyTables()
+        AppendSelectionReport(res, selection, MyData)
         Dim dataHeaders = WindowsRegressionRequestAdapter.DeferredCovarianceDataHeaders(request, fitVarNames)
 
         'Dump results
-        Dim publication As New DeferredWorksheetWorkbook
+        Dim publication As New DeferredWorksheetWorkbook With {
+            .TruncatedOutputNotice = If(selection Is Nothing, Nothing, RegressionSelection.InferenceWarning)}
         Dim WriteRes = publication.Add("Data")
         WriteRes.write({"Row ID"})
         WriteRes.setRowPointer(2)
@@ -1543,18 +1606,28 @@ Public Class UiGLM
 
         Dim rr = New ProcessListofResultTables(res)
         rr.writeToSheet(WriteRes, True)
+        Return publication
+    End Function
+
+    Private Sub RunGLM(MyData As glmData, bInitialValues As Boolean, inputOperation As WindowsImportOperation)
+        Dim publication = PrepareGlmWorkbook(MyData, bInitialValues)
+        If publication Is Nothing Then Return
         fittedWorkbook.CompleteWorkbook(publication, inputOperation)
         fittedWorkbook.PublishWorkbook(Me)
     End Sub
 
-    Private Sub RunGLM(MyData As glmData, bInitialValues As Boolean, inputOperation As WindowsImportOperation)
+    Friend Function PrepareGlmWorkbook(MyData As glmData, bInitialValues As Boolean) As DeferredWorksheetWorkbook
         Dim fitGlm As GLM
         Dim alphaValue As Double = Me.spinBtnAlpha.Value
         Dim fitData(,) As Double = Nothing
         Dim fitVarNames() As String = Nothing
 
-        BuildExpandedRegressionInputs(MyData, fitData, fitVarNames)
-        Dim request = CaptureRegressionRequest(RegressionAnalysisKind.GeneralizedLinearModel, MyData, fitData, fitVarNames)
+        Dim settings = ReadRegressionSettings(RegressionAnalysisKind.GeneralizedLinearModel)
+        Dim reduced As glmData = Nothing
+        Dim selection = SelectNativeModel(MyData, RegressionAnalysisKind.GeneralizedLinearModel, settings, reduced)
+        ExpandSelectedGlm(reduced, selection, fitData, fitVarNames)
+        Dim request = CaptureRegressionRequest(RegressionAnalysisKind.GeneralizedLinearModel, MyData, fitData, fitVarNames,
+            selection:=selection, settings:=settings)
         Dim requestValidation = Global.BESHStatNG.Excel.Common.RegressionRequestPolicy.Validate(request)
         Dim options = request.Options
         Dim intent As LinearBinomialFitIntent = Nothing
@@ -1585,7 +1658,7 @@ Public Class UiGLM
                     expectedCount:=requestValidation.PrimaryParameterCount,
                     modelCaption:="Generalized Linear Models",
                     includeInterceptFirstNote:=(lIntercept = 1)) Then
-                Exit Sub
+                Return Nothing
             End If
         End If
 
@@ -1602,21 +1675,24 @@ Public Class UiGLM
         If bInitialValues Then fitGlm.startParams = request.Primary.InitialValues 'validated above
         fitGlm.Fit(lIntercept, bInitialValues, New AppInfrastructure.WinFormsProgressReporter(Me.ProgressBar1, Me.lblProgress))
 
+        If selection IsNot Nothing Then RegressionSelectionPolicy.VerifyFinal(selection, fitGlm.GetFitEvaluation())
         Dim res = fitGlm.wrapResults(If(MyData.bOffset, MyData.OffsetVarName, Nothing),
                                           If(MyData.bWeights, MyData.WeightVarName, Nothing))
         Dim report As RegressionReportPlan
         If intent Is Nothing Then
-            report = WindowsRegressionRequestAdapter.Report(request, res, WindowsRegressionRequestAdapter.FittedColumn(fitGlm.PredictedResponses), If(fitGlm.bComputeResiduals, fitGlm.AllResiduals(), Nothing), fitGlm.Converged)
+            report = WindowsRegressionRequestAdapter.Report(request, res, WindowsRegressionRequestAdapter.FittedColumn(If(fitGlm.HasReportData, fitGlm.PredictedResponses, Nothing)),
+                If(fitGlm.HasReportData AndAlso fitGlm.bComputeResiduals, fitGlm.AllResiduals(), Nothing), fitGlm.Converged)
         Else
-            Dim projected = Global.BESHStatNG.Excel.Common.LinearBinomialRegressionPolicy.Compose(intent, res, fitGlm.PredictedResponses,
-                If(fitGlm.bComputeResiduals, fitGlm.AllResiduals(), Nothing), fitGlm.Converged, alphaValue)
+            Dim projected = Global.BESHStatNG.Excel.Common.LinearBinomialRegressionPolicy.Compose(intent, res, If(fitGlm.HasReportData, fitGlm.PredictedResponses, Nothing),
+                If(fitGlm.HasReportData AndAlso fitGlm.bComputeResiduals, fitGlm.AllResiduals(), Nothing), fitGlm.Converged, alphaValue)
             report = projected.Report
             res = projected.LegacyTables()
         End If
         Dim dataHeaders = WindowsRegressionRequestAdapter.DeferredCovarianceDataHeaders(request, fitVarNames)
 
         'Dump results
-        Dim publication As New DeferredWorksheetWorkbook
+        Dim publication As New DeferredWorksheetWorkbook With {
+            .TruncatedOutputNotice = If(selection Is Nothing, Nothing, RegressionSelection.InferenceWarning)}
         Dim WriteRes = publication.Add("Data")
         WriteRes.write({"Row ID"})
         WriteRes.setRowPointer(2)
@@ -1657,13 +1733,14 @@ Public Class UiGLM
         WriteRes.shiftColumnPointer(1)
 
         'Residuals
-        If fitGlm.bComputeResiduals Then
+        If report.Rows.Residuals IsNot Nothing Then
             WriteRes.write(report.Rows.Residuals)
         End If
 
         'Create new worksheet in workbook. It will automaticaly be an activesheet
         'We need to start new writer to start writing on this new sheet
         WriteRes = publication.Add("GLM")
+        AppendSelectionReport(res, selection, MyData)
 
         Dim rr = New ProcessListofResultTables(res)
         rr.writeToSheet(WriteRes, True)
@@ -1697,9 +1774,8 @@ Public Class UiGLM
             End If
         End If
 
-        fittedWorkbook.CompleteWorkbook(publication, inputOperation)
-        fittedWorkbook.PublishWorkbook(Me)
-    End Sub
+        Return publication
+    End Function
 
     Private Sub tbInitValues_Leave(sender As Object, e As System.EventArgs) Handles tbInitValues.Leave
         Dim vals() As Double, bErr As Boolean, tiptext As String

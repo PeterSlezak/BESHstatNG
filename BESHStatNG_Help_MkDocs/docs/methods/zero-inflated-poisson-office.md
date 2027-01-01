@@ -1,5 +1,7 @@
 # Zero-Inflated Poisson Regression in Office
 
+[Stepwise model selection](multiple-linear-regression-lm.md#stepwise-model-selection) compares authored terms on one retained sample. It is off by default. ZIP checks the workspace for the starting model and each candidate. The count terms can change while the inflation formula stays fixed. Both coefficient blocks are re-estimated jointly. A ZIP fit can reach zero structural inflation in one estimable group even when other groups retain inflation. A boundary makes regular joint inference and stepwise information criteria unavailable. The fitter checks the score in directions supported by each actual design and checks joint observed information. A small change in likelihood can occur while an inflation coefficient continues to diverge. ZIP checks for certified boundaries and tests the likelihood gradient in the probability directions permitted by the inflation design. A certified boundary or an unresolved fit withholds regular joint inference and stepwise scores.
+
 Use **Regression → Zero-Inflated Poisson Regression** for counts that can arise from either a structural-zero state or a Poisson count state. The count state can also produce zeros.
 
 \[
@@ -18,6 +20,17 @@ Here \(\lambda_i\) is the mean in the Poisson state, \(\pi_i\) is the probabilit
 5. Choose **Run analysis**, then inspect the reported status, warnings, tables and chart previews. Choose **Inspect** with the intended destination and explicitly approve the inspected write. Changes to model options or sources require fresh validation and consent.
 
 The legacy worksheet function `ZIP_FIT` uses the count predictors when its zero predictors are omitted. See the [native ZIP Help](zero-inflated-poisson-regression.md) for the Windows and worksheet entry points and their defaults.
+
+## Boundary and interior examples
+
+Download the [grouped inflation example](../assets/data/stepwise-zip-boundary.csv). Keep both intercepts, leave the count predictor list empty, and add numeric **Z** to the inflation predictors. There are zeros and positives in both groups. The group at Z = −1 has its optimum at zero structural inflation, while the other group has an interior inflation probability. The fit reports a boundary and withholds ordinary joint inference.
+
+Download the [count-term example](../assets/data/stepwise-zip-count.csv). Keep both intercepts and leave the inflation predictors empty. Add **X** to the count candidate scope and choose forward AIC. The local count-term comparison moves from approximately 112.419655 to 90.750457. The Poisson-state mean for X = 1 is 9. The predicted response includes structural zeros, so its mean there is approximately 5.215916. The [Python reference](../assets/data/stepwise-zip-reference.py) independently evaluates both examples.
+
+Download the [ordered inflation contrast example](../assets/data/stepwise-zip-ordered-inflation.csv). Keep both intercepts, leave the count predictor list empty, and use numeric **Z** as the only inflation predictor.
+
+- With **YBoundary** as the response, the slope can grow without reaching a finite joint stationary point. The fitted likelihood approaches a limit as the outer groups' structural-zero probabilities approach 0 and 1. The model reports a boundary. For a forward AIC comparison with **X** in the count candidate list, the count intercept starts at the same boundary and selection stops without a winner.
+- With **YInterior** as the response and the same inflation design, a finite joint fit qualifies. The count-state mean is approximately 2.704732 and the three structural-zero probabilities are approximately 0.399500, 0.517656 and 0.633870. One group contains only a zero in both examples.
 
 ## Worked example
 

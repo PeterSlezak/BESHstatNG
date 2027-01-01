@@ -1,5 +1,7 @@
 # Gamma GLM in Office
 
+[Stepwise model selection](multiple-linear-regression-lm.md#stepwise-model-selection) compares authored terms on one retained sample. It is off by default. The Gamma inverse link uses the reciprocal of the actual positive linear predictor, including any offset. Rescaling the response with consistently scaled offsets preserves the AIC differences. Selection estimates the Gamma shape by maximum likelihood.
+
 Use **Regression → Gamma GLM** to fit an expected value for a strictly positive continuous response. Select **Inverse** for a reciprocal-mean predictor, or **Log** for a log-mean predictor. The workflow estimates Pearson dispersion.
 
 The Windows dialog and worksheet fitter also recognize Identity, Sqrt, and Power. The Office workflow limits fitting and point prediction to Inverse and Log with Pearson coefficient dispersion.

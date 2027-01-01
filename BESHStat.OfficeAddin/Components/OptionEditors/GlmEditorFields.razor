@@ -37,6 +37,8 @@
     <FormulaBuilder Draft="Spec" Columns="Draft.Columns" />
 }
 
+<StepwiseEditor Draft="Draft" />
+
 @code {
     [Parameter, EditorRequired] public GlmOptionDraft Draft { get; set; } = default!;
     [Parameter, EditorRequired] public string Prefix { get; set; } = "";

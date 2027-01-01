@@ -119,7 +119,7 @@ Public NotInheritable Class GammaGlmApplicationService
             .AllowQuotedVariableNames = model.AllowQuotedVariableNames,
             .MaximumExpandedColumns = Math.Min(128, Math.Min(model.MaximumExpandedColumns,
                 CInt(MaximumCells \ Math.Max(1, If(input?.RowCount, 1))))),
-            .MinimumCompleteRows = Math.Max(2, model.MinimumCompleteRows), .RejectRankDeficiency = True,
+            .MinimumCompleteRows = Math.Max(2, model.MinimumCompleteRows), .RejectRankDeficiency = Not model.SelectionScope, .SelectionScope = model.SelectionScope,
             .GammaGlmDesign = True, .WeightColumnIndex = weightColumn, .OffsetColumnIndex = offsetColumn,
             .CellPolicy = New SpreadsheetCellPolicyOptions With {
                 .MissingText = SpreadsheetMissingTextPolicy.BlankOrWhitespaceText, .NumericText = SpreadsheetNumericTextPolicy.Invariant}
@@ -128,7 +128,7 @@ Public NotInheritable Class GammaGlmApplicationService
         cancellation.ThrowIfCancellationRequested()
         If Not parsed.Success Then Return New SpreadsheetTypedParseResult(Of PreparedGammaGlmInput)(Nothing, parsed.Validation)
         Dim data = parsed.Data
-        If data.ObservationCount <= data.DesignColumnCount + If(data.IncludesIntercept, 0, 1) Then
+        If Not model.SelectionScope AndAlso data.ObservationCount <= data.DesignColumnCount Then
             Return Rejected("gamma-glm.residual-df", "design",
                 "Add complete observations or reduce the predictor design. The Gamma GLM needs more rows than the supplied response and predictor columns.")
         End If
@@ -140,11 +140,23 @@ Public NotInheritable Class GammaGlmApplicationService
         Return New SpreadsheetTypedParseResult(Of PreparedGammaGlmInput)(New PreparedGammaGlmInput(data), parsed.Validation)
     End Function
 
+    Private Shared Function SelectionDesign(input As PreparedGammaGlmInput, options As GammaGlmAnalysisOptions,
+                                            cancellation As CancellationToken) As RegressionSelectionDesign
+        RequireOptions(options)
+        RegressionSelectionPolicy.RejectStartingCoefficients(options.InitialValues IsNot Nothing)
+        If input?.Model?.CountDesign Is Nothing Then
+            Throw Refusal("regression.payload.invalid", "design", "Prepare the upper-scope worksheet design before selecting terms.")
+        End If
+        Return New RegressionSelectionDesign(input.Model, RegressionAnalysisKind.GeneralizedLinearModel,
+            New RegressionOptions With {.Family = options.Family, .Link = options.Link, .Alpha = options.Alpha,
+                .MaximumIterations = options.MaximumIterations, .Epsilon = options.Epsilon}, cancellation)
+    End Function
+
     Friend Shared Function RunRange(input As SpreadsheetRangeData, options As GammaGlmAnalysisOptions,
                                     cancellation As CancellationToken) As GammaGlmResult
         options = If(options, New GammaGlmAnalysisOptions())
         RequireOptions(options)
-        Dim parsed = Prepare(input, New SpreadsheetModelParseOptions With {.Missing = SpreadsheetIncompleteObservationPolicy.Skip},
+        Dim parsed = Prepare(input, New SpreadsheetModelParseOptions With {.Missing = SpreadsheetIncompleteObservationPolicy.Skip, .SelectionScope = options.Selection IsNot Nothing},
                              cancellation:=cancellation)
         If Not parsed.Success Then Throw New SpreadsheetInputValidationException(parsed.Validation)
         Return Run(parsed.Data, options, cancellation)
@@ -153,6 +165,10 @@ Public NotInheritable Class GammaGlmApplicationService
     Public Shared Function Run(input As PreparedGammaGlmInput, options As GammaGlmAnalysisOptions,
                                Optional cancellation As CancellationToken = Nothing) As GammaGlmResult
         options = If(options, New GammaGlmAnalysisOptions())
+        If options.Selection IsNot Nothing Then
+            Dim search = SelectionDesign(input, options, cancellation)
+            input = New PreparedGammaGlmInput(search.SelectModel(options.Selection, progress:=options.SelectionProgress))
+        End If
         Dim link As Link = Nothing
         Dim request = Bind(input, options, cancellation, link)
         Dim prediction = RegressionPredictionDesign.Prepare(input.Model, options.Prediction, cancellation)
@@ -172,6 +188,7 @@ Public NotInheritable Class GammaGlmApplicationService
             Return GammaGlmReport.Unavailable(input, options,
                 "The Gamma fitter could not compute a finite model. Review the numeric scale, link and initial values.")
         End Try
+        If input.Model.Selection IsNot Nothing Then RegressionSelectionPolicy.VerifyFinal(input.Model.Selection, fit.GetFitEvaluation())
         Return GammaGlmReport.Prepare(input, options, fit, link, ids, prediction)
     End Function
 
@@ -179,6 +196,14 @@ Public NotInheritable Class GammaGlmApplicationService
                                     Optional cancellation As CancellationToken = Nothing) As SpreadsheetValidationReport
         Try
             options = If(options, New GammaGlmAnalysisOptions())
+            If options.Selection IsNot Nothing Then
+                Try
+                    SelectionDesign(input, options, cancellation).Validate(options.Selection)
+                Catch ex As ArgumentException When Not TypeOf ex Is SpreadsheetInputValidationException
+                    Return RegressionPredictionDesign.Report("regression.selection.scope", ex.Message, "options.selection")
+                End Try
+                Return New SpreadsheetValidationReport(Array.Empty(Of SpreadsheetValidationIssue)())
+            End If
             Dim link As Link = Nothing
             Bind(input, options, cancellation, link)
             RegressionPredictionDesign.Prepare(input.Model, options.Prediction, cancellation)
@@ -232,8 +257,7 @@ Public NotInheritable Class GammaGlmApplicationService
                     eta += x(row, col) * starts(col)
                 Next
                 Dim mean = LinkMean(link, eta)
-                If Not RegressionRequestPolicy.Finite(mean) OrElse mean <= GammaGlmReport.NativeDevianceMeanFloor OrElse
-                   (TypeOf link Is Inverse AndAlso eta < 0.000000000001R) Then
+                If Not RegressionRequestPolicy.Finite(mean) OrElse mean <= 0.0R Then
                     Dim source = model.SourceRows(row)
                     Dim denied As New SpreadsheetValidationIssue("gamma-glm.start-domain", SpreadsheetValidationSeverity.[Error],
                         "The starts and offset must produce a positive, finite Gamma mean within the fitter's numeric range.",

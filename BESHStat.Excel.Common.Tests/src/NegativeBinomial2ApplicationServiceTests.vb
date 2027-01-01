@@ -5,6 +5,7 @@ Imports System.Collections.Generic
 Imports System.Linq
 Imports System.Threading
 Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.regression
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass, DoNotParallelize>
@@ -38,6 +39,85 @@ Public Class NegativeBinomial2ApplicationServiceTests
         Assert.IsNull(Field(summary, "AICc"))
         Assert.IsNull(Field(summary, "Likelihood-ratio p-value"))
         Assert.IsTrue(result.Tables.Any(Function(table) table.Id = Prefix & "iterations"))
+    End Sub
+
+    <TestMethod>
+    Public Sub SelectionRefitsDispersionAtEachCandidate()
+        Dim input = RequirePrepared(Anchor())
+        Dim options = DirectCast(New NegativeBinomial2AnalysisOptions().WithSelection(New StepwiseOptions(
+            StepwiseDirection.Forward, StepwiseCriterion.CustomPenalty, penalty:=0.01R)), NegativeBinomial2AnalysisOptions)
+        Dim fit = NegativeBinomial2ApplicationService.Run(input, options)
+        Dim selection = fit.Input.Model.Selection.Result
+        Assert.AreEqual(2, selection.Path(0).Fit.ParameterCount)
+        Assert.AreEqual(3, selection.Path.Last().Fit.ParameterCount)
+        Assert.AreEqual(1.118094269878008R, fit.EstimatedDispersion.Value, 5.0E-8R)
+        Assert.AreEqual(-22.0445708565024R, selection.Path.Last().Fit.LogLikelihood, 5.0E-8R)
+        Dim aic = DirectCast(options.WithSelection(New StepwiseOptions(StepwiseDirection.Forward)), NegativeBinomial2AnalysisOptions)
+        Dim aicFit = NegativeBinomial2ApplicationService.Run(input, aic)
+        Assert.AreEqual(0, aicFit.Input.Model.Selection.Result.Path.Last().Terms.Count)
+        Assert.AreEqual(2, aicFit.Input.Model.Selection.Result.Path.Last().Fit.ParameterCount)
+    End Sub
+
+    <TestMethod>
+    Public Sub SW10PreflightsTheActualNoInterceptStartAndFrozenFactorCoding()
+        Dim source(4, 4) As Object
+        Dim counts = {1, 2, 4, 8}
+        source(0, 0) = "Y"
+        For col As Integer = 1 To 4
+            source(0, col) = "X" & col
+            For row As Integer = 1 To 4
+                source(row, 0) = counts(row - 1)
+                source(row, col) = If(row = col, 2, 1)
+            Next
+        Next
+        Dim config As New SpreadsheetModelParseOptions With {.IncludeIntercept = False, .SelectionScope = True}
+        Dim prepared = NegativeBinomial2ApplicationService.Prepare(BlockedSubjectPreparationTests.Range(source, 10, 2), config)
+        Assert.IsTrue(prepared.Success)
+        Dim progress = 0
+        Dim full = DirectCast(New NegativeBinomial2AnalysisOptions().WithSelection(New StepwiseOptions(StepwiseDirection.Backward,
+            forced:={"V2"}), Sub(value) progress = value), NegativeBinomial2AnalysisOptions)
+        Dim refusal = NegativeBinomial2ApplicationService.Validate(prepared.Data, full)
+        Assert.AreEqual("regression.dimensions", refusal.Issues.Single().Code)
+        Assert.ThrowsException(Of SpreadsheetInputValidationException)(Sub() NegativeBinomial2ApplicationService.Run(prepared.Data, full))
+        Assert.AreEqual(0, progress)
+        Dim reduced = DirectCast(full.WithSelection(New StepwiseOptions(StepwiseDirection.Backward,
+            forced:={"V2"}, start:={"V2"})), NegativeBinomial2AnalysisOptions)
+        Assert.IsTrue(NegativeBinomial2ApplicationService.Validate(prepared.Data, reduced).IsValid)
+
+        Dim factor As Object(,) = {{"Y", "Group", "Z"}, {1, "a", 0}, {2, "a", 1}, {4, "b", 0}, {8, "c", 1}}
+        config.CategoricalColumnIndices = {1}
+        config.FormulaText = "factor(A, ref=1) + B"
+        Dim factors = NegativeBinomial2ApplicationService.Prepare(BlockedSubjectPreparationTests.Range(factor, 10, 2), config)
+        Assert.IsTrue(factors.Success, String.Join("; ", factors.Validation.Issues.Select(Function(issue) issue.Message)))
+        Dim factorId = BESHStatNG.Core.RegressionDesignCore.MakeCategoricalEffectKey("V2")
+        Dim factorFull = DirectCast(full.WithSelection(New StepwiseOptions(StepwiseDirection.Backward,
+            forced:={factorId})), NegativeBinomial2AnalysisOptions)
+        Assert.AreEqual("regression.dimensions", NegativeBinomial2ApplicationService.Validate(factors.Data, factorFull).Issues.Single().Code)
+        Dim factorStart = DirectCast(full.WithSelection(New StepwiseOptions(StepwiseDirection.Backward,
+            forced:={factorId}, start:={factorId})), NegativeBinomial2AnalysisOptions)
+        Assert.IsTrue(NegativeBinomial2ApplicationService.Validate(factors.Data, factorStart).IsValid)
+    End Sub
+
+    <TestMethod>
+    Public Sub SW10FullWidthNeighborCannotPublishAReducedStartAsWinner()
+        Dim source As Object(,) = {{"Y", "A", "B", "C", "D"}, {0, 1, 0, 0, 0},
+                                   {100, 1, 0, 0, 1}, {1, 0, 1, 0, 0}, {2, 0, 0, 1, 0}}
+        Dim config As New SpreadsheetModelParseOptions With {.IncludeIntercept = False, .SelectionScope = True}
+        Dim prepared = NegativeBinomial2ApplicationService.Prepare(BlockedSubjectPreparationTests.Range(source, 10, 2), config)
+        Assert.IsTrue(prepared.Success)
+        Dim protectedStart = {"V2", "V3", "V4"}
+        Dim ordinary = DirectCast(New NegativeBinomial2AnalysisOptions().WithSelection(New StepwiseOptions(
+            StepwiseDirection.Backward, forced:=protectedStart)), NegativeBinomial2AnalysisOptions)
+        Dim startOnly = DirectCast(ordinary.WithSelection(New StepwiseOptions(StepwiseDirection.Backward,
+            forced:=protectedStart, start:=protectedStart)), NegativeBinomial2AnalysisOptions)
+        Dim accepted = NegativeBinomial2ApplicationService.Run(prepared.Data, startOnly)
+        Assert.IsTrue(accepted.Input.Model.Selection.Result.Complete)
+        Assert.AreEqual(3, accepted.Input.Model.DesignColumnCount)
+        Dim forward = DirectCast(ordinary.WithSelection(New StepwiseOptions(StepwiseDirection.Forward,
+            forced:=protectedStart, start:=protectedStart)), NegativeBinomial2AnalysisOptions)
+        Dim failure = Assert.ThrowsException(Of SpreadsheetInputValidationException)(Sub() NegativeBinomial2ApplicationService.Run(prepared.Data, forward))
+        StringAssert.Contains(failure.Report.Issues.Single().Message, "IncompleteNeighborhood")
+        StringAssert.Contains(failure.Report.Issues.Single().Message, "more rows than parameters")
     End Sub
 
     <TestMethod>

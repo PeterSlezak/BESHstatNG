@@ -1,0 +1,107 @@
+@using BESHStatNG.Core.regression
+@inject OfficeStrings Text
+
+<fieldset>
+    <legend>@Text["StepwiseTitle"]</legend>
+    <label><input id="stepwise-enable" type="checkbox" @bind="Selection.Enabled" /> @Text["StepwiseEnable"]</label>
+    @if (Selection.Enabled)
+    {
+        <p>@Text["StepwiseWarning"]</p>
+        @if (Draft is ZeroInflatedPoissonOptionDraft)
+        {
+            <p>@Text["StepwiseZip"]</p>
+        }
+        <label for="stepwise-direction">@Text["StepwiseDirection"]</label>
+        <select id="stepwise-direction" @bind="Selection.Direction">
+            @foreach (var value in Enum.GetValues<StepwiseDirection>())
+            {
+                <option value="@value">@Text["Stepwise" + value]</option>
+            }
+        </select>
+        <label for="stepwise-criterion">@Text["StepwiseCriterion"]</label>
+        <select id="stepwise-criterion" @bind="Selection.Criterion">
+            @foreach (var value in Criteria)
+            {
+                <option value="@value">@Text["Stepwise" + value]</option>
+            }
+        </select>
+        @if (!Criteria.Contains(Selection.Criterion))
+        {
+            <p role="alert">@Text["StepwiseCriterionUnavailable"]</p>
+        }
+        @if (Selection.Criterion == StepwiseCriterion.CustomPenalty)
+        {
+            <label for="stepwise-penalty">@Text["StepwisePenalty"]</label>
+            <input id="stepwise-penalty" type="number" step="any" min="0" @bind="Selection.Penalty" />
+        }
+        @if (Selection.Criterion == StepwiseCriterion.Threshold)
+        {
+            @if (Selection.Direction == StepwiseDirection.Both)
+            {
+                <p>@Text["StepwiseReportThresholdOrder"]</p>
+            }
+            <label for="stepwise-entry">@Text["StepwiseEntry"]</label>
+            <input id="stepwise-entry" type="number" step="any" min="0" max="1" @bind="Selection.Entry" />
+            <label for="stepwise-removal">@Text["StepwiseRemoval"]</label>
+            <input id="stepwise-removal" type="number" step="any" min="0" max="1" @bind="Selection.Removal" />
+        }
+        <label for="stepwise-steps">@Text["StepwiseSteps"]</label>
+        <input id="stepwise-steps" type="number" min="1" max="1000" @bind="Selection.MaximumSteps" />
+        <label for="stepwise-budget">@Text["StepwiseBudget"]</label>
+        <input id="stepwise-budget" type="number" min="1" max="10000" @bind="Selection.FitBudget" />
+        <label><input id="stepwise-trace" type="checkbox" @bind="Selection.FullTrace" /> @Text["StepwiseTrace"]</label>
+        @if (Selection.FullTrace)
+        {
+            <p>@Text["StepwiseReportTraceLimit"]</p>
+        }
+        <label><input id="stepwise-custom-start" type="checkbox" @bind="Selection.CustomStart" /> @Text["StepwiseCustomStart"]</label>
+        @if (!Draft.Specification.IncludeIntercept)
+        {
+            <p>@Text["StepwiseLowerRequired"]</p>
+        }
+        @if (!Selection.IsValid)
+        {
+            <p role="alert">@Text["StepwiseInvalid"]</p>
+        }
+        @if (Draft.SelectionTerms.Count > 0)
+        {
+            <table>
+                <thead><tr><th scope="col">@Text["StepwiseTerm"]</th><th scope="col">@Text["StepwiseForced"]</th><th scope="col">@Text["StepwiseStart"]</th></tr></thead>
+                <tbody>
+                    @foreach (var term in Draft.SelectionTerms)
+                    {
+                        <tr @key="term.Id">
+                            <th scope="row">@term.Caption</th>
+                            <td><input type="checkbox" aria-label="@(Text["StepwiseForced"] + " " + term.Caption)"
+                                checked="@Selection.Forced(term.Id)" @onchange="e => Selection.SetForced(term.Id, e.Value is true)" /></td>
+                            <td><input type="checkbox" aria-label="@(Text["StepwiseStart"] + " " + term.Caption)"
+                                disabled="@(!Selection.CustomStart || Selection.Forced(term.Id))"
+                                checked="@Selection.Starting(term.Id)" @onchange="e => Selection.SetStarting(term.Id, e.Value is true)" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    }
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public RegressionModelOptionDraft Draft { get; set; } = default!;
+    private StepwiseOptionDraft Selection => Draft.Selection;
+    private IEnumerable<StepwiseCriterion> Criteria
+    {
+        get
+        {
+            yield return StepwiseCriterion.Aic;
+            yield return StepwiseCriterion.Bic;
+            yield return StepwiseCriterion.CustomPenalty;
+            if (Draft is LinearModelOptionDraft linear)
+            {
+                yield return StepwiseCriterion.Aicc;
+                if (Draft.Specification.IncludeIntercept) yield return StepwiseCriterion.AdjustedRSquared;
+                if (linear.CoefficientCovariance == LinearModelCovariance.ModelBased) yield return StepwiseCriterion.Threshold;
+            }
+            else if (Draft is PoissonLogOptionDraft or BinomialGlmOptionDraft) yield return StepwiseCriterion.Threshold;
+        }
+    }
+}

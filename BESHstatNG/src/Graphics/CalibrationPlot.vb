@@ -70,6 +70,18 @@ Namespace graphics
         ''' <returns>
         ''' The created Excel chart, or <c>Nothing</c> when there are no plottable calibration points.
         ''' </returns>
+        Friend Sub ReplaySeries(bind As BindRegressionChartSeries)
+            Dim projection As New CalibrationSeriesData(Me.pRows)
+            If projection.Count = 0 Then Return
+            BindSeries(projection, bind)
+        End Sub
+
+        Private Shared Sub BindSeries(projection As CalibrationSeriesData, bind As BindRegressionChartSeries)
+            Dim reference = projection.Reference
+            bind(1, XlChartType.xlXYScatter, "Calibration", projection.XValues, projection.YValues)
+            bind(2, XlChartType.xlXYScatterLinesNoMarkers, "Reference line", reference.XValues, reference.YValues)
+        End Sub
+
         Public Function addCalibrationPlot(ws As Worksheet,
                                            Optional left As Double = 10,
                                            Optional top As Double = 10,
@@ -80,25 +92,27 @@ Namespace graphics
 
             Dim projection As New CalibrationSeriesData(Me.pRows)
             If projection.Count = 0 Then Return Nothing
-            Dim reference As ChartReferenceSeries = projection.Reference
             Dim axis As ChartAxisScaleResult = projection.Axis
 
             Dim shp = ws.Shapes.AddChart(Left:=left, Top:=top, Width:=width, Height:=height)
             Try
-            With shp.Chart
+            Dim chart = shp.Chart
+            With chart
                 .ChartType = XlChartType.xlXYScatter
 
                 Do Until .SeriesCollection.Count = 0
                     .SeriesCollection(1).Delete
                 Loop
 
-                ' Calibration points
-                .SeriesCollection.NewSeries()
+                BindSeries(projection, Sub(index, kind, name, x, y)
+                                           Dim target = chart.SeriesCollection.NewSeries()
+                                           target.Name = name
+                                           target.XValues = x
+                                           target.Values = y
+                                           target.ChartType = kind
+                                       End Sub)
+
                 With .SeriesCollection(1)
-                    .Name = "Calibration"
-                    .XValues = projection.XValues
-                    .Values = projection.YValues
-                    .ChartType = XlChartType.xlXYScatter
                     .MarkerStyle = 8
                     .MarkerSize = 6
                     .Format.Line.Visible = False
@@ -107,12 +121,7 @@ Namespace graphics
                 End With
 
                 ' Reference line y = x
-                .SeriesCollection.NewSeries()
                 With .SeriesCollection(2)
-                    .Name = "Reference line"
-                    .XValues = reference.XValues
-                    .Values = reference.YValues
-                    .ChartType = XlChartType.xlXYScatterLinesNoMarkers
                     .Border.Color = RGB(0, 0, 0)
                     With .Format.Line
                         .Visible = True

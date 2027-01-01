@@ -110,8 +110,15 @@ Friend NotInheritable Class LinearModelDesign
     Friend Shared Sub CheckExpansion(spec As RegressionFormulaDesignSpec, options As SpreadsheetModelParseOptions,
                                       factors As Dictionary(Of String, SpreadsheetModelCategoricalColumn),
                                       Optional omitExtraCategoricalReference As Boolean = False)
+        ExpansionWidth(spec, options, factors, omitExtraCategoricalReference)
+    End Sub
+
+    Friend Shared Function ExpansionWidth(spec As RegressionFormulaDesignSpec, options As SpreadsheetModelParseOptions,
+                                          factors As Dictionary(Of String, SpreadsheetModelCategoricalColumn),
+                                          Optional omitExtraCategoricalReference As Boolean = False) As Integer
         Dim width As Long = If(options.IncludeIntercept, 1, 0)
-        For Each term In spec.ParsedTerms
+        For Each id In spec.EffectItems
+            Dim term = spec.TermSpecs(id)
             If term.Degree > 16 Then Throw New ArgumentException("Use polynomial powers up to 16 or supply precomputed predictor columns.")
             Dim termWidth As Long = 1
             For Each key In term.BaseVarKeys
@@ -126,5 +133,6 @@ Friend NotInheritable Class LinearModelDesign
             If width > options.MaximumExpandedColumns Then Throw New ArgumentException(
                 "The expanded model design exceeds the column limit. Reduce the number of terms or factor levels.")
         Next
-    End Sub
+        Return CInt(width)
+    End Function
 End Class

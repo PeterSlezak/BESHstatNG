@@ -2283,4 +2283,113 @@
   <data name="graphics.tile-limit" xml:space="preserve"><value>The selected overlapping ranges exceed the source tracking capacity. Choose simpler ranges.</value></data>
   <data name="GraphicsResetViewAndInputs" xml:space="preserve"><value>Reset inputs and settings</value></data>
   <data name="DumbbellPrimaryHeadings" xml:space="preserve"><value>Primary ranges include headings</value></data>
+  <data name="StepwiseTitle" xml:space="preserve"><value>Model selection</value></data>
+  <data name="StepwiseEnable" xml:space="preserve"><value>Enable stepwise selection</value></data>
+  <data name="StepwiseWarning" xml:space="preserve"><value>Stepwise selection is exploratory. The chosen model can change with the sample or starting model. Ordinary p-values and intervals ignore the selection process. Validate predictions on independent data and retain scientifically required variables.</value></data>
+  <data name="StepwiseZip" xml:space="preserve"><value>Only count terms can change. The inflation formula stays fixed.</value></data>
+  <data name="StepwiseDirection" xml:space="preserve"><value>Direction</value></data>
+  <data name="StepwiseForward" xml:space="preserve"><value>Forward</value></data>
+  <data name="StepwiseBackward" xml:space="preserve"><value>Backward</value></data>
+  <data name="StepwiseBoth" xml:space="preserve"><value>Both directions</value></data>
+  <data name="StepwiseCriterion" xml:space="preserve"><value>Criterion</value></data>
+  <data name="StepwiseAic" xml:space="preserve"><value>AIC</value></data>
+  <data name="StepwiseBic" xml:space="preserve"><value>BIC</value></data>
+  <data name="StepwiseAicc" xml:space="preserve"><value>AICc</value></data>
+  <data name="StepwiseCustomPenalty" xml:space="preserve"><value>Custom penalty</value></data>
+  <data name="StepwiseAdjustedRSquared" xml:space="preserve"><value>Adjusted R²</value></data>
+  <data name="StepwiseThreshold" xml:space="preserve"><value>Significance thresholds</value></data>
+  <data name="StepwiseCriterionUnavailable" xml:space="preserve"><value>Choose a criterion available for the current model settings.</value></data>
+  <data name="StepwisePenalty" xml:space="preserve"><value>Penalty per free parameter</value></data>
+  <data name="StepwiseEntry" xml:space="preserve"><value>Entry p-value</value></data>
+  <data name="StepwiseRemoval" xml:space="preserve"><value>Removal p-value</value></data>
+  <data name="StepwiseSteps" xml:space="preserve"><value>Maximum accepted steps</value></data>
+  <data name="StepwiseBudget" xml:space="preserve"><value>Maximum candidate fits</value></data>
+  <data name="StepwiseTrace" xml:space="preserve"><value>Include all considered moves</value></data>
+  <data name="StepwiseCustomStart" xml:space="preserve"><value>Use a custom starting model</value></data>
+  <data name="StepwiseLowerRequired" xml:space="preserve"><value>With the intercept off, protect an estimable nonempty lower model.</value></data>
+  <data name="StepwiseInvalid" xml:space="preserve"><value>Check the thresholds, penalty and fit limits.</value></data>
+  <data name="StepwiseTerm" xml:space="preserve"><value>Term</value></data>
+  <data name="StepwiseForced" xml:space="preserve"><value>Protect</value></data>
+  <data name="StepwiseStart" xml:space="preserve"><value>Start</value></data>
+  <data name="StepwiseReportDirection" xml:space="preserve"><value>Direction</value></data>
+  <data name="StepwiseReportCriterion" xml:space="preserve"><value>Criterion</value></data>
+  <data name="StepwiseReportConvention" xml:space="preserve"><value>Convention</value></data>
+  <data name="StepwiseReportObservations" xml:space="preserve"><value>Observations</value></data>
+  <data name="StepwiseReportExcludedRows" xml:space="preserve"><value>Excluded rows</value></data>
+  <data name="StepwiseReportFinalParameters" xml:space="preserve"><value>Final parameters</value></data>
+  <data name="StepwiseReportUpperTerms" xml:space="preserve"><value>Upper terms</value></data>
+  <data name="StepwiseReportProtectedTerms" xml:space="preserve"><value>Protected terms</value></data>
+  <data name="StepwiseReportInitialTerms" xml:space="preserve"><value>Initial terms</value></data>
+  <data name="StepwiseReportFinalFormula" xml:space="preserve"><value>Final formula</value></data>
+  <data name="StepwiseReportFitAttempts" xml:space="preserve"><value>Fit attempts</value></data>
+  <data name="StepwiseReportCacheHits" xml:space="preserve"><value>Cache hits</value></data>
+  <data name="StepwiseReportAcceptedMoves" xml:space="preserve"><value>Accepted moves</value></data>
+  <data name="StepwiseReportStopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="StepwiseReportWorkingSample" xml:space="preserve"><value>Working sample</value></data>
+  <data name="StepwiseReportInflationFormula" xml:space="preserve"><value>Fixed inflation formula</value></data>
+  <data name="StepwiseReportFixedDispersion" xml:space="preserve"><value>Fixed NB dispersion</value></data>
+  <data name="StepwiseReportFixedPower" xml:space="preserve"><value>Fixed Power exponent</value></data>
+  <data name="StepwiseReportOmittedTrace" xml:space="preserve"><value>Omitted trace entries</value></data>
+  <data name="StepwiseReportStep" xml:space="preserve"><value>Step</value></data>
+  <data name="StepwiseReportAction" xml:space="preserve"><value>Action</value></data>
+  <data name="StepwiseReportTerm" xml:space="preserve"><value>Term</value></data>
+  <data name="StepwiseReportTermIds" xml:space="preserve"><value>Term IDs</value></data>
+  <data name="StepwiseReportModel" xml:space="preserve"><value>Model</value></data>
+  <data name="StepwiseReportDegrees" xml:space="preserve"><value>df change</value></data>
+  <data name="StepwiseReportScore" xml:space="preserve"><value>Score</value></data>
+  <data name="StepwiseReportScoreChange" xml:space="preserve"><value>Score change</value></data>
+  <data name="StepwiseReportStatistic" xml:space="preserve"><value>Statistic</value></data>
+  <data name="StepwiseReportStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="StepwiseReportStart" xml:space="preserve"><value>Start</value></data>
+  <data name="StepwiseReportStay" xml:space="preserve"><value>Stay</value></data>
+  <data name="StepwiseReportAdd" xml:space="preserve"><value>Add</value></data>
+  <data name="StepwiseReportDrop" xml:space="preserve"><value>Drop</value></data>
+  <data name="StepwiseReportAvailable" xml:space="preserve"><value>Available</value></data>
+  <data name="StepwiseReportProtected" xml:space="preserve"><value>Protected term.</value></data>
+  <data name="StepwiseReportHierarchy" xml:space="preserve"><value>Required by a retained term.</value></data>
+  <data name="StepwiseFailureIncomplete" xml:space="preserve"><value>Stepwise selection did not finish.</value></data>
+  <data name="StepwiseFailureLimit" xml:space="preserve"><value>Configured limit {0}.</value></data>
+  <data name="StepwiseFailureCandidate" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="StepwiseFailure.binomial.separation" xml:space="preserve"><value>Complete separation prevents a finite binomial estimate.</value></data>
+  <data name="StepwiseFailure.binomial.quasi-separation" xml:space="preserve"><value>Quasi-complete separation prevents a regular finite binomial estimate.</value></data>
+  <data name="StepwiseFailure.zip.boundary" xml:space="preserve"><value>The zero-inflated Poisson fit is on a boundary and has no regular joint estimate.</value></data>
+  <data name="StepwiseFailure.zip.intercepts" xml:space="preserve"><value>Include intercepts in both ZIP components.</value></data>
+  <data name="StepwiseFailure.zip.unresolved" xml:space="preserve"><value>A finite, identifiable joint ZIP fit could not be established.</value></data>
+  <data name="StepwiseFailure.count.boundary" xml:space="preserve"><value>A count-model contrast has no finite estimate.</value></data>
+  <data name="StepwiseFailure.regression.dimensions" xml:space="preserve"><value>The number of rows or coefficients is outside the permitted model dimensions.</value></data>
+  <data name="StepwiseFailure.zero-inflated-poisson.workspace" xml:space="preserve"><value>The candidate exceeds the ZIP workspace limit of 64 MiB.</value></data>
+  <data name="StepwiseFailure.aicc.dimensions" xml:space="preserve"><value>AICc requires n &gt; K + 1.</value></data>
+  <data name="StepwiseFailure.criterion.unavailable" xml:space="preserve"><value>The criterion cannot be computed for this fit.</value></data>
+  <data name="StepwiseFailure.comparison.finite" xml:space="preserve"><value>A nested test requires a regular finite fit.</value></data>
+  <data name="StepwiseFailure.comparison.cohort" xml:space="preserve"><value>The estimation cohort changed.</value></data>
+  <data name="StepwiseFailure.comparison.rank" xml:space="preserve"><value>The move changed the rank differently than expected.</value></data>
+  <data name="StepwiseFailure.comparison.reversal" xml:space="preserve"><value>The larger model fits worse than its nested reduced model.</value></data>
+  <data name="StepwiseFailure.comparison.unavailable" xml:space="preserve"><value>The nested test cannot be computed.</value></data>
+  <data name="StepwiseFailure.fit.unavailable" xml:space="preserve"><value>The candidate fit or comparison is unavailable. See the technical details.</value></data>
+  <data name="StepwiseReportInvalidStart" xml:space="preserve"><value>Stepwise selection could not start because the initial model is unavailable.</value></data>
+  <data name="StepwiseReportIncompleteNeighborhood" xml:space="preserve"><value>Stepwise selection could not compare all required candidates.</value></data>
+  <data name="StepwiseReportFitBudget" xml:space="preserve"><value>Stepwise selection reached its candidate fit limit before completing the comparison.</value></data>
+  <data name="StepwiseReportStepLimit" xml:space="preserve"><value>Stepwise selection reached its accepted step limit.</value></data>
+  <data name="StepwiseReportCycle" xml:space="preserve"><value>Stepwise selection encountered a previously visited model.</value></data>
+  <data name="StepwiseReportNoImprovement" xml:space="preserve"><value>NoImprovement</value></data>
+  <data name="StepwiseReportNoLegalMoves" xml:space="preserve"><value>NoLegalMoves</value></data>
+  <data name="StepwiseReportSameRows" xml:space="preserve"><value>Every compared model uses the same ordered rows and roles.</value></data>
+  <data name="StepwiseReportPathTitle" xml:space="preserve"><value>Accepted selection path</value></data>
+  <data name="StepwiseReportTraceTitle" xml:space="preserve"><value>Considered moves</value></data>
+  <data name="StepwiseReportTraceLimit" xml:space="preserve"><value>Up to 5,000 trace entries are retained.</value></data>
+  <data name="StepwiseReportThresholdOrder" xml:space="preserve"><value>In both directions, a qualifying deletion is applied before considering additions.</value></data>
+  <data name="StepwiseReportCustomValue" xml:space="preserve"><value>Custom k = {0}</value></data>
+  <data name="StepwiseReportThresholdValues" xml:space="preserve"><value>Entry {0}, removal {1}</value></data>
+  <data name="StepwiseReportPartialTest" xml:space="preserve"><value>Whole-term partial F or likelihood-ratio test</value></data>
+  <data name="StepwiseReportMaxAdjusted" xml:space="preserve"><value>Maximize adjusted R-squared</value></data>
+  <data name="StepwiseReportIcs" xml:space="preserve"><value>Minimize negative twice the fitted log likelihood plus penalty. Count all estimable free parameters. NB2 and ZIP comparisons are local.</value></data>
+  <data name="StepwiseReportOmittedDetail" xml:space="preserve"><value>{0} further trace entries exceeded the 5,000-entry retained trace limit. Search completion is reported separately.</value></data>
+  <data name="StepwiseReportRequires" xml:space="preserve"><value>Requires {0}</value></data>
+  <data name="StepwiseReportAiccSize" xml:space="preserve"><value>AICc requires n > K + 1.</value></data>
+  <data name="StepwiseReportCriterionUndefined" xml:space="preserve"><value>The criterion is undefined, including zero RSS or unavailable likelihood.</value></data>
+  <data name="StepwiseReportFiniteNested" xml:space="preserve"><value>A regular finite fit is required for a nested test.</value></data>
+  <data name="StepwiseReportCohortChanged" xml:space="preserve"><value>The estimation cohort changed.</value></data>
+  <data name="StepwiseReportRankUnchanged" xml:space="preserve"><value>The move did not change rank in the expected direction.</value></data>
+  <data name="StepwiseReportNestedReversal" xml:space="preserve"><value>The larger fit is worse than its nested reduced fit.</value></data>
+  <data name="StepwiseReportNestedUndefined" xml:space="preserve"><value>The nested test is undefined.</value></data>
 </root>

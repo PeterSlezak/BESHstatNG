@@ -459,6 +459,9 @@ Imports System.Globalization
                     PortableOutputCodec.WilcoxonCaption(wilcoxon.Input.FirstName, wilcoxon.Input.SecondName), Nothing)
                 items.Add(New OutputTableArtifact(id, table.Model, caption))
             Next
+            RegressionSelectionReport.AppendOutput(items, If(linearModel?.Input.Model,
+                If(generalizedModel?.Input.Model, If(gaussian?.Input.Model, If(nb2?.Input.Model,
+                    If(binomial?.Input.Model, If(gamma?.Input.Model, zip?.Input.CountModel)))))), zip?.Input.Omissions.Count)
             Dim index As Integer = 0
             For Each warning As AnalysisWarning In source.Warnings
                 items.Add(New OutputDiagnosticArtifact("warning-" & index.ToString(CultureInfo.InvariantCulture),

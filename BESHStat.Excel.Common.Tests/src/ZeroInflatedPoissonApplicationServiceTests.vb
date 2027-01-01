@@ -4,6 +4,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.regression
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass, DoNotParallelize>
@@ -46,6 +47,151 @@ Public Class ZeroInflatedPoissonApplicationServiceTests
         Next
         CollectionAssert.AreEqual({"zip.count.covariance", "zip.zero.covariance", "zip.covariance.cross"},
             result.Tables.Where(Function(item) item.Id.Contains("covariance")).Select(Function(item) item.Id).ToArray())
+    End Sub
+
+    <TestMethod>
+    Public Sub SelectionChangesOnlyCountTermsAndRefitsBothBlocks()
+        Dim input = RequirePrepared(Worked(), Design("A", 1), Design("A", 2), 3)
+        Dim options = DirectCast(New ZeroInflatedPoissonAnalysisOptions(epsilon:=0.000000001R, emIterations:=300).
+            WithSelection(New StepwiseOptions(StepwiseDirection.Forward, StepwiseCriterion.Aic)), ZeroInflatedPoissonAnalysisOptions)
+        Dim fit = ZeroInflatedPoissonApplicationService.Run(input, options)
+        Dim selection = fit.Input.CountModel.Selection.Result
+        Assert.AreEqual(3, selection.Path(0).Fit.ParameterCount)
+        Assert.AreEqual(165.4348437026R, selection.Path(0).Score, 2.0E-8R)
+        Assert.AreEqual(157.3560410277R, selection.Path.Last().Score, 2.0E-8R)
+        Assert.AreEqual(4, selection.Path.Last().Fit.ParameterCount)
+        Assert.AreSame(input.ZeroModel, fit.Input.ZeroModel)
+        Assert.AreEqual(-74.6780205138694R, fit.LogLikelihood.Value, 2.0E-8R)
+    End Sub
+
+    <DataTestMethod>
+    <DataRow(True)>
+    <DataRow(False)>
+    Public Sub SW12OrderedInflationContrastQualifiesOrdinaryAndSelection(boundary As Boolean)
+        Dim values = If(boundary, New Integer() {0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0},
+            New Integer() {0, 0, 0, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 3, 3, 4, 5, 0})
+        Dim cells(21, 2) As Object
+        cells(0, 0) = "Y" : cells(0, 1) = "X" : cells(0, 2) = "Z"
+        For row As Integer = 0 To 20
+            cells(row + 1, 0) = values(row)
+            cells(row + 1, 1) = If(row Mod 2 = 0, -1, 1)
+            cells(row + 1, 2) = If(row < 6, -1, If(row < 20, 0, 1))
+        Next
+        Dim source = BlockedSubjectPreparationTests.Range(cells, 10, 2)
+        Dim ordinaryInput = RequirePrepared(source, Design("1"), Design("A", 2))
+        Dim controls As New ZeroInflatedPoissonAnalysisOptions(emIterations:=500)
+        Dim ordinary = ZeroInflatedPoissonApplicationService.Run(ordinaryInput, controls)
+        Dim scope = Design("A", 1)
+        scope.SetSelectionScope(True)
+        Dim candidates = RequirePrepared(source, scope, Design("A", 2))
+        Dim attempted = 0
+        Dim selection = DirectCast(controls.WithSelection(New StepwiseOptions(StepwiseDirection.Forward),
+            Sub(attempts) attempted = attempts), ZeroInflatedPoissonAnalysisOptions)
+        If boundary Then
+            Assert.IsNotNull(ordinary.WriteBlockReason)
+            StringAssert.Contains(ordinary.WriteBlockReason, "ordered inflation contrast")
+            Assert.IsFalse(ordinary.LogLikelihood.HasValue)
+            Dim refusal = Assert.ThrowsException(Of SpreadsheetInputValidationException)(
+                Sub() ZeroInflatedPoissonApplicationService.Run(candidates, selection))
+            Assert.AreEqual(1, attempted)
+            Assert.AreEqual("regression.selection.incomplete", refusal.Report.Issues(0).Code)
+            StringAssert.Contains(refusal.Message, "ordered inflation contrast")
+        Else
+            Assert.IsNull(ordinary.WriteBlockReason)
+            Assert.AreEqual(-30.493328125913R, ordinary.LogLikelihood.Value, 1.0E-7R)
+            Dim final = ZeroInflatedPoissonApplicationService.Run(candidates, selection)
+            Assert.IsNull(final.WriteBlockReason)
+            Assert.IsNotNull(final.Input.CountModel.Selection)
+            Assert.AreEqual(3, final.Input.CountModel.Selection.Result.Path(0).Fit.ParameterCount)
+            Assert.AreEqual(ordinary.LogLikelihood.Value, final.LogLikelihood.Value, 1.0E-9R)
+        End If
+    End Sub
+
+    <TestMethod>
+    Public Sub SW8BoundaryInflationStartCannotPublishAWinner()
+        Dim cells(20, 2) As Object
+        cells(0, 0) = "Y" : cells(0, 1) = "X" : cells(0, 2) = "Z"
+        For row As Integer = 0 To 19
+            cells(row + 1, 0) = If(row = 0 OrElse (row >= 10 AndAlso row < 18), 0, If(row < 10, 1, 2))
+            cells(row + 1, 1) = If(row Mod 2 = 0, -1, 1)
+            cells(row + 1, 2) = If(row < 10, -1, 1)
+        Next
+        Dim selectedDesign = Design("A", 1)
+        selectedDesign.SelectionScope = True
+        Dim input = RequirePrepared(BlockedSubjectPreparationTests.Range(cells, 10, 2), selectedDesign, Design("A", 2))
+        Dim attempts = 0
+        Dim options = DirectCast(New ZeroInflatedPoissonAnalysisOptions(emIterations:=500).
+            WithSelection(New StepwiseOptions(StepwiseDirection.Forward), Sub(value) attempts = value), ZeroInflatedPoissonAnalysisOptions)
+        Dim failure = Assert.ThrowsException(Of SpreadsheetInputValidationException)(Sub() ZeroInflatedPoissonApplicationService.Run(input, options))
+        StringAssert.Contains(failure.Report.Issues.Single().Message, "InvalidStart")
+        StringAssert.Contains(failure.Report.Issues.Single().Message, "ZIP inflation boundary")
+        Assert.AreEqual(1, attempts)
+    End Sub
+
+    <TestMethod>
+    Public Sub SW9CountTermIsSelectedAndRefittedOnTheSameRows()
+        Dim cells(26, 1) As Object
+        cells(0, 0) = "Y" : cells(0, 1) = "X"
+        For row As Integer = 0 To 25
+            cells(row + 1, 0) = If(row < 12, 0, If(row < 16, 2, If(row < 20, 4, 9)))
+            cells(row + 1, 1) = If(row < 20, 0, 1)
+        Next
+        Dim selectedDesign = Design("A", 1)
+        selectedDesign.SelectionScope = True
+        Dim source = BlockedSubjectPreparationTests.Range(cells, 10, 2)
+        Dim input = RequirePrepared(source, selectedDesign, Design("1"))
+        Dim ordinaryOptions As New ZeroInflatedPoissonAnalysisOptions(emIterations:=500)
+        Dim options = DirectCast(ordinaryOptions.WithSelection(New StepwiseOptions(StepwiseDirection.Forward)), ZeroInflatedPoissonAnalysisOptions)
+        Dim selected = ZeroInflatedPoissonApplicationService.Run(input, options)
+        Dim path = selected.Input.CountModel.Selection.Result.Path
+        Assert.AreEqual(2, path(0).Fit.ParameterCount)
+        Assert.AreEqual(3, path(1).Fit.ParameterCount)
+        Assert.AreEqual(112.419655208571R, path(0).Score, 2.0E-6R)
+        Assert.AreEqual(90.750457116629R, path(1).Score, 2.0E-6R)
+        Dim ordinary = ZeroInflatedPoissonApplicationService.Run(RequirePrepared(source, Design("A", 1), Design("1")), ordinaryOptions)
+        Assert.AreEqual(ordinary.LogLikelihood.Value, selected.LogLikelihood.Value, 1.0E-10R)
+        CollectionAssert.AreEqual(ordinary.Fitted.ToArray(), selected.Fitted.ToArray())
+        CollectionAssert.AreEqual(ordinary.Input.CountModel.PredictorNames.ToArray(), selected.Input.CountModel.PredictorNames.ToArray())
+        CollectionAssert.AreEqual(Table(ordinary, "zip.count.coefficients").Cast(Of Object)().ToArray(),
+                                  Table(selected, "zip.count.coefficients").Cast(Of Object)().ToArray())
+    End Sub
+
+    <DataTestMethod>
+    <DataRow(1090, False, True)>
+    <DataRow(1093, True, False)>
+    <DataRow(1094, False, False)>
+    Public Sub SW6ZipChecksActualCandidateWorkspace(rows As Integer, laterCandidate As Boolean, succeeds As Boolean)
+        Dim values(rows, 1) As Object
+        values(0, 0) = "Y" : values(0, 1) = "X"
+        For row As Integer = 1 To rows
+            values(row, 0) = If(row Mod 2 = 0, 0, 3 + row Mod 5)
+            values(row, 1) = row Mod 3
+        Next
+        Dim count = If(laterCandidate, Design("A", 1), Design("1"))
+        count.SelectionScope = True
+        Dim source = BlockedSubjectPreparationTests.Range(values, 10, 2)
+        Dim input = RequirePrepared(source, count, Design("1"))
+        Dim attempts = 0
+        Dim options = DirectCast(New ZeroInflatedPoissonAnalysisOptions(emIterations:=If(laterCandidate, 3500, 500)).
+            WithSelection(New StepwiseOptions(StepwiseDirection.Forward), Sub(value) attempts = value),
+            ZeroInflatedPoissonAnalysisOptions)
+        Dim validation = ZeroInflatedPoissonApplicationService.Validate(input, options)
+        If succeeds Then
+            Assert.IsTrue(validation.IsValid)
+            Assert.IsTrue(ZeroInflatedPoissonApplicationService.Run(input, options).Input.CountModel.Selection.Result.Complete)
+        ElseIf laterCandidate Then
+            Assert.IsTrue(validation.IsValid)
+            Dim refusal = Assert.ThrowsException(Of SpreadsheetInputValidationException)(Sub()
+                ZeroInflatedPoissonApplicationService.Run(input, options)
+            End Sub)
+            StringAssert.Contains(refusal.Report.Issues(0).Message, "IncompleteNeighborhood")
+            StringAssert.Contains(refusal.Report.Issues(0).Message, "64 MiB")
+        Else
+            Assert.IsFalse(validation.IsValid)
+            Assert.AreEqual("zero-inflated-poisson.workspace", validation.Issues(0).Code)
+            Assert.ThrowsException(Of SpreadsheetInputValidationException)(Sub() ZeroInflatedPoissonApplicationService.Run(input, options))
+            Assert.AreEqual(0, attempts)
+        End If
     End Sub
 
     <TestMethod>
@@ -145,13 +291,13 @@ Public Class ZeroInflatedPoissonApplicationServiceTests
         Dim regular = RequirePrepared(InterceptRange(InterceptCounts), Design("1"), Design("1"))
         Dim shortFit = ZeroInflatedPoissonApplicationService.Run(regular, New ZeroInflatedPoissonAnalysisOptions(emIterations:=1))
         Assert.AreEqual("em-limit", shortFit.FitAvailability, shortFit.WriteBlockReason)
-        Assert.AreEqual(2, shortFit.EMIterations)
+        Assert.AreEqual(1, shortFit.EMIterations)
         Assert.IsTrue(shortFit.LogLikelihood.HasValue)
         Assert.IsNotNull(shortFit.WriteBlockReason)
         Dim boundary = RequirePrepared(InterceptRange({0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2}), Design("1"), Design("1"))
         Dim result = ZeroInflatedPoissonApplicationService.Run(boundary, New ZeroInflatedPoissonAnalysisOptions())
         Assert.AreEqual("poisson-boundary", result.FitAvailability, result.WriteBlockReason)
-        Assert.IsTrue(result.LogLikelihood.HasValue)
+        Assert.IsFalse(result.LogLikelihood.HasValue)
         Assert.IsNotNull(result.WriteBlockReason)
         Assert.IsNull(Value(Table(result, "zip.zero.coefficients"), 1, "Joint SE"))
         Assert.AreEqual(result.WriteBlockReason, WarningMessage(result, ZeroInflatedPoissonResult.UnsafeWriteCode))

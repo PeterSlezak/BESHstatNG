@@ -134,7 +134,7 @@ Imports System.Linq
             If mixed IsNot Nothing AndAlso Not mixed.CheckColumns(frame.ColumnCount, responseColumn, predictors, issues) Then
                 Return Finish(Nothing, issues)
             End If
-            Dim allowsInterceptOnly = config.IncludeIntercept AndAlso (config.AllowsInterceptOnlyGlm OrElse gee IsNot Nothing OrElse mixed IsNot Nothing)
+            Dim allowsInterceptOnly = config.IncludeIntercept AndAlso (config.SelectionScope OrElse config.AllowsInterceptOnlyGlm OrElse gee IsNot Nothing OrElse mixed IsNot Nothing)
             If (predictors.Count = 0 AndAlso Not emptyCategoricalDesign AndAlso Not allowsInterceptOnly) OrElse predictors.Distinct().Count() <> predictors.Count OrElse
                predictors.Any(Function(col) col < 0 OrElse col >= frame.ColumnCount OrElse col = responseColumn) Then
                 Add(issues, Nothing, "model.predictor-role", SpreadsheetValidationSeverity.[Error],
@@ -167,7 +167,7 @@ Imports System.Linq
             Dim spec As Global.BESHStatNG.Core.RegressionFormulaDesignSpec = Nothing
             Dim formulaError As String = Nothing
             Try
-                If (gee IsNot Nothing OrElse categoryModel OrElse config.AllowsInterceptOnlyGlm OrElse mixed IsNot Nothing) AndAlso predictors.Count = 0 AndAlso
+                If (gee IsNot Nothing OrElse categoryModel OrElse config.SelectionScope OrElse config.AllowsInterceptOnlyGlm OrElse mixed IsNot Nothing) AndAlso predictors.Count = 0 AndAlso
                     (String.IsNullOrWhiteSpace(config.FormulaText) OrElse config.FormulaText = "1") Then
                     spec = New RegressionFormulaDesignSpec With {.NormalizedFormulaText = "1"}
                 Else
@@ -670,7 +670,7 @@ Imports System.Linq
                     " of " & width.ToString(CultureInfo.InvariantCulture) & ".", "design")
                 If HasErrors(issues) Then Return Finish(Nothing, issues)
             End If
-            If config.BinomialGlmDesign AndAlso n > width + If(config.IncludeIntercept, 0, 1) AndAlso
+            If config.BinomialGlmDesign AndAlso Not config.SelectionScope AndAlso n > width + If(config.IncludeIntercept, 0, 1) AndAlso
                (weightColumn < 0 OrElse Enumerable.Count(weights, Function(weight) weight > 0) > width) Then
                 Dim separation = BinomialSeparation.Classify(design, responses.ToArray(), If(weightColumn >= 0, weights.ToArray(), Nothing), config.Cancellation)
                 If separation = BinomialSeparationKind.Complete OrElse separation = BinomialSeparationKind.QuasiComplete Then
@@ -691,6 +691,7 @@ Imports System.Linq
                 design, outputNames, names, built.RequiredRawPredictorNames, rows, levels,
                 config.FormulaText, spec.NormalizedFormulaText, config.IncludeIntercept, rank,
                 frame.WorkbookId, frame.WorksheetId, frame.SelectionRevision)
+            model.StepwiseKeys = keys.ToArray()
             model.LinearDesign = linear
             If weightingPredictors.Length > 0 Then
                 Dim auxiliary(complete.Count - 1, weightingPredictors.Length - 1) As Double
