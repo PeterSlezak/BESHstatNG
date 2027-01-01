@@ -85,6 +85,62 @@ Public Class LegacyOwnerExtensionCommandTests
         Assert.IsNull(AppGlobals.app)
     End Sub
 
+    <DataTestMethod><DataRow("en-US", "p = 0.0513")><DataRow("sk-SK", "p = 0,0513")>
+    Public Sub ActualScatterMatrixRendersTwoSidedPearsonLabels(language As String, expectedLabel As String)
+        Dim original = Globalization.CultureInfo.CurrentCulture
+        Try
+            Globalization.CultureInfo.CurrentCulture = Globalization.CultureInfo.GetCultureInfo(language)
+            Dim data(,) As Double = {{1, 2, 1}, {2, 4, -1}, {3, 4, -1}, {4, 6, 1}}
+            Dim labels = MatrixLabels(data, {"X", "Y", "Z"})
+            Dim actualCore = ScatterMatrixSeriesCore.Correlations(data)
+            Dim actual = labels(4)
+            Dim evidence = Environment.GetEnvironmentVariable("BESH_GC_EVIDENCE")
+            Console.WriteLine(FormattableString.Invariant($"GC1 Windows {language}, p={actualCore(1, 0):R}, label={actual}"))
+            If Not String.IsNullOrEmpty(evidence) Then
+                Dim folder = IO.Path.Combine(evidence, "GC1")
+                IO.Directory.CreateDirectory(folder)
+                IO.File.WriteAllLines(IO.Path.Combine(folder, "windows-matrix-" & language & ".txt"),
+                    {FormattableString.Invariant($"Core p = {actualCore(1, 0):R}"),
+                    "Expected " & expectedLabel,
+                    "Captured labels from Excel DataLabel.Text assignments",
+                    String.Join(Environment.NewLine, labels.OrderBy(Function(pair) pair.Key).
+                        Select(Function(pair) FormattableString.Invariant($"{pair.Key} {pair.Value}")))})
+            End If
+            Assert.AreEqual(expectedLabel, actual)
+            Assert.AreEqual(If(language = "sk-SK", "r = 0,95", "r = 0.95"), labels(2))
+            Assert.AreEqual(If(language = "sk-SK", "p = 1,0000", "p = 1.0000"), labels(7))
+            Assert.AreEqual(If(language = "sk-SK", "p = 1,0000", "p = 1.0000"), labels(8))
+            Assert.IsFalse(labels.ContainsKey(1))
+            Assert.IsFalse(labels.ContainsKey(5))
+            Assert.IsFalse(labels.ContainsKey(9))
+
+            Const delta As Double = 1.0R / 4096.0R
+            Dim nearLabels = MatrixLabels(New Double(,) {{1, 1}, {2, 2 + delta}, {3, 3 - delta}, {4, 4}}, {"X", "Near"})
+            Dim small = nearLabels(3).Substring(4)
+            StringAssert.Contains(small, "E")
+            Assert.IsTrue(Double.Parse(small, Globalization.NumberStyles.Float, Globalization.CultureInfo.CurrentCulture) > 0)
+
+            Dim two = MatrixLabels(New Double(,) {{1, 4}, {2, 2}}, {"X", "Y"})
+            Assert.AreEqual("p = —", two(3))
+            Dim hidden = MatrixLabels(data, {"X", "Y", "Z"}, False)
+            Assert.AreEqual(0, hidden.Count)
+        Finally
+            Globalization.CultureInfo.CurrentCulture = original
+        End Try
+    End Sub
+
+    Private Shared Function MatrixLabels(data As Double(,), names As String(),
+                                         Optional showCorrelation As Boolean = True) As Dictionary(Of Integer, String)
+        Dim matrix As New graphics.ScatterPlotMatrix(data, names, Nothing)
+        matrix.settingInputs(showCorrelation, False)
+        Dim commands As New LegacyInteropChartCommandTests.NativeCommands
+        matrix.ComputeCaptured(Nothing, Function() commands.Native(Of InteropExcel.Chart)())
+        Dim statistical = commands.Series.SingleOrDefault(Function(series) series.Name = "Correlation Coefficient")
+        Assert.IsNotNull(commands.Series.SingleOrDefault(Function(series) series.Name = names(0) & " vs " & names(1)))
+        Assert.AreEqual(0, commands.Deletes)
+        Return If(statistical Is Nothing, New Dictionary(Of Integer, String), statistical.Labels)
+    End Function
+
     <DataTestMethod><DataRow(False,False)><DataRow(False,True)><DataRow(True,True)>
     Public Sub ActualScatterMatrixPreservesCorePanelsAndRequiredDomainFailureOwnership(provided As Boolean,domainFault As Boolean)
         Dim data=New Double(,){{1,4},{2,2},{5,8}},names=New String(){"A","B"}

@@ -66,7 +66,7 @@
                     @if (editor.Draft is not CompetingRiskOptionDraft)
                     {
                         @if (selected.Availability != BESHStatNG.Excel.Common.AnalysisAvailability.InputReviewInCommon &&
-                            editor.Draft is not (DistributionPlotDraft or CorrespondenceOptionDraft or ClusteringOptionDraft or FactorInputOptionDraft or SpcOptionDraft or PsmOptionDraft))
+                            editor.Draft is not (GraphicsDraft or DistributionPlotDraft or CorrespondenceOptionDraft or ClusteringOptionDraft or FactorInputOptionDraft or SpcOptionDraft or PsmOptionDraft))
                         {
                             <p role="status">@Text[editor.Draft.AlphaInherited ? "Inherited" : "Explicit"]</p>
                         }

@@ -22,6 +22,10 @@
                 </ul>
             }
         }
+        else if (s.Graphics is not null)
+        {
+            <GraphicsInputFields State="s" HostAvailable="HostAvailable" />
+        }
         else if (s.Polar is not null)
         {
             <PolarInputFields State="s" HostAvailable="HostAvailable" />
@@ -36,7 +40,7 @@
         }
         @foreach (var notice in s.InputNotices)
         {
-            <p role="@(notice.Populated > 0 ? "alert" : "status")" class="@(notice.Populated > 0 ? "option-error" : "option-hint")">@((s.IsSurvivalInput || s.Sankey is not null || s.Polar is not null) && notice.Code == "input.columns-narrowed" ? Text.Format("SurvivalNarrowed", notice.Role, notice.Count) : notice.Message)</p>
+            <p role="@(notice.Populated > 0 ? "alert" : "status")" class="@(notice.Populated > 0 ? "option-error" : "option-hint")">@((s.IsSurvivalInput || s.Sankey is not null || s.Polar is not null || s.Graphics is not null) && notice.Code == "input.columns-narrowed" ? Text.Format("SurvivalNarrowed", notice.Role, notice.Count) : notice.Message)</p>
         }
         @if (s.InputTruncationNotice is { } inputTruncated)
         {
@@ -548,7 +552,7 @@
                 {
                     if (DistributionCurveText.Warning(warning.Code, warning.Message, warning.FieldPath, Text) is { } curveWarning)
                     { <p role="status">@curveWarning</p> }
-                    else if (s.Sankey is not null || s.Polar is not null || s.IsMultivariate || Descriptor.Id == BESHStatNG.Excel.Common.AnalysisIds.KruskalWallis)
+                    else if (s.Sankey is not null || s.Polar is not null || s.Graphics is not null || s.IsMultivariate || Descriptor.Id == BESHStatNG.Excel.Common.AnalysisIds.KruskalWallis)
                     { <p role="status">@Text.InputIssueMessage(warning.Code, warning.Message)</p> }
                     else
                     { <p>Warning: <code>@warning.Code</code></p> }
@@ -585,9 +589,9 @@
                     { <p>@Text["SurvivalPlotUnavailable"]</p> }
                     else if (labelNotice is null && s.UsesTypedInputPresentation && plot.Data is { Available: true })
                     { <p>@Text["BlockedPlotImageUnavailable"]</p> }
-                    @if (chart is null && (plot.ReferenceKey == "cdf-curve" || SankeySvg.IsSankey(plot) || PolarSvg.IsPolar(plot)))
+                    @if (chart is null && (plot.ReferenceKey == "cdf-curve" || SankeySvg.IsSankey(plot) || PolarSvg.IsPolar(plot) || GraphicsSvg.IsGraphics(plot)))
                     { <RetainedChartActions @key="plot" State="s" Plot="plot" /> }
-                    @if (plot.Data is { } data && !SankeySvg.IsSankey(plot) && !PolarSvg.IsPolar(plot))
+                    @if (plot.Data is { } data && !SankeySvg.IsSankey(plot) && !PolarSvg.IsPolar(plot) && !GraphicsSvg.IsGraphics(plot))
                     {
                         <p role="status">@Text[data.Available ? "PlotGeometryAvailable" : "PlotGeometryUnavailable"]</p>
                         <p role="status">@DistributionCurveText.Diagnostic(plot.ReferenceKey, data.Diagnostic, Text)</p>
@@ -698,6 +702,9 @@
         if (state.RequiresRecovery && !state.CanCheckManovaRecovery) return Text.ActionMessage("output.mutation-uncertain");
         if (state.CanCheckManovaRecovery) return Text["ManovaRecoveryTitle"];
         if (state.Code == "output.manova-recovery-verified") return Text["ManovaRecoveryChecked"];
+        if (state.GraphicsFault is { } graphicsFault) return graphicsFault;
+        if (state.Graphics is not null && state.Code.StartsWith("graphics.", StringComparison.Ordinal))
+            return state.InputRole is { } graphicsRole ? Text.Format(state.Code, graphicsRole) : Text[state.Code];
         if (state.PolarFault is { } polarFault) return polarFault;
         if (state.Polar is not null && state.Code.StartsWith("polar.", StringComparison.Ordinal))
             return state.InputRole is { } polarRole ? Text.Format(state.Code, polarRole) : Text[state.Code];

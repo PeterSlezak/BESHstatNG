@@ -288,9 +288,14 @@ Namespace graphics
                             For j = 1 To p
                                 If i <> j Then
                                     If i > j Then
-                                        .points(ii).DataLabel.text = "p = " & Format$(CorrMatrix(i - 1, j - 1), "0.0000")
+                                        Dim probability = CorrMatrix(i - 1, j - 1)
+                                        Dim probabilityFormat = If(probability > 0.0R AndAlso probability <= 0.00005R, "0.###E+0", "0.0000")
+                                        .points(ii).DataLabel.text = "p = " & If(Double.IsNaN(probability), "—",
+                                            probability.ToString(probabilityFormat, Globalization.CultureInfo.CurrentCulture))
                                     ElseIf i < j Then
-                                        .points(ii).DataLabel.text = "r = " & Format$(CorrMatrix(i - 1, j - 1), "0.00")
+                                        Dim coefficient = CorrMatrix(i - 1, j - 1)
+                                        .points(ii).DataLabel.text = "r = " & If(Double.IsNaN(coefficient) OrElse Double.IsInfinity(coefficient), "—",
+                                            coefficient.ToString("0.00", Globalization.CultureInfo.CurrentCulture))
                                     End If
                                 Else
                                     .points(ii).HasDataLabel = False

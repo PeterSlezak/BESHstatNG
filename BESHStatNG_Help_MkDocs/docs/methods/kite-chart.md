@@ -81,6 +81,16 @@ Bilberry also has a second local peak of 22 at 120 m.
 
 ---
 
+## Office task pane
+
+Open **Graphics → Kite Chart** in the Office development pane. Import the [example CSV](../assets/data/112kitechart/112kitechart.csv), select `A1:F17` as one range, and keep the heading and position-label settings at their defaults. Choose **Validate input**, then **Run analysis**. The report retains 16 ordered positions and 80 data observations across five series. Sedge at 70 m and Bracken at 100 m both reach 40 and have equal maximum widths. Heather and Grass reach 38, or 95% of the maximum width. Bilberry reaches 23 at 50 m.
+
+The first-row headings and first-column position labels can be selected independently. With both, the top-left cell supplies the horizontal-axis title. A data-only rectangle generates position and series names. Positions always follow worksheet row order at equal horizontal spacing. Blank or nonnumeric observations create gaps, including Excel errors recorded in the source audit. Zero is observed and narrows a profile to its centre line. The selected data need at least one finite positive value, and a negative value makes the analysis invalid. The added zero-width closure positions have no worksheet row and do not enter the observation count.
+
+The pane can show or hide series labels, position labels, centre lines, outlines and vertical gridlines and can edit the title. All series use the same linear scale. The audit includes each source row, column, value, plotted half-width and boundaries. It retains up to 6,000 data cells. Each drawing supports up to 10 lanes, and the number of readable position labels depends on available space. If the drawing cannot fit, use the retained tables or choose a more compact label layout.
+
+Resize or restore the retained preview and export SVG, PNG or PDF. The worksheet can receive tables plus an independently approved picture. This route preserves the symmetric filled regions, gaps, direct series labels and axes. To update the picture after changing source values, reacquire the source and analyze again. The Windows ribbon workflow below creates its existing embedded area chart with internal masking and label series.
+
 ## Worked example
 
 ### Input and dialog settings

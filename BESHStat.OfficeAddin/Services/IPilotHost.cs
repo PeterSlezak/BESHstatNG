@@ -105,6 +105,10 @@ public interface IWorksheetPrefixSourceHost
 {
     Task<PilotReply?> PinWorksheetPrefixesAsync(IReadOnlyList<PhysicalSource> sources, CancellationToken token);
 }
+internal interface IGraphicsSourceHost
+{
+    Task<PilotReply?> PinGraphicsSourcesAsync(IReadOnlyList<PhysicalSource> sources, CancellationToken token);
+}
 public interface IRegressionSourceHost
 {
     Task<PilotReply?> PinRegressionSourcesAsync(IReadOnlyList<PhysicalSource> sources, CancellationToken token);

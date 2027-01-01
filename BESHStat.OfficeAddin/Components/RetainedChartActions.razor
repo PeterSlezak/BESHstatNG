@@ -10,7 +10,7 @@
     @if (Chart is { } chart)
     {
         <p>@Text.Format(chart.SizeInPoints ? "ChartWorksheetDimensions" : "ChartSceneDimensions", chart.Width, chart.Height)</p>
-        @if (Plot is null ? State.HasCustomCoxSize : State.ChartSize(Plot) is not null || SankeySvg.IsSankey(Plot) || PolarSvg.IsPolar(Plot))
+        @if (Plot is null ? State.HasCustomCoxSize : State.ChartSize(Plot) is not null || SankeySvg.IsSankey(Plot) || PolarSvg.IsPolar(Plot) || GraphicsSvg.IsGraphics(Plot))
         {
             <p>@Text.Format("ChartWorksheetDimensions", chart.Width * ChartViewport.PointsPerPixel, chart.Height * ChartViewport.PointsPerPixel)</p>
         }
@@ -87,6 +87,7 @@ else if (download is { } result)
     {
         var chart = Chart;
         var fallback = Plot is { } plot && PolarSvg.IsPolar(plot) ? State.ChartSize(plot) ?? PolarSvg.DefaultSize
+            : Plot is not null && GraphicsSvg.IsGraphics(Plot) ? State.ChartSize(Plot) ?? GraphicsSvg.DefaultSize(Plot)
             : Plot is not null && SankeySvg.IsSankey(Plot) ? State.ChartSize(Plot) ?? SankeySvg.DefaultSize : (ChartViewport?)null;
         if (initialized && scene == chart && requestedSize == fallback) return;
         initialized = true;

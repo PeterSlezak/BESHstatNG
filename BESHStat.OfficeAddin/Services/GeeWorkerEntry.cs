@@ -189,6 +189,13 @@ internal static partial class GeeWorkerEntry
         return result;
     }
 
+    private static OutputDocument ComputeGraphics(GraphicsWorkerRequest request)
+    {
+        if (OperatingSystem.IsBrowser()) FitEntered();
+        try { return GraphicsWorkerContract.Compute(request); }
+        finally { if (OperatingSystem.IsBrowser()) FitFinished(); }
+    }
+
     private static OutputDocument ComputePolar(PolarWorkerRequest request)
     {
         if (OperatingSystem.IsBrowser()) FitEntered();
@@ -394,6 +401,7 @@ internal static partial class GeeWorkerEntry
                 "normality" => Prepare(NormalityWorkerContract.DecodeFragments(bytes), ComputeNormality),
                 DistributionWorkerContract.Workflow => Prepare(DistributionWorkerContract.DecodeFragments(bytes), ComputeDistribution),
                 DistributionCurveWorkerContract.Workflow => Prepare(DistributionCurveWorkerContract.DecodeFragments(bytes), ComputeDistributionCurve),
+                GraphicsWorkerContract.Workflow => Prepare(GraphicsWorkerContract.DecodeFragments(bytes), ComputeGraphics),
                 PolarWorkerContract.Workflow => Prepare(PolarWorkerContract.DecodeFragments(bytes), ComputePolar),
                 SankeyWorkerContract.Workflow => Prepare(SankeyWorkerContract.DecodeFragments(bytes), ComputeSankey),
                 MultivariateWorkerContract.Workflow => Prepare(MultivariateWorkerContract.DecodeFragments(bytes), ComputeMultivariate),

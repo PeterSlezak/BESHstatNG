@@ -929,6 +929,24 @@ For additional observations, a jitter of approximately **0.05 to 0.15** is usual
 - [Export Chart](../export-chart.md)
 - [Home](../index.md)
 
+## Office development pane
+
+Import [118dumbbellplot.csv](../assets/data/118dumbbellplot/118dumbbellplot.csv) into columns A–E. In **Graphics → Dumbbell Plot**, select **A1:A19**, **B1:B19**, and **C1:C19** for category, First and Second. Select **D1:D50** and **E1:E50** for the optional observation pair. Leave headings enabled for both sets. The audit should list 18 categories and 49 observations. Site 01 changes from 18.4 to 26.1, Site 02 from 22.8 to 21.5, and Site 18 stays at 26.8. The two Site 18 observations remain separate and have the same value.
+
+The primary-range heading checkbox applies to category, First and Second. **Observation ranges include headings** applies independently to the optional observation pair. Both observation ranges must cover the same worksheet rows. They can start on a different row from the primary ranges.
+
+For a short example, put the primary headings in A1:C1, `A, 2, 5` in row 2 and `B, 5, 2` in row 3. Put `A` in E8 and `3.5` in F8. Select A1:A3, B1:B3, C1:C3 and the single cells E8 and F8. Enable primary headings and clear observation headings. The audit reports two pairs and one observation of 3.5 from row 8, linked to the primary pair on row 2.
+
+A selected input set with headings needs at least one complete worksheet row below them. If the input limit leaves only that set's heading row, reduce the selection or increase the input allowance. If the limit leaves some data rows, review the retained range and confirm before proceeding.
+
+The pane pairs by physical worksheet row within each set. Select both optional observation columns or leave both empty. Each primary category must be unique. Turn on **Omit incomplete pairs** if the selected primary ranges include blank endpoints. A worksheet error or an unmatched observation category requires correction. The audit records source cells, signed differences, display order, observation positions, exclusions, and clipping by manual axis limits.
+
+Choose category order, reversal, observation jitter, axis limits, major interval, number format, endpoint values, gridlines and legend in the pane. For dates, use the workbook's Excel 1900 or Excel 1904 system. If automatic detection sees date-formatted data and cannot verify the system, select it explicitly. The pane keeps original serial values, so a change of 0.5 means half a day. Choose day/month, date and time, or time labels. Date labels use the selected date/time pattern. The numeric format field uses compact numeric formats such as `0.00`. Date/time text typed into a measurement cell must be converted to an Excel date/time value first.
+
+Worksheet review offers an editable, range-linked chart for an eligible numeric view. Clear category labels, endpoint values and horizontal gridlines, and keep vertical gridlines and the default number format. Changing an endpoint in the chart's First or Second helper series moves that marker and the matching connector end. Restore the original helper value when finished. Coincident endpoints, clipped values or more than 24 native series require the static route. The standard labeled chart uses the retained preview for an explicitly permitted worksheet picture. You can insert tables alone or export SVG, PNG or PDF locally. Dense or oversized drawings may exceed the size or label limits. The data audit remains available when the drawing cannot fit.
+
+In the Slovak pane, select **Grafy → Činkový graf**. Use **Názvy kategórií**, **Prvé hodnoty**, and **Druhé hodnoty** for A–C. **Kategórie pozorovaní** and **Hodnoty pozorovaní** use D and E. Hlavičky primárnych rozsahov a hlavičky pozorovaní nastavte samostatne. Pre pozorovanie v bunkách E8 a F8 bez hlavičky vypnite možnosť **Rozsahy pozorovaní obsahujú hlavičky**. Výstup skontrolujte pred vložením na hárok. Pri obrázku sa vyžaduje súhlas.
+
 ## Chart meaning and access
 
 First and second endpoint roles retain the chosen marker shape. Closed shapes use hollow/filled roles; X/plus/star/dash selections retain their explicit user style and the description supplies bounded category/endpoint pairs. Date/time endpoints use the existing Windows display format. Connectors are paired descriptive differences, not confidence intervals. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

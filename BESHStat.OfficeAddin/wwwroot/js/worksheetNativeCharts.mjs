@@ -179,6 +179,40 @@ function biplotEndpointLinks(scatter, sources, bounds) {
     }));
 }
 
+function dumbbellEndpointLinks(scatter, sources, bounds) {
+    const connectors = scatter.series.flatMap((series, index) => series.connect ? [index] : []);
+    if (connectors.length === 0) return [];
+    const markerIndices = ["first", "second"].map(id =>
+        scatter.series.flatMap((series, index) => series.seriesId === id ? [index] : []));
+    if (markerIndices.some(indices => indices.length !== 1)) return null;
+    const endpoints = markerIndices.map(([index]) => scatter.series[index]);
+    if (endpoints.some(series => series.connect || !series.markers || series.x.length !== connectors.length))
+        return null;
+
+    // The marker helper cells are authoritative. Each connector position is a
+    // formula that reads the corresponding marker position on this category row.
+    const connectorIds = new Set();
+    if (!connectors.every((index, ordinal) => {
+        const line = scatter.series[index];
+        if (!/^connector-[1-9][0-9]*$/.test(line.seriesId ?? "") || connectorIds.has(line.seriesId)) return false;
+        connectorIds.add(line.seriesId);
+        return !line.markers && line.x.length === 2 && line.y[0] === line.y[1] &&
+            line.y[0] === connectors.length - ordinal && endpoints.every((series, side) =>
+                line.x[side] === series.x[ordinal] && line.y[side] === series.y[ordinal]);
+    })) return null;
+
+    return connectors.flatMap((index, ordinal) => markerIndices.flatMap(([marker], side) => ["x", "y"].map(dimension => {
+        const connector = sources[index][dimension];
+        const endpoint = sources[marker][dimension];
+        const endpointRow = endpoint.startRow + ordinal;
+        return {
+            row: connector.startRow + side - bounds.startRow,
+            column: connector.startColumn - bounds.startColumn,
+            source: { ...endpoint, startRow: endpointRow, endRow: endpointRow }
+        };
+    })));
+}
+
 function endpointFormula(source) {
     // All endpoints belong to this inspected helper block on the same worksheet.
     // A sheet qualifier is unnecessary, so a sheet name never enters formula text.
@@ -247,12 +281,13 @@ export function nativeBacking(plot, row, column, plan) {
         sources[index] = label ? { x, y, label } : { x, y };
         unlinkedColumn += helperWidth(series);
     }
-    if (portable && plot.artifactId === "pca-biplot") {
-        const endpointLinks = biplotEndpointLinks(scatter, sources, bounds);
+    if (portable && (plot.artifactId === "pca-biplot" || plot.artifactId === "plot-dumbbell-plot")) {
+        const endpointLinks = plot.artifactId === "pca-biplot" ? biplotEndpointLinks(scatter, sources, bounds)
+            : dumbbellEndpointLinks(scatter, sources, bounds);
         if (!endpointLinks || values.reduce((total, line) => total + line.reduce((n, value) =>
             n + (typeof value === "string" ? value.length : 0), 0), 0) +
             endpointLinks.reduce((n, link) => n + endpointFormula(link.source).length, 0) > 60000) return null;
-        return { bounds, values, sources, endpointLinks };
+        if (endpointLinks.length) return { bounds, values, sources, endpointLinks };
     }
     return { bounds, values, sources };
 }

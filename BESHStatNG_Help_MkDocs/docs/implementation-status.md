@@ -23,6 +23,15 @@ formatting, use the editable Excel chart.
 
 [Polar plots](methods/polar-plot.md#office-development-pane) retain an SVG preview and worksheet-row audit. The Office pane offers a static worksheet picture with permission, or tables only. The Windows ribbon creates an editable XY chart with polar rings and spokes.
 
+The Office development pane also offers [Scatter Plot Matrix](methods/scatter-plot-matrix.md),
+[XYZ 3D Scatterplot](methods/xyz-3d-scatterplot.md), [Dumbbell Plot](methods/dumbbell-plot.md),
+[Ladder Plot](methods/ladder-plot.md), [Bullet Chart](methods/bullet-chart.md),
+[Convex Hull Plot](methods/convex-hull-plot.md) and [Kite Chart](methods/kite-chart.md).
+Each method retains a worksheet audit and offers local chart export when the preview fits.
+Numeric Dumbbell plots with the supported label and grid settings can create an editable
+range-linked XY chart. The other geometries use a consented static picture or tables.
+An XYZ picture captures the current camera view. Use the retained preview to change the view.
+
 A report can contain editable, static and omitted charts alongside its result
 tables. Review each chart’s status and the proposed worksheet ranges before
 you confirm. Result tables use the Output allowance first. Every position in

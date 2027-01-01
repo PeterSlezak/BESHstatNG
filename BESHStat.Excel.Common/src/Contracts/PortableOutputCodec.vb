@@ -614,6 +614,16 @@ Partial Public NotInheritable Class PortableOutputCodec
 
     'These checks compare stored representation only. They neither fit a model nor
     'recompute an interval, decision, box statistic or axis scaling policy.
+    Private Shared Function IsRetainedGraphicsPlot(id As String, referenceKey As String) As Boolean
+        If id <> "plot-" & referenceKey Then Return False
+        Select Case referenceKey
+            Case "scatter-plot-matrix", "xyz-3d-scatterplot", "dumbbell-plot", "ladder-plot", "bullet-chart", "convex-hull-plot", "kite-chart"
+                Return True
+            Case Else
+                Return False
+        End Select
+    End Function
+
     Private Shared Sub ValidateSupplementaryPlotData(id As String, kind As String, payload As String, geometry As String,
                                                       available As Boolean, diagnostic As String,
                                                       sources As IEnumerable(Of UnivariateObservationSource),
@@ -622,6 +632,10 @@ Partial Public NotInheritable Class PortableOutputCodec
         Dim ksGroup As Integer = -1
         Dim ksCount As Integer = 0
         Select Case kind
+            Case OutputPlotData.GraphicsKind
+                If Not IsRetainedGraphicsPlot(id, referenceKey) OrElse geometry <> "" OrElse sources.Any() OrElse
+                    payload.Length > OutputPlotData.GraphicsMaximumCharacters OrElse available <> (payload.Length > 0) OrElse
+                    diagnostic <> If(available, "", "graphics.drawing-limit") Then Throw Invalid("Invalid retained graphics envelope.")
             Case OutputPlotData.PolarKind
                 If id <> PolarWorksheetApplication.PlotId OrElse referenceKey <> PolarWorksheetApplication.PlotKey OrElse geometry <> "" OrElse sources.Any() OrElse
                     (available AndAlso diagnostic <> "") OrElse
@@ -640,7 +654,9 @@ Partial Public NotInheritable Class PortableOutputCodec
                 Dim document = ReadChartDocument({payload})
                 Dim isXY = kind = OutputPlotData.PreparedXYKind
                 Dim label = If(isXY, "XY", "categorical")
-                If document.Id <> id OrElse document.Charts.Count <> 1 OrElse geometry <> "" OrElse sources.Any() Then
+                Dim graphicsScene = isXY AndAlso id = "plot-dumbbell-plot" AndAlso referenceKey = "dumbbell-plot" AndAlso
+                    geometry.Length <= OutputPlotData.GraphicsMaximumCharacters
+                If document.Id <> id OrElse document.Charts.Count <> 1 OrElse (geometry <> "" AndAlso Not graphicsScene) OrElse sources.Any() Then
                     Throw Invalid("Invalid prepared " & label & " plot envelope.")
                 End If
                 Dim chart = document.Charts(0)

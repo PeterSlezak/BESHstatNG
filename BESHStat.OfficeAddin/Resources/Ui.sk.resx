@@ -2459,4 +2459,23 @@
   <data name="polar.no-data" xml:space="preserve">
     <value>Vyberte aspoň jeden úplný riadok s polomerom a uhlom pod prípadnými hlavičkami.</value>
   </data>
+  <data name="GraphicsInput" xml:space="preserve"><value>Rozsahy hárka</value></data>
+  <data name="GraphicsOptions" xml:space="preserve"><value>Nastavenia grafu</value></data>
+  <data name="GraphicsHeadings" xml:space="preserve"><value>Prvý riadok obsahuje záhlavia</value></data>
+  <data name="GraphicsRangeHint" xml:space="preserve"><value>Vyberte rozsahy pre uvedené úlohy. Súvisiace rozsahy musia začínať v rovnakom riadku a mať rovnaký počet riadkov.</value></data>
+  <data name="GraphicsValidate" xml:space="preserve"><value>Overiť vstup</value></data>
+  <data name="GraphicsOptionalRole" xml:space="preserve"><value>{0} (voliteľné)</value></data>
+  <data name="GraphicsPickRange" xml:space="preserve"><value>Vybrať rozsah</value></data>
+  <data name="GraphicsInvalidOption" xml:space="preserve"><value>Zadajte platné nastavenie grafu.</value></data>
+  <data name="GraphicsTruncated" xml:space="preserve"><value>{0}. Do limitu vstupu sa zmestí prvých {1} z {2} zarovnaných riadkov. Skontrolujte a potvrďte zmenšený vstup.</value></data>
+  <data name="GraphicsDrawingCapacity" xml:space="preserve"><value>Úplný graf prekračuje kapacitu vykresľovania. Dostupné výsledky zostávajú v tabuľkách.</value></data>
+  <data name="GraphicsDrawingFit" xml:space="preserve"><value>Graf sa nezmestí do zvolenej veľkosti alebo pohľadu. Obnovte predvolenú veľkosť alebo upravte pohľad.</value></data>
+  <data name="GraphicsResetView" xml:space="preserve"><value>Obnoviť pohľad</value></data>
+  <data name="graphics.reference" xml:space="preserve"><value>Vyberte rozsah hárka pre {0}.</value></data>
+  <data name="graphics.shape" xml:space="preserve"><value>Vyberte jeden stĺpec hárka pre {0}.</value></data>
+  <data name="graphics.alignment" xml:space="preserve"><value>Použite rovnaký hárok a zarovnajte riadky v každej skupine súvisiacich rozsahov.</value></data>
+  <data name="graphics.no-data" xml:space="preserve"><value>Vyberte aspoň jeden riadok pozorovania v rámci limitu vstupu.</value></data>
+  <data name="graphics.tile-limit" xml:space="preserve"><value>Vybrané prekrývajúce sa rozsahy prekračujú kapacitu sledovania zdrojov. Vyberte jednoduchšie rozsahy.</value></data>
+  <data name="GraphicsResetViewAndInputs" xml:space="preserve"><value>Obnoviť vstup a nastavenia</value></data>
+  <data name="DumbbellPrimaryHeadings" xml:space="preserve"><value>Primárne rozsahy obsahujú hlavičky</value></data>
 </root>

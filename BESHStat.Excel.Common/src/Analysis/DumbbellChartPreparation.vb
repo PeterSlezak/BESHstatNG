@@ -85,6 +85,12 @@ End Class
 
     Public Function ResolveAxisContext(result As DumbbellPlotResult,
                                                appearance As DumbbellChartSettings) As AxisContext
+        Return ResolveAxisContext(result, appearance, result.AxisValueKind)
+    End Function
+
+    ''' <summary>Allows hosts with tagged date serials to retain their original numerical coordinates.</summary>
+    Public Function ResolveAxisContext(result As DumbbellPlotResult, appearance As DumbbellChartSettings,
+                                       axisValueKind As DumbbellAxisValueKind) As AxisContext
         Dim dataMinimum As Double = result.MinimumValue
         Dim dataMaximum As Double = result.MaximumValue
         If Not IsFinite(dataMinimum) OrElse Not IsFinite(dataMaximum) Then
@@ -95,14 +101,14 @@ End Class
         Dim fallbackSpan As Double
         If span > 0.0R Then
             fallbackSpan = span
-        ElseIf result.AxisValueKind = DumbbellAxisValueKind.DateValue Then
+        ElseIf axisValueKind = DumbbellAxisValueKind.DateValue Then
             fallbackSpan = 2.0R
         Else
             fallbackSpan = Math.Max(1.0R, Math.Abs(dataMinimum) * 0.1R)
         End If
 
         Dim padding As Double = fallbackSpan * appearance.XAxisPaddingFraction
-        If result.AxisValueKind = DumbbellAxisValueKind.DateValue Then
+        If axisValueKind = DumbbellAxisValueKind.DateValue Then
             padding = Math.Max(padding, 0.5R)
         End If
 
@@ -121,7 +127,7 @@ End Class
             majorUnit = appearance.XAxisMajorUnit.Value
         Else
             majorUnit = NiceStep125((paddedMaximum - paddedMinimum) / 5.0R)
-            If result.AxisValueKind = DumbbellAxisValueKind.DateValue Then
+            If axisValueKind = DumbbellAxisValueKind.DateValue Then
                 'The default date tick format displays days, so sub-day automatic
                 'ticks would only create repeated date labels.
                 majorUnit = Math.Max(1.0R, majorUnit)
@@ -160,7 +166,7 @@ End Class
             .XMajorUnit = majorUnit,
             .YMinimum = 0.0R,
             .YMaximum = result.CategoryCount + 1.0R,
-            .XNumberFormat = ResolveXAxisNumberFormat(result.AxisValueKind, appearance.XAxisNumberFormat)
+            .XNumberFormat = ResolveXAxisNumberFormat(axisValueKind, appearance.XAxisNumberFormat)
         }
     End Function
     Public Function NiceStep125(rawStep As Double) As Double

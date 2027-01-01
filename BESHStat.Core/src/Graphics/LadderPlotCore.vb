@@ -38,11 +38,18 @@ Public Class LadderPlotOptions
     ''' </summary>
     Public Property CollisionTolerance As Double = 0.0R
 
+    ''' <summary>
+    ''' Preserve string record labels and group keys as text when the host provides typed cells.
+    ''' The legacy interpretation of numeric identifiers remains the default.
+    ''' </summary>
+    Public Property PreserveTextIdentifiers As Boolean = False
+
     Friend Function Copy() As LadderPlotOptions
         Return New LadderPlotOptions With {
             .OmitIncompleteRows = OmitIncompleteRows,
             .HorizontalJitterFraction = HorizontalJitterFraction,
-            .CollisionTolerance = CollisionTolerance
+            .CollisionTolerance = CollisionTolerance,
+            .PreserveTextIdentifiers = PreserveTextIdentifiers
         }
     End Function
 End Class
@@ -634,7 +641,7 @@ Public NotInheritable Class LadderPlotCore
             Dim recordLabel As String
             Dim hasExplicitRecordLabel As Boolean = False
             If labelsSupplied AndAlso Not IsMissingIdentifierValue(labelRaw(i)) Then
-                recordLabel = FormatIdentifier(labelRaw(i))
+                recordLabel = FormatIdentifier(labelRaw(i), resolvedOptions.PreserveTextIdentifiers)
                 hasExplicitRecordLabel = True
             Else
                 recordLabel = (i + 1).ToString(CultureInfo.CurrentCulture)
@@ -653,14 +660,14 @@ Public NotInheritable Class LadderPlotCore
 
             If groupsSupplied Then
                 Dim groupValue As Object = groupRaw(i)
-                Dim groupKey As String = BuildIdentifierKey(groupValue, "grouping")
+                Dim groupKey As String = BuildIdentifierKey(groupValue, "grouping", resolvedOptions.PreserveTextIdentifiers)
                 Dim groupLevel As WorkingGroupLevel = Nothing
                 If Not groupLookup.TryGetValue(groupKey, groupLevel) Then
                     groupLevel = New WorkingGroupLevel With {
                         .LevelIndex = workingGroups.Count,
                         .GroupValue = groupValue,
                         .GroupKey = groupKey,
-                        .GroupLabel = FormatIdentifier(groupValue)
+                        .GroupLabel = FormatIdentifier(groupValue, resolvedOptions.PreserveTextIdentifiers)
                     }
                     groupLookup.Add(groupKey, groupLevel)
                     workingGroups.Add(groupLevel)
@@ -1002,10 +1009,9 @@ Public NotInheritable Class LadderPlotCore
     End Function
 
     ''' <summary>
-    ''' Builds a type-aware key so, for example, numeric 1 and text "1" remain distinct
-    ''' categorical group levels.
+    ''' Builds a group key using the host's textual or legacy identifier policy.
     ''' </summary>
-    Private Shared Function BuildIdentifierKey(value As Object, identifierName As String) As String
+    Private Shared Function BuildIdentifierKey(value As Object, identifierName As String, preserveText As Boolean) As String
         If value Is Nothing OrElse Convert.IsDBNull(value) Then
             Throw New ArgumentException("A " & identifierName & " value is missing.")
         End If
@@ -1020,7 +1026,7 @@ Public NotInheritable Class LadderPlotCore
             Return "B:" & If(DirectCast(value, Boolean), "1", "0")
         End If
         Dim numericValue As Double
-        If TryGetNumericValue(value, numericValue) Then
+        If (Not preserveText OrElse Not TypeOf value Is String) AndAlso TryGetNumericValue(value, numericValue) Then
             If Double.IsNaN(numericValue) OrElse Double.IsInfinity(numericValue) Then
                 Throw New ArgumentException("Numeric " & identifierName & " values must be finite.")
             End If
@@ -1036,7 +1042,7 @@ Public NotInheritable Class LadderPlotCore
         Return "S:" & text
     End Function
 
-    Private Shared Function FormatIdentifier(value As Object) As String
+    Private Shared Function FormatIdentifier(value As Object, preserveText As Boolean) As String
         If value Is Nothing OrElse Convert.IsDBNull(value) Then Return String.Empty
         If TypeOf value Is DateTime Then
             Return DirectCast(value, DateTime).ToString(CultureInfo.CurrentCulture)
@@ -1045,7 +1051,7 @@ Public NotInheritable Class LadderPlotCore
             Return DirectCast(value, DateTimeOffset).ToString(CultureInfo.CurrentCulture)
         End If
         Dim numericValue As Double
-        If TryGetNumericValue(value, numericValue) Then
+        If (Not preserveText OrElse Not TypeOf value Is String) AndAlso TryGetNumericValue(value, numericValue) Then
             Return numericValue.ToString(CultureInfo.CurrentCulture)
         End If
         Return Convert.ToString(value, CultureInfo.CurrentCulture).Trim()

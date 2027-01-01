@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 Option Strict On
 Imports BESHStatNG.Core
 Imports BESHStatNG.Core.distributions
@@ -12,28 +12,50 @@ Imports BESHStatNG.Core.Matrix
 Public Class CorrelationMatrixCoreTests
 
     <TestMethod()>
-    Public Sub PearsonMatrix_PreservesTriangleContractAndLegacyPValueFormula()
-        Dim data(,) As Double = {
-            {1.0R, 2.0R},
-            {2.0R, 1.0R},
-            {3.0R, 4.0R},
-            {4.0R, 3.0R},
-            {5.0R, 6.0R},
-            {6.0R, 5.0R}
-        }
+    Public Sub PearsonMatrixUsesTwoSidedInferenceWithAdmittedDegreesOfFreedom()
+        Const tolerance As Double = 0.000000000001R
+        Dim data(,) As Double = {{1, 2, 1}, {2, 4, -1}, {3, 4, -1}, {4, 6, 1}}
+        Dim result = CorrelationMatrixCore.Compute(data, "r")
+        Dim correlation = 3.0R / Math.Sqrt(10.0R)
+        Dim probability = 1.0R - correlation
+        Console.WriteLine(FormattableString.Invariant($"GC1 Core r={result(0, 1):R} p={result(1, 0):R}, expected r={correlation:R} p={probability:R}"))
+        Assert.AreEqual(1.0R, result(0, 0), tolerance)
+        Assert.AreEqual(1.0R, result(1, 1), tolerance)
+        Assert.AreEqual(correlation, result(0, 1), tolerance)
+        Assert.AreEqual(probability, result(1, 0), tolerance)
+        Assert.AreEqual(0.0R, result(0, 2), tolerance)
+        Assert.AreEqual(0.0R, result(1, 2), tolerance)
+        Assert.AreEqual(1.0R, result(2, 0), tolerance)
+        Assert.AreEqual(1.0R, result(2, 1), tolerance)
 
-        Dim result(,) As Double = CorrelationMatrixCore.Compute(data, "r")
-        Dim x() As Double = {1.0R, 2.0R, 3.0R, 4.0R, 5.0R, 6.0R}
-        Dim y() As Double = {2.0R, 1.0R, 4.0R, 3.0R, 6.0R, 5.0R}
-        Dim coefficient As Double = Global.BESHStatNG.Core.StatFunc.Correl(x, y)
-        Dim statistic As Double = Math.Abs(coefficient * Math.Sqrt(data.GetLength(0) - 2) /
-                                                (1.0R - Math.Sqrt(coefficient ^ 2)))
-        Dim pValue As Double = Global.BESHStatNG.Core.distributions.T_2T(statistic, data.GetLength(0))
+        Dim six = CorrelationMatrixCore.Compute(New Double(,) {{1, 1, -1}, {2, 2, -2}, {3, 3, -3}, {4, 4, -4}, {5, 6, -6}, {6, 5, -5}}, "r")
+        Assert.AreEqual(33.0R / 35.0R, six(0, 1), tolerance)
+        Assert.AreEqual(-33.0R / 35.0R, six(0, 2), tolerance)
+        Assert.AreEqual(206.0R / 42875.0R, six(1, 0), tolerance)
+        Assert.AreEqual(206.0R / 42875.0R, six(2, 0), tolerance)
 
-        Assert.AreEqual(1.0R, result(0, 0), 0.000000000001R)
-        Assert.AreEqual(1.0R, result(1, 1), 0.000000000001R)
-        Assert.AreEqual(coefficient, result(0, 1), 0.000000000001R)
-        Assert.AreEqual(pValue, result(1, 0), 0.000000000001R)
+        Dim two = CorrelationMatrixCore.Compute(New Double(,) {{1, 4}, {2, 2}}, "r")
+        Assert.AreEqual(-1.0R, two(0, 1), tolerance)
+        Assert.IsTrue(Double.IsNaN(two(1, 0)))
+
+        Dim degenerate = CorrelationMatrixCore.Compute(New Double(,) {{1, -1, 7}, {2, -2, 7}, {3, -3, 7}, {4, -4, 7}}, "r")
+        Assert.AreEqual(-1.0R, degenerate(0, 1))
+        Assert.AreEqual(0.0R, degenerate(1, 0))
+        Assert.IsTrue(Double.IsNaN(degenerate(0, 2)))
+        Assert.IsTrue(Double.IsNaN(degenerate(2, 0)))
+
+        ' For x=1..120 and y equal except for adding 1/16 to the first value, 1-r^2 is
+        ' below 3e-8. With df=118, the beta tail is at most (1-u)^(-1/2)*u^59
+        ' for u=1-r^2 and therefore below the smallest positive Double.
+        Dim almostPerfect(119, 1) As Double
+        For index As Integer = 0 To 119
+            almostPerfect(index, 0) = index + 1
+            almostPerfect(index, 1) = index + 1
+        Next
+        almostPerfect(0, 1) += 1.0R / 16.0R
+        Dim underflow = CorrelationMatrixCore.Compute(almostPerfect, "r")
+        Assert.IsTrue(underflow(0, 1) < 1.0R AndAlso underflow(0, 1) > 0.99999997R)
+        Assert.IsTrue(Double.IsNaN(underflow(1, 0)), "A nonperfect pair below Double range must not report exact zero.")
     End Sub
 
     <TestMethod()>

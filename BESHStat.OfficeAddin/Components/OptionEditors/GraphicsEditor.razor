@@ -1,0 +1,58 @@
+@implements IAnalysisOptionEditor<GraphicsDraft>
+@inject OfficeStrings Text
+
+<fieldset>
+    <legend>@Text["GraphicsOptions"]</legend>
+    @foreach (var setting in Draft.Profile.Settings)
+    {
+        var id = "graphics-option-" + Draft.Profile.Key + "-" + setting.Key;
+        var label = Slovak ? setting.Slovak : setting.English;
+        <div @key="id">
+            @if (setting.EditorKind == "check")
+            {
+                <label for="@id">
+                    <input id="@id" type="checkbox" checked="@(Draft.Get(setting.Key) == "true")"
+                           @onchange="e => EditCheck(setting, e)" />
+                    @label
+                </label>
+            }
+            else if (setting.Values is { } choices && setting.EditorKind == "select")
+            {
+                var labels = (Slovak ? setting.SlovakValues : setting.EnglishValues) ?? choices;
+                <label for="@id">@label</label>
+                <select id="@id" value="@Draft.Get(setting.Key)" @onchange="e => EditValue(setting, e)">
+                    @for (var index = 0; index < choices.Length; index++)
+                    {
+                        <option value="@choices[index]">@labels[index]</option>
+                    }
+                </select>
+            }
+            else
+            {
+                <label for="@id">@label</label>
+                <input id="@id" type="text" inputmode="@(setting.EditorKind == "number" ? "decimal" : "text")"
+                       maxlength="256" value="@Draft.Get(setting.Key)" aria-invalid="@(!Draft.Valid(setting))"
+                       @onchange="e => EditValue(setting, e)" />
+            }
+            @if (!Draft.Valid(setting))
+            {
+                <p class="option-error" role="alert">@Text["GraphicsInvalidOption"]</p>
+            }
+        </div>
+    }
+    @if (Draft.Profile.Settings.Any(setting => setting.ViewOnly))
+    {
+        <button id="graphics-reset-view" type="button" @onclick="Draft.ResetView">@Text["GraphicsResetView"]</button>
+    }
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public GraphicsDraft Draft { get; set; } = default!;
+    private void EditCheck(GraphicsSetting setting, ChangeEventArgs args) =>
+        Draft.Edit(setting, args.Value is true ? "true" : "false");
+
+    private void EditValue(GraphicsSetting setting, ChangeEventArgs args) =>
+        Draft.Edit(setting, args.Value?.ToString() ?? "");
+
+    private bool Slovak => Text.Culture.TwoLetterISOLanguageName == "sk";
+}

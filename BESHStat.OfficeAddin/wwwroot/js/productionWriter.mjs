@@ -682,12 +682,12 @@ export function createProductionWriter(scope = globalThis, {
             }
         });
     }
-    async function pinSources(sources, callback = null, independent = false, regression = false, worksheetPrefix = false, linear = false) {
+    async function pinSources(sources, callback = null, independent = false, regression = false, worksheetPrefix = false, linear = false, graphics = false) {
         return guarded(async op => {
             await ranges.stop(); invalidate(); op.cancelled = false; op.invalidated = false;
             ranges.retire();
             if (scope.Office?.context?.requirements?.isSetSupported("ExcelApi", "1.17") !== true || !scope.crypto?.randomUUID) fail("office.unsupported-api");
-            if (!Array.isArray(sources) || (worksheetPrefix ? sources.length < 1 || sources.length > (linear ? 65 : 5) : sources.length !== 2))
+            if (!Array.isArray(sources) || (worksheetPrefix ? sources.length < 1 || sources.length > (graphics ? 64 : linear ? 65 : 5) : sources.length !== 2))
                 fail("input.invalid-reference");
             const parts = sources.map(({ snapshot: s, handle }) => {
                 if (!s || ((regression || worksheetPrefix) ? !integer(s.columnCount, 16384) : s.columnCount !== 1) ||
@@ -696,12 +696,17 @@ export function createProductionWriter(scope = globalThis, {
                     s.startColumn + s.columnCount - 1 > 16384 ||
                     !boundedText(s.worksheetId, 1024) || !boundedText(s.worksheetName, 256) ||
                     !Array.isArray(s.rows) || s.rows.length !== s.rowCount || s.rows.some(r => !Array.isArray(r) || r.length !== s.columnCount)) fail("input.invalid-reference");
-                const reference = regression && !handle ? null : ranges.verify(handle, s, regression || worksheetPrefix);
+                const reference = regression && !handle ? null : ranges.verify(handle, s, regression || worksheetPrefix, graphics);
                 return { reference, meta: { worksheetId: s.worksheetId, worksheetName: s.worksheetName, startRow: s.startRow,
                     startColumn: s.startColumn, rowCount: s.rowCount, columnCount: s.columnCount } };
             });
             const [a, b] = parts.map(p => p.meta);
-            if (!linear && parts.length === 5 && (new Set(parts.map(p => p.meta.startColumn)).size !== 5 ||
+            if (graphics && parts.some(({ meta: m }, index) => m.worksheetId !== a.worksheetId ||
+                m.worksheetName !== a.worksheetName || parts.slice(0, index).some(({ meta: other }) =>
+                    m.startRow < other.startRow + other.rowCount && other.startRow < m.startRow + m.rowCount &&
+                    m.startColumn < other.startColumn + other.columnCount && other.startColumn < m.startColumn + m.columnCount)))
+                fail("input.invalid-reference");
+            if (!graphics && !linear && parts.length === 5 && (new Set(parts.map(p => p.meta.startColumn)).size !== 5 ||
                 parts.some(({ meta: m }) => m.columnCount !== 1 || m.worksheetId !== a.worksheetId ||
                     m.worksheetName !== a.worksheetName || m.startRow !== a.startRow || m.rowCount !== a.rowCount)))
                 fail("input.long-alignment");
@@ -1865,6 +1870,7 @@ export function createProductionWriter(scope = globalThis, {
         pinSources, pinIndependentSources: (sources, callback) => pinSources(sources, callback, true),
         pinLinearTrainingAreas: (sources, callback) => pinSources(sources, callback, true, false, true, true),
         pinWorksheetPrefixes: (sources, callback) => pinSources(sources, callback, true, false, true),
+        pinGraphicsSources: (sources, callback) => pinSources(sources, callback, true, false, true, false, true),
         beginCorrespondenceCapture, checkCorrespondenceCapture, pinCorrespondenceSource,
         pinRegressionSources: (sources, callback) => pinSources(sources, callback, true, true),
         readPairedSources: (sources, callback = null) => readPhysicalSources(sources, callback, "pair"),

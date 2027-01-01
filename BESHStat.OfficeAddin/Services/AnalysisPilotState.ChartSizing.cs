@@ -29,7 +29,7 @@ public sealed partial class AnalysisPilotState
         }
         if (size == ChartSize(plot)) return true;
 
-        if (SankeySvg.IsSankey(plot) || PolarSvg.IsPolar(plot))
+        if (SankeySvg.IsSankey(plot) || PolarSvg.IsPolar(plot) || GraphicsSvg.IsGraphics(plot))
         {
             // A valid viewport can be too small for a faithful route. Keep that
             // requested size and retire the previous picture and confirmation.
@@ -68,6 +68,7 @@ public sealed partial class AnalysisPilotState
     private void RetireChartSize(OutputPlotArtifact plot)
     {
         portablePreviews.Remove(plot);
+        if (GraphicsSvg.IsGraphics(plot)) AllowChartImage = false;
         DestinationEdited();
     }
 

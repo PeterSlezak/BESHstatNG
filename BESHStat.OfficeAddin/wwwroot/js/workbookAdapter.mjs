@@ -351,6 +351,7 @@ export function createWorkbookTransport(scope = globalThis, { now = () => perfor
         pinSources: (sources, callback) => pilot("pinSources", sources, callback),
         pinLinearTrainingAreas: (sources, callback) => pilot("pinLinearTrainingAreas", sources, callback),
         pinWorksheetPrefixes: (sources, callback) => pilot("pinWorksheetPrefixes", sources, callback),
+        pinGraphicsSources: (sources, callback) => pilot("pinGraphicsSources", sources, callback),
         beginCorrespondenceCapture: (metadata, handle) => pilot("beginCorrespondenceCapture", metadata, handle),
         pinCorrespondenceSource: (metadata, handle, tiles, callback) => pilot("pinCorrespondenceSource", metadata, handle, tiles, callback),
         pinRegressionSources: (sources, callback) => pilot("pinRegressionSources", sources, callback),

@@ -75,6 +75,29 @@ Avoid a bullet chart when:
 
 ---
 
+## Office task pane
+
+Open **Graphics → Bullet Chart** in the Office development pane. Import the [example CSV](../assets/data/120bulletchart/120bulletchart.csv) into a worksheet and keep **First row contains headings** selected.
+
+| Input role | Example cells |
+|---|---|
+| Measure labels | `A1:A9` |
+| Actual values | `C1:C9` |
+| Target values | `D1:D9` |
+| Qualitative ranges | `E1:G9` |
+| Subtitle or unit | `B1:B9` |
+| Direction by measure | `H1:H9` |
+| Scale maximum by measure | `I1:I9` |
+| Major interval by measure | `J1:J9` |
+
+All selected roles cover the same physical rows on one worksheet. The baseline is zero, so enter only the increasing positive upper boundaries in the range. For example, with actual 65, target 80, upper boundaries 40, 70, 100 and maximum 100, expect bands covering 40%, 30% and 30% of the axis, an actual bar ending at 65% and a target marker at 80%. The bundled example yields eight measures. Revenue is 335 against 338 on the 0–400 scale. Average order value is 470 against 430 on the automatically extended 0–500 scale.
+
+Use **Validate input** to check the selected rows before **Run analysis**. Missing labels, actuals, targets and fewer than two boundaries make the row incomplete. The optional omission setting records incomplete rows in the audit. Correct spreadsheet errors, negative values, unordered boundaries and gaps followed by additional boundaries before running the chart. A manual maximum must contain the actual, target and final boundary. When a scale extends farther than the final supplied boundary, the last band continues to the resolved maximum. The direction field accepts the example's English direction values, Boolean values or 0/1.
+
+You can change the default direction, automatic tick interval count, labels, numeric formats, palette, outlines and bar or target geometry. Each row keeps its own scale and units. When a dark target overlaps the actual bar, a light edge makes the full target visible without moving it or changing its height. The Office audit retains up to 256 measure rows, and a single drawing fits up to eight admitted rows. Long captions, dense ticks or compact chart dimensions can prevent a readable preview. The tables remain available when a drawing exceeds those limits.
+
+From the retained result, use the vector preview, resize or restore it, and export SVG, PNG or PDF. Worksheet output offers tables and a separately approved static picture. The Office worksheet adapter uses the picture to preserve each independent scale, its bands, the actual bar and the target overlay. After changing the source values, reacquire the source, validate and analyze again. In Excel-DNA on Windows, the existing dialog detects conventional headings and builds an embedded Excel chart with resize-aware drawn bands, labels and markers.
+
 ## Selecting whole columns
 
 Select **Graphics → Bullet Chart**. The example's bounded fields may also be entered as whole columns: `A:A` for measure labels, `B:B` for subtitles, `C:C` for actual values, `D:D` for targets, `E:G` for the qualitative-range matrix, and `H:H` for directions. These correspond to `A1:A9`, `B1:B9`, `C1:C9`, `D1:D9`, `E1:G9`, and `H1:H9` in the supplied CSV. Optional scale maxima and major intervals in `I:I` and `J:J` correspond to `I1:I9` and `J1:J9`. Leave an optional field blank to use its existing automatic/default setting.

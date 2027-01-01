@@ -223,6 +223,8 @@ public sealed class OfficeStrings : IDisposable
         AnalysisIds.CoxPh => this["CoxTitle"],
         AnalysisIds.CumulativeDistributionPlot => this["DistributionCdfMenu"],
         AnalysisIds.PolarPlot => this["PolarMenu"],
+        _ when GraphicsWorkflow.Supports(id) => Culture.TwoLetterISOLanguageName == "sk"
+            ? GraphicsWorkflow.Profile(id!).Slovak : displayName,
         AnalysisIds.SankeyPlot => this["SankeyMenu"],
         AnalysisIds.RocCurve => this["DistributionRocMenu"],
         AnalysisIds.NormalPlot => this["DistributionNormalMenu"],

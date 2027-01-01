@@ -95,6 +95,10 @@ public sealed partial class AnalysisPilotState
             var reasonKey = PortableWorksheetCharts.IsNative(route) || route == PortableWorksheetCharts.ImageId ? null
                 : outcome?.MessageKey ?? (chartPlan is null ? null : "PortableChartUnavailable");
             var causeKey = outcome?.FallbackReason is { } fallback ? FallbackReasonKey(fallback) : null;
+            var chartArtifact = Plots.FirstOrDefault(plot => plot.Id == item.ArtifactId);
+            var graphicsReason = GraphicsWorkflow.ByPlot(item.ArtifactId) is { } profile &&
+                chartArtifact is not null && !GraphicsSvg.IsNative(chartArtifact) && (outcome is null || causeKey is not null)
+                ? GraphicsCulture == "sk" ? profile.SlovakStaticReason : profile.StaticReason : null;
             var reason = reasonKey is null ? null : ChartText(reasonKey switch
             {
                 "PortableChartBacking" => "ChartReviewBackingOmitted",
@@ -105,7 +109,8 @@ public sealed partial class AnalysisPilotState
             if (causeKey is not null && reasonKey is not ("PortableChartBacking" or "PortableChartBudget" or
                 "DistributionImageNeededForFill" or "DistributionImageNeededForBins") &&
                 !PortableWorksheetCharts.IsNative(route))
-                reason = reason is null ? ChartText(causeKey) : ChartText(causeKey) + " " + reason;
+                reason = reason is null ? graphicsReason ?? ChartText(causeKey) : (graphicsReason ?? ChartText(causeKey)) + " " + reason;
+            else if (graphicsReason is not null && outcome is null) reason = graphicsReason;
             var bindings = source?.Series is { } series && observation?.ChartInspection is { } inspection
                 ? DescribeBindings(series, chartPlan!.Plots.First(plot => plot.ArtifactId == item.ArtifactId), inspection.WorksheetName)
                 : [];

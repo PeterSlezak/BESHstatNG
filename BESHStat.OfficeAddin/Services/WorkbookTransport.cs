@@ -8,7 +8,7 @@ public sealed class WorkbookTransportException(string code) : Exception(code)
     public string Code { get; } = code;
 }
 
-public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagnostics = null) : IWorkbookTransport, IPilotHost, IPilotPlotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPairedSourceHost, IAgreementSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost, IEnteredCategoricalSourceHost, IScalarPlacementHost, IRegressionSourceHost, IWorksheetPrefixSourceHost, ILinearRangeCaptureHost, IPilotDisclosureHost, IOfficeChartHost
+public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagnostics = null) : IWorkbookTransport, IPilotHost, IPilotPlotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPairedSourceHost, IAgreementSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost, IEnteredCategoricalSourceHost, IScalarPlacementHost, IRegressionSourceHost, IWorksheetPrefixSourceHost, IGraphicsSourceHost, ILinearRangeCaptureHost, IPilotDisclosureHost, IOfficeChartHost
 {
     private IJSObjectReference? module, adapter;
     private readonly object gate = new();
@@ -206,6 +206,9 @@ public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagno
 
     public Task<PilotReply?> PinWorksheetPrefixesAsync(IReadOnlyList<PhysicalSource> sources, CancellationToken token) =>
         PinSourcePartsAsync("pinWorksheetPrefixes", sources, token);
+
+    Task<PilotReply?> IGraphicsSourceHost.PinGraphicsSourcesAsync(IReadOnlyList<PhysicalSource> sources, CancellationToken token) =>
+        PinSourcePartsAsync("pinGraphicsSources", sources, token);
 
     internal Task<PilotReply?> BeginCorrespondenceCaptureAsync(SpreadsheetRangeReference reference, string handle, CancellationToken token) =>
         InvokeAsync<PilotReply>("beginCorrespondenceCapture", token, reference, handle);

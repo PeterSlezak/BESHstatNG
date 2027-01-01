@@ -1,8 +1,8 @@
 # BESHStatNG cross-platform master plan
 
-**31 December 2026 · 198 of 276 batches accepted (71.7%) · 76 planned · 2 historical closures**
+**1 January 2027 · 207 of 276 batches accepted (75.0%) · 67 planned · 2 historical closures**
 
-**Current work** — The owner accepted corrected 10.06, including CF1–CF3. Phase 10 is **6/15 accepted**. The next batch is [10.07 · Preview and fallback choices](#next-work).
+**Current roadmap** — The owner closed [Phase 10](#phase-10) with **15/15 accepted**. [Phase 10A](#phase-10a) follows under its existing prerequisites.
 
 [Progress](#progress) · [Acceptance history](#acceptance-history) · [Phase 10](#phase-10) · [Next work](#next-work) · [Planned batches](#planned-batches) · [Phase 10A · PK/PD](#phase-10a) · [Phase 11A · Meta-analysis and forecasting](#phase-11a) · [Delivery checks](#delivery-checks) · [Earlier batches](#earlier-batches) · [Phase 07](#phase-07) · [Phase 09](#phase-09)
 
@@ -10,7 +10,7 @@ The goal is to bring BESHStatNG analyses to Excel on Windows, the web and Mac wh
 
 ## Progress
 
-Each numbered batch counts once, regardless of effort. The **78** entries outside the accepted total comprise **76** planned batches and **2** historical closures. Maintenance corrections and extensions stay with their original batches.
+Each numbered batch counts once, regardless of effort. The **69** entries outside the accepted total comprise **67** planned batches and **2** historical closures. Maintenance corrections and extensions stay with their original batches.
 
 | Phase | Scope | Accepted | Pending or planned | Closed without a pass |
 |---|---|---:|---:|---:|
@@ -25,27 +25,27 @@ Each numbered batch counts once, regardless of effort. The **78** entries outsid
 | 07 | Survival and mixed models | 11/11 | 0 | 0 |
 | 08 | Multivariate analysis | 7/7 | 0 | 0 |
 | 09 | Process control and propensity scores | 6/6 | 0 | 0 |
-| 10 | Charts, rendering and export | 6/15 | 9 | 0 |
+| 10 | Charts, rendering and export | 15/15 | 0 | 0 |
 | 10A | Pharmacokinetics, pharmacodynamics and bioequivalence | 0/20 | 20 | 0 |
 | 11 | Excel Custom Functions | 0/19 | 19 | 0 |
 | 11A | Meta-analysis, time-series forecasting and seasonal decomposition | 0/16 | 16 | 0 |
 | 12 | Deployment and versioning | 0/6 | 6 | 0 |
 | 13 | Cross-platform release verification | 0/6 | 6 | 0 |
-| **Total** | **17 phases including 04A, 10A and 11A** | **198/276** | **76** | **2** |
+| **Total** | **17 phases including 04A, 10A and 11A** | **207/276** | **67** | **2** |
 
-The original plan contained 240 batches. Phase 10A added 20 PK/PD batches and Phase 11A added 16 meta-analysis and time-series batches. At the time of expansion, the 191 accepted batches represented 79.6% of 240, then 73.5% of 260. Phase 09 added six acceptances and 10.06 added one.
+The original plan contained 240 batches. Phase 10A added 20 PK/PD batches and Phase 11A added 16 meta-analysis and time-series batches. At the time of expansion, the 191 accepted batches represented 79.6% of 240, then 73.5% of 260. Phase 09 added six acceptances. The owner subsequently accepted 10.06–10.15, including corrections within their original batches.
 
-**Integration status.** The last confirmed integration covers 197/276 batches through Phase 09. The owner has also accepted the private 10.06 candidate. Its integration into `main` remains unconfirmed. The progress table counts owner acceptances.
+**Software acceptance.** The progress table records owner decisions. Phase 10 is closed with the verification and live qualification limits recorded below.
 
 Phase 04A remains closed by owner decision. **04A.48** stopped incomplete. **04A.74** was closed administratively. Neither counts as a verified pass or pending implementation. Existing limitations, historical failed checks and scoped exceptions retain their original status.
 
 ## Acceptance history
 
-All 11 [Phase 07](#phase-07) batches and all seven [multivariate analysis](#multivariate-analysis) batches are accepted. The owner closed [Phase 09](#phase-09) after accepting all six batches and corrections P9C1–P9C10.
+All 11 [Phase 07](#phase-07) batches and all seven [multivariate analysis](#multivariate-analysis) batches are accepted. The owner closed [Phase 09](#phase-09) after accepting all six batches and corrections P9C1–P9C10. The owner closed [Phase 10](#phase-10) after accepting all fifteen batches, including CF1–CF3, PL1–PL2 and GC1–GC5 within their original batches.
 
 ## Phase 10
 
-**Charts, rendering and export · 6/15 accepted (40%) · 9 planned.** The owner accepted batches 10.01–10.06. See the [accepted chart batches](#charts) for the earlier work.
+**Charts, rendering and export · 15/15 accepted (100%) · closed by owner decision.** Batches 10.01–10.15 are accepted. See the [accepted chart batches](#charts) for the scope of each batch.
 
 ### Corrected 10.06 · Multivariate, SPC, agreement and comparison plots
 
@@ -60,26 +60,38 @@ The owner accepted the software on 31 December 2026, including CF1–CF3. The pr
 
 **Verification.** The initial 10.06 candidate passed 58 focused Debug cases. The correction passed eight managed and eight Node cases with no final failures or skips. These were separate runs. Worksheet behavior was simulated. Browser, live Excel-DNA, desktop Office.js, Excel Online and real workbook save/reopen checks remain unrun. Mac remains unobserved. Live appearance, recalculation, resizing and persistence still require qualification.
 
+### Closure · 10.07–10.15
+
+The owner accepted the renderer review and fallback choices (10.07), insertion, resize and export (10.08), Sankey (10.09), and corrected Polar including PL1–PL2 (10.10). The owner accepted Kite Chart (10.15) and then corrected 10.11–10.14 with GC1–GC5. Each numbered batch counts once.
+
+- **10.11.** Scatter Plot Matrix uses the two-sided Pearson test with the admitted sample count and preserves the directed fits. XYZ suppresses numeric ticks on a collapsed projected axis. A consented picture captures the selected XYZ view.
+- **10.12.** Dumbbell honors independent primary and observation headings. Eligible numeric views keep editable XY bindings. Ladder preserves paired positions and display jitter separately.
+- **10.13.** A Bullet target with a contrasting edge remains visible over the actual bar. The marker height and axis value are preserved.
+- **10.14.** Windows Hull retains bottom axis placement and distinct typed captions. Office retains equal plot units and explains when a differentiation mode reaches its supported group count. Tables remain available.
+- **10.15.** Kite preserves category order, shared widths, measured zeros and missing-value gaps. The accepted Kite implementation carries into the closure.
+
+The closure verification uses only directly affected Debug units. Worksheet and chart command behavior was checked with mocks where relevant. Browser, live Excel-DNA, desktop Office.js, Excel Online and real workbook save/reopen were `NOT_RUN`. Mac was `UNOBSERVED`. Live appearance, recalculation, resizing and persistence still require qualification.
+
 ## Next work
 
-**10.07 · Preview and fallback choices** is next. Its formal prerequisite 10.02 is accepted. A single-agent implementation prompt has been prepared. No implementation result or owner acceptance has been recorded for 10.07.
-
-Before insertion, show the selected worksheet renderer for each plot, explain any fidelity limits and let the user review eligible editable charts, permitted static images or tables only. Preserve the accepted 10.06 behavior in mixed reports. Run only directly affected Debug unit tests for 10.07. General insertion, resize and export work belongs to 10.08.
+[Phase 10A · PK/PD](#phase-10a) is next in the roadmap, subject to its existing prerequisites. The closure authorizes no Phase 10A implementation.
 
 | Workstream | Practical order |
 |---|---|
 | Multivariate analysis | Closed by the owner with recorded limitations. Retain the accepted behavior and verification evidence for all seven batches. |
 | Process control and matching | Closed by the owner. Preserve the accepted behavior and evidence for all six batches. |
-| Charts and PK/PD | Complete the remaining Phase 10 batches, then 10A.01–10A.20. The new phase adds PK/PD analyses, worksheet functions, plots and conventional crossover BE. |
+| Charts and PK/PD | Phase 10 is closed. Work on 10A.01–10A.20 follows its existing prerequisites and approvals. |
 | Worksheet formulas | Follow 10A with Phase 11. Reconcile the original 274 Windows exports, later additions and PK/PD functions against the actual catalogue. Reuse the Office formula support delivered in 10A. |
 | Meta-analysis and forecasting | After Phase 11, deliver the meta-analysis and time-series suites in 11A, then verify both together before production registration. |
 | Distribution | 12.01 can start independently. Keep development sideloading separate from production distribution. |
 
 ## Planned batches
 
-The 76 planned batches comprise 40 from the original schedule, 20 in Phase 10A and 16 in Phase 11A. A range includes both endpoints. Existing work can supply a starting implementation. Acceptance still requires the listed result.
+The 67 planned batches comprise 31 from the original schedule, 20 in Phase 10A and 16 in Phase 11A. A range includes both endpoints. Existing work can supply a starting implementation. Acceptance still requires the listed result.
 
 ### 10 · Charts, rendering and export
+
+All fifteen batches are accepted. This table retains prerequisites and acceptance checks for the final nine batches.
 
 | ID | Deliverable | Depends on | Risk | Acceptance check |
 |---|---|---|---|---|
@@ -638,7 +650,16 @@ MV4 preserves captured workbook names and the explicit unavailable fallback. P8C
 | 10.03 | Histograms, categorical histograms, box-and-whisker plots and violin plots in Office, with editable charts or permitted PNG fallback where eligible. Integrated in `6a129752`. |
 | 10.04 | Office CDF, ECDF, ROC, normal Q–Q, Kaplan–Meier, Cox and observed and predicted cumulative incidence plots. Includes the Dunnett Help example. Integrated in `a27a14c7`. |
 | 10.05 | Shared vector chart geometry and CDF callout placement that preserves nearby curve jumps in SVG previews and PNG output. Integrated in `deea9225`. |
-| 10.06 | Multivariate, SPC, agreement and comparison plots, including CF1–CF3. [Accepted software and verification limits](#phase-10). Integration pending confirmation. |
+| 10.06 | Multivariate, SPC, agreement and comparison plots, including CF1–CF3. [Accepted software and verification limits](#phase-10). |
+| 10.07 | Preview and renderer review, with worksheet consent for supported picture routes. |
+| 10.08 | Chart insertion, resize and local SVG, PNG and raster PDF export. |
+| 10.09 | Sankey diagrams with staged flows, retained values and ribbon geometry. |
+| 10.10 | Polar charts including PL1 typed legend captions and the PL2 dropdown contract. |
+| 10.11 | Scatter Plot Matrix and XYZ 3D Scatterplot, including GC1 and GC2. |
+| 10.12 | Dumbbell and Ladder, including GC3 independent Dumbbell headings. |
+| 10.13 | Bullet Chart, including GC4 target visibility. |
+| 10.14 | Convex Hull Plot, including GC5 group differentiation limits and retained tables. |
+| 10.15 | Kite Chart with shared scale, source order and missing-value gaps. |
 
 ## Phase 07
 

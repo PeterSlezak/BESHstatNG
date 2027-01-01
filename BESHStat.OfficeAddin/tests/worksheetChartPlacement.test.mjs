@@ -1890,3 +1890,81 @@ test("Auto tries both measured lanes before omission and whole lane failure has 
         assert.equal(x.state.mutations, 0);
     } finally { await x.writer.dispose(); }
 });
+
+test("managed Dumbbell worksheet series remain range linked through helper edits",
+    { skip: !process.env.BESH_1012_EVIDENCE }, async t => {
+    const evidence = process.env.BESH_1012_EVIDENCE;
+    const { plan, intent, plots } = JSON.parse(readFileSync(evidence + "/dumbbell-native-worksheet.json", "utf8"));
+    const [plot] = plots;
+    const id = "plot-dumbbell-plot";
+    assert.equal(plot.artifactId, id);
+    assert.equal(plot.renderer, "office.xy");
+    assert.equal(plot.scatter.hideY, true);
+    assert.equal(plot.allowStaticImage, false);
+    const fake = pilotWorkbook();
+    fake.state.nativeCharts = true;
+    const writer = createProductionWriter(fake.scope);
+    try {
+        const pin = await writer.pinSource(fake.state.snapshot());
+        intent.workbookIdentity = pin.sessionIdentity;
+        const misaligned = structuredClone(plots);
+        misaligned[0].scatter.series.find(series => series.seriesId === "connector-12").x[0] = 2;
+        const refusal = await writer.prepareOutput(plan, plotIntent(intent, plan, misaligned, "mismatched-endpoint"),
+            pin.sourceToken, misaligned);
+        assert.equal(refusal.code, "output.chart-backing-unavailable");
+        assert.equal(refusal.chartArtifactId, id);
+        assert.equal(fake.state.mutations, 0);
+
+        const inspection = await writer.prepareOutput(plan, intent, pin.sourceToken, plots);
+        assert.equal(inspection.code, "workbook.ok");
+        assert.deepEqual(inspection.chartRoutes, { [id]: "office.xy" });
+        assert.deepEqual(inspection.plotDimensions, [{ width: 699, height: 327.75 }]);
+        const proposed = inspection.chartSeriesSources[id];
+        assert.equal(proposed.kind, "helpers");
+        assert.equal(proposed.series.length, 5);
+        assert.equal(fake.state.mutations, 0);
+        const written = await writer.execute(plan, intent, null);
+        assert.equal(written.code, "output.completed");
+        assert.deepEqual(written.confirmedWrittenIds, [...plan.tables.map(table => table.artifactId), id]);
+        assert.equal(fake.images.length, 0);
+        assert.equal(fake.charts.length, 1);
+        const [chart] = fake.charts;
+        const chartSeries = chart.series.items;
+        assert.equal(chart.axes.valueAxis.visible, false);
+        assert.equal(chart.axes.categoryAxis.majorGridlines.visible, true);
+        assert.equal(chart.axes.valueAxis.majorGridlines.visible, false);
+        assert.deepEqual(chartSeries.map(series => series.chartType),
+            ["XYScatterLinesNoMarkers", "XYScatterLinesNoMarkers", "XYScatter", "XYScatter", "XYScatter"]);
+        const workbook = { ...fake, plan };
+        const read = () => Promise.all(chartSeries.map(async series => ({
+            x: await boundValues(workbook, series, "x"), y: await boundValues(workbook, series, "y")
+        })));
+        const expected = [
+            { x: [2, 5], y: [2, 2] }, { x: [5, 2], y: [1, 1] }, { x: [2.5, 3, 4], y: [2, 1, 2] },
+            { x: [2, 5], y: [2, 1] }, { x: [5, 2], y: [2, 1] }
+        ];
+        const initial = await read();
+        assert.deepEqual(initial, expected);
+        const canonical = chartSeries[3].xRange;
+        const connector = chartSeries[1].xRange;
+        const canonicalRow = canonical.rowIndex + 2;
+        const canonicalColumn = canonical.columnIndex + 1;
+        const letter = /!([A-Z]+)\d+:/.exec(canonical.address)[1];
+        const connectorCell = fake.cells.get(chart.sheetId + ":" + (connector.rowIndex + 1) + ":" + (connector.columnIndex + 1));
+        assert.equal(connectorCell.formula, "=$" + letter + "$" + canonicalRow);
+        fake.state.sheetId = chart.sheetId;
+        fake.state.setCell(canonicalRow, canonicalColumn, 4.25, "Double");
+        const changed = await read();
+        const expectedEdit = structuredClone(expected);
+        expectedEdit[1].x[0] = expectedEdit[3].x[1] = 4.25;
+        assert.deepEqual(changed, expectedEdit);
+        fake.state.setCell(canonicalRow, canonicalColumn, 5, "Double");
+        const restored = await read();
+        assert.deepEqual(restored, expected);
+        const linkEvidence = { chartSeriesSources: proposed, dimensionsPt: inspection.plotDimensions,
+            badConnectorRefusal: refusal.code, markerX: canonical.address, connectorX: connector.address,
+            formula: connectorCell.formula, initial, changed, restored };
+        writeFileSync(evidence + "/dumbbell-native-binding-readback.json", JSON.stringify(linkEvidence, null, 2));
+        t.diagnostic(JSON.stringify(linkEvidence));
+    } finally { await writer.dispose(); }
+});

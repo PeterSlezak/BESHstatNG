@@ -1041,6 +1041,18 @@ For most plots, jitter around **0.01 to 0.08** is sufficient. Larger values shou
 - [Export Chart](../export-chart.md)
 - [Home](../index.md)
 
+## Office development pane
+
+Import [119ladderplot.csv](../assets/data/119ladderplot/119ladderplot.csv) into columns A–D. In **Graphics → Ladder Plot**, select **C1:C21** for First and **D1:D21** for Second. Select **A1:A21** for Record labels and **B1:B21** for Grouping. Leave headings enabled and select **By group**. The audit should contain 20 pairs, with 10 Control and 10 Treatment records. P01 changes by +4, P04 by 0, and P07 by −3.
+
+The pane joins each First and Second value on the same physical worksheet row. A label can repeat without changing the pairing. Group colors follow encounter order, with text case and text versus numeric group values kept distinct. Use **Omit incomplete pairs** to keep valid pairs when a required value or selected group is blank. Correct worksheet errors before running the plot. The audit includes each physical source row, numerical endpoints, signed difference, source group, color and display positions.
+
+Adjust horizontal jitter, color mode, connectors, markers, endpoint label content, label overlap reduction, side labels, legend, gridlines, and the Y scale. The default jitter of 0.08 affects only matching same-side endpoint positions. The First and Second text controls are independent. For manual scale limits, the chart clips only the displayed geometry. The audit includes the original endpoints even when their markers fall outside the plotted range.
+
+The two named sides and independent endpoint labels use the vector preview. Worksheet insertion offers a static picture with your consent, or tables only. SVG, PNG and PDF exports use the retained drawing. Enlarge the chart or reduce visible labels if the selected size cannot fit the drawing. Dense data can exceed the drawing limit while retaining the row audit.
+
+In the Slovak pane, select **Grafy → Rebríkový graf**. Use **Prvé hodnoty** and **Druhé hodnoty** for columns C and D. **Názvy záznamov** and **Zoskupenie** use A and B. Pri vložení obrázka sa vyžaduje súhlas. Hodnoty v kontrolnej tabuľke sa vodorovným posunom nemenia.
+
 ## Chart meaning and access
 
 The description names first/second measurements, source-record/group order and descriptive connecting lines. Existing jitter and label options remain unchanged. The connections do not imply confidence intervals or statistical significance. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

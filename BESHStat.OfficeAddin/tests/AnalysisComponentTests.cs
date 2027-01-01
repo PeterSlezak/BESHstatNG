@@ -627,6 +627,52 @@ public sealed class AnalysisComponentTests
     }
 
     [TestMethod]
+    [DataRow("en-US")]
+    [DataRow("sk-SK")]
+    public async Task SevenGraphicsEditorsHaveLocalizedInputsAndHelp(string locale)
+    {
+        var storage = new OfficePreferenceTests.Storage { Saved = OfficePreferenceTests.Snapshot().ToData(), SavedForceEnglish = false };
+        await using var services = Services().AddSingleton<IOfficeWorkspaceBrowser>(new OfficePreferenceTests.Browser(locale))
+            .AddSingleton<IOfficePreferenceStorage>(storage).AddSingleton<IOfficeHostReadiness>(new Ready(HostState.Excel))
+            .BuildServiceProvider();
+        await using var renderer = new EventRenderer(services);
+        await renderer.Mount<App>();
+        await renderer.InitializationSettled();
+        await renderer.Change("analysis-group", "Graphics");
+        var methods = new (string Id, string Slug, string Route, int Kind)[]
+        {
+            (AnalysisIds.ScatterPlotMatrix, "scatter-plot-matrix", "ScatterPlotMatrix", 76), (AnalysisIds.XYZ3DScatterplot, "xyz-3d-scatterplot", "XYZ3DScatterplot", 77),
+            (AnalysisIds.DumbbellPlot, "dumbbell-plot", "DumbbellPlot", 78), (AnalysisIds.LadderPlot, "ladder-plot", "LadderPlot", 79),
+            (AnalysisIds.BulletChart, "bullet-chart", "BulletChart", 80), (AnalysisIds.ConvexHull, "convex-hull-plot", "ConvexHull", 81), (AnalysisIds.KiteChart, "kite-chart", "KiteChart", 82)
+        };
+        var catalog = new AnalysisNavigationCatalog();
+        foreach (var (id, slug, route, kind) in methods)
+        {
+            var choice = renderer.Options("analysis-method").Single(option => option.Value == id);
+            Assert.IsFalse(choice.Disabled, id);
+            Assert.IsTrue(catalog.TryGet(id, out var descriptor));
+            Assert.AreEqual(kind, (int)descriptor!.LegacyKind!.Value);
+            await renderer.Change("analysis-method", id);
+            var profile = GraphicsWorkflow.Profile(id);
+            if (locale == "sk-SK") Assert.AreEqual(profile.Slovak, choice.Label);
+            foreach (var role in profile.Ranges)
+                Assert.IsTrue(renderer.Labelled($"graphics-{slug}-{role.Key}"), $"{id}/{role.Key}");
+            foreach (var setting in profile.Settings)
+                Assert.IsTrue(renderer.Labelled($"graphics-option-{slug}-{setting.Key}"), $"{id}/{setting.Key}");
+            Assert.IsTrue(renderer.Has("id", "graphics-validate"));
+            StringAssert.EndsWith(descriptor.HelpUrl, $"/{slug}/");
+            var helpHref = (string)renderer.Attribute("id", "method-help", "href")!;
+            var expectedRoute = HelpLaunchTarget.ResolverPublished ? $"&route={route}" : descriptor.HelpUrl;
+            StringAssert.EndsWith(helpHref, expectedRoute);
+        }
+        await renderer.Change("analysis-method", "unavailable:KiteChart");
+        Assert.IsFalse(renderer.Has("id", "graphics-validate"));
+        await renderer.Change("analysis-group", "Parametric");
+        await renderer.Change("analysis-method", AnalysisIds.KiteChart);
+        Assert.IsFalse(renderer.Has("id", "graphics-validate"));
+    }
+
+    [TestMethod]
     public async Task ActualDropdownEventsRepresentAllMethodsAndRejectUnsupportedGroupsAndForgedChoices()
     {
         await using var services = Services().BuildServiceProvider();
@@ -662,6 +708,7 @@ public sealed class AnalysisComponentTests
                     or AnalysisIds.SampleSizeUnpairedTTest or AnalysisIds.SampleSizeSingleProportion
                     or AnalysisIds.SampleSizeIndependentProportions or AnalysisIds.SampleSizeLogRank or AnalysisIds.SampleSizeCox or AnalysisIds.SampleSizeIcc or AnalysisIds.SampleSizeBlandAltman
                     or AnalysisIds.Histogram or AnalysisIds.CategoricalHistogram or AnalysisIds.BoxAndWhiskers or AnalysisIds.ViolinPlot or AnalysisIds.CumulativeDistributionPlot or AnalysisIds.PolarPlot or AnalysisIds.SankeyPlot or AnalysisIds.RocCurve or AnalysisIds.NormalPlot
+                    or AnalysisIds.ScatterPlotMatrix or AnalysisIds.XYZ3DScatterplot or AnalysisIds.DumbbellPlot or AnalysisIds.LadderPlot or AnalysisIds.BulletChart or AnalysisIds.ConvexHull or AnalysisIds.KiteChart
                     or AnalysisIds.Pca or AnalysisIds.Hotelling or AnalysisIds.CorrespondenceAnalysis or AnalysisIds.MultipleCorrespondenceAnalysis
                     or AnalysisIds.KMeans or AnalysisIds.HierarchicalClustering or AnalysisIds.FactorAnalysis or AnalysisIds.DiscriminantAnalysis
                     or AnalysisIds.ControlCharts or AnalysisIds.MultivariateControlCharts or AnalysisIds.PropensityScoreMatching;
@@ -712,7 +759,7 @@ public sealed class AnalysisComponentTests
         Assert.AreEqual(hotelling + 1, Array.IndexOf(multivariateOrder, AnalysisIds.Manova));
         Assert.IsTrue(Array.IndexOf(multivariateOrder, AnalysisIds.Manova) < Array.IndexOf(multivariateOrder, AnalysisIds.KMeans));
         await renderer.Change("analysis-group", "Graphics");
-        CollectionAssert.AreEquivalent(new[] { AnalysisIds.Histogram, AnalysisIds.CategoricalHistogram, AnalysisIds.BoxAndWhiskers, AnalysisIds.ViolinPlot, AnalysisIds.CumulativeDistributionPlot, AnalysisIds.PolarPlot, AnalysisIds.SankeyPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot },
+        CollectionAssert.AreEquivalent(new[] { AnalysisIds.Histogram, AnalysisIds.CategoricalHistogram, AnalysisIds.BoxAndWhiskers, AnalysisIds.ViolinPlot, AnalysisIds.CumulativeDistributionPlot, AnalysisIds.PolarPlot, AnalysisIds.SankeyPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot, AnalysisIds.ScatterPlotMatrix, AnalysisIds.XYZ3DScatterplot, AnalysisIds.DumbbellPlot, AnalysisIds.LadderPlot, AnalysisIds.BulletChart, AnalysisIds.ConvexHull, AnalysisIds.KiteChart },
             renderer.Options("analysis-method").Skip(1).Where(o => !o.Disabled).Select(o => o.Value).ToArray());
         await renderer.Change("analysis-group", "Multivariate Analysis");
         Assert.IsFalse(renderer.Has("id", "analysis-alpha"));
@@ -754,7 +801,7 @@ public sealed class AnalysisComponentTests
         Assert.AreEqual("", renderer.Attribute("id", "analysis-group", "value"));
         Assert.IsFalse(renderer.Has("id", "analysis-alpha"));
         Assert.AreEqual(true, renderer.Attribute("id", "analysis-method", "disabled"));
-        PolarWorkflowTests.Save("dropdown-contract.json", new { groups = renderedGroups.Count, occurrences = methods,
+        GraphicsPaneTests.Save("dropdown-contract.json", new { groups = renderedGroups.Count, occurrences = methods,
             uniqueChoices = occurrences.Distinct(StringComparer.Ordinal).Count(),
             correspondences = occurrences.Count(id => id == AnalysisIds.CorrespondenceAnalysis), renderedGroups });
     }

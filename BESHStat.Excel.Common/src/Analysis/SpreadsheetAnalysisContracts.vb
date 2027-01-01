@@ -87,6 +87,13 @@ Imports System.Collections.Generic
         Manova = 73
         SankeyPlot = 74
         PolarPlot = 75
+        ScatterPlotMatrix = 76
+        XYZ3DScatterplot = 77
+        DumbbellPlot = 78
+        LadderPlot = 79
+        BulletChart = 80
+        ConvexHull = 81
+        KiteChart = 82
     End Enum
 
     ''' <summary>

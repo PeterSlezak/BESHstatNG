@@ -32,10 +32,7 @@ Namespace Matrix
                             Dim coefficient As Double = StatFunc.Correl(firstVariable, secondVariable)
                             correlationMatrix(j, i) = coefficient
                             If i <> j Then
-                                Dim testStatistic As Double = Math.Abs(
-                                    coefficient * Math.Sqrt(rowCount - 2) /
-                                    (1.0R - Math.Sqrt(coefficient ^ 2)))
-                                correlationMatrix(i, j) = Global.BESHStatNG.Core.distributions.T_2T(testStatistic, rowCount)
+                                correlationMatrix(i, j) = PearsonTwoSidedProbability(coefficient, rowCount)
                             End If
                         ElseIf correlationType = "rho" Then
                             ComputeSpearmanPair(firstVariable, secondVariable, correlationMatrix, i, j)
@@ -50,6 +47,21 @@ Namespace Matrix
             Next
 
             Return correlationMatrix
+        End Function
+
+        Private Shared Function PearsonTwoSidedProbability(coefficient As Double, rowCount As Integer) As Double
+            If rowCount < 3 OrElse Double.IsNaN(coefficient) Then Return Double.NaN
+            Dim magnitude As Double = Math.Abs(coefficient)
+            If magnitude > 1.0R Then Return Double.NaN
+            If magnitude = 1.0R Then Return 0.0R
+
+            Dim degreesOfFreedom As Double = rowCount - 2
+            Dim statistic As Double = magnitude * Math.Sqrt(degreesOfFreedom / ((1.0R - magnitude) * (1.0R + magnitude)))
+            ' The log-tail routine already includes both tails. Stay in log space until
+            ' the final conversion so a representable probability survives a tiny half-tail.
+            Dim probability As Double = Math.Exp(Global.BESHStatNG.Core.distributions.TwoSidedStudentLogTail(statistic, degreesOfFreedom))
+            ' For nonperfect r, a rounded zero is an unavailable probability.
+            Return If(probability > 0.0R, probability, Double.NaN)
         End Function
 
         Private Shared Sub ComputeSpearmanPair(x As Double(), y As Double(), result(,) As Double,

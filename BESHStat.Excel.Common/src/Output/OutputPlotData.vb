@@ -12,6 +12,21 @@ Imports BESHStatNG.Core.parametric
 Public NotInheritable Class OutputPlotData
     Friend Const PreparedXYKind As String = "prepared-xy"
     Friend Const PreparedCategoricalKind As String = "prepared-categorical"
+    Friend Const GraphicsKind As String = "retained-graphics-v1"
+    Friend Const GraphicsMaximumCharacters As Integer = 1500000
+
+    ''' <summary>Pairs a bounded vector scene with an optional existing editable XY chart contract.</summary>
+    Public Shared Function FromRetainedGraphics(scene As String, diagnostic As String, cancellation As Threading.CancellationToken,
+                                                   Optional native As ChartDescription = Nothing) As OutputPlotData
+        If scene Is Nothing OrElse scene.Length > GraphicsMaximumCharacters Then Throw New ArgumentException(NameOf(scene))
+        If native Is Nothing OrElse scene.Length = 0 Then
+            Return New OutputPlotData(GraphicsKind, scene, "", scene.Length > 0, diagnostic)
+        End If
+        Dim chart = FromPreparedXY(native, cancellation)
+        If Not chart.Available Then Return New OutputPlotData(GraphicsKind, scene, "", True, "")
+        Return New OutputPlotData(PreparedXYKind, chart.Payload, scene, True, "")
+    End Function
+
     Friend Const PolarKind As String = "polar-drawing-v1"
     Friend Const PolarCapacity As String = "polar.drawing-limit"
 

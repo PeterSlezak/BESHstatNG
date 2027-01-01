@@ -151,6 +151,14 @@ With the settings shown, the backend retains 14 boundary coordinates for Group A
 
 ---
 
+## Office development pane
+
+Choose **Graphics → Convex Hull Plot**. Import the bundled CSV, then select **A1:A103** for X, **B1:B103** for Y and **C1:C103** for Group ID. Leave **Headings**, **Keep collinear boundary points**, **Show legend** and **Show major gridlines** on. Leave padding and tolerance at zero. Validate the aligned selection before running. The 94 observations in group A give 14 distinct boundary vertices and an area of 2,955 X×Y units. The eight observations in group B give six vertices and an area of 682 X×Y units. The boundary table shows the repeated closure separately.
+
+Leave Group ID empty to pool observations. With Group ID selected, each usable group has its own boundary and legend mapping. Missing, erroneous and nonnumeric coordinate cells omit the whole pair. Empty or unsupported group cells omit their rows. Repeated coordinates remain visible as overlapping observations and count in the row audit. One unique point gives a marker, and two or more collinear points give an open line with no polygon area or perimeter. The settings include independent padding from 0 to 100%, nonnegative tolerance, collinear-vertex inclusion, gridlines, legend, group color/marker choices, marker size from 2 to 20 px, and line width from 0.5 to 8 px.
+
+The Office preview uses one physical scale for both axes to preserve geometric shape when resized. The Windows chart uses Excel's independent numeric axes by default. Office can insert a static picture of the selected view after consent, or publish the tables by themselves. A basic editable XY chart can display lines but its cell bindings cannot recalculate membership of the outer hull when observations change. This plot keeps the complete point-and-boundary scene for local SVG, PNG and PDF export. The pane accepts up to 6,000 selected data rows and draws up to 4,000 admitted observations in up to 16 groups when all labels and geometry fit. Marker mode distinguishes up to four groups, Color up to ten, and Color and marker up to sixteen. If the selected mode has too few distinct styles, the pane names its limit and retains the tables. Choose **Color and marker** to recover a differentiated picture, subject to available label space. **Same style** intentionally uses one shared symbol. The retained tables remain available when a picture is too large.
+
 ## Required data layout
 
 Select two continuous, single-column ranges from the **same worksheet**, plus an optional aligned grouping range:

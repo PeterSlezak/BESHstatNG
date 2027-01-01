@@ -138,11 +138,16 @@ export function createRangeCapture(scope, hooks) {
             return remember(m, null, original);
         });
     }
-    function verify(handle, snapshot, allowPrefix = false) {
+    function verify(handle, snapshot, allowPrefix = false, allowContained = false) {
         const record = references.get(handle);
         const m = { worksheetId: snapshot.worksheetId, worksheetName: snapshot.worksheetName, startRow: snapshot.startRow,
             startColumn: snapshot.startColumn, rowCount: snapshot.rowCount, columnCount: snapshot.columnCount };
-        if (!record || record.document !== document() || (!same(record.meta, m) &&
+        const base = record?.meta;
+        const contained = allowContained && base && m.worksheetId === base.worksheetId &&
+            m.worksheetName === base.worksheetName && m.startRow >= base.startRow && m.startColumn >= base.startColumn &&
+            m.startRow + m.rowCount <= base.startRow + base.rowCount &&
+            m.startColumn + m.columnCount <= base.startColumn + base.columnCount;
+        if (!record || record.document !== document() || (!same(record.meta, m) && !contained &&
             !(allowPrefix && Number.isSafeInteger(m.rowCount) && m.rowCount > 0 && m.rowCount < record.meta.rowCount &&
                 same({ ...record.meta, rowCount: m.rowCount }, m)))) reject("user.document-changed");
         record.pinned = true;

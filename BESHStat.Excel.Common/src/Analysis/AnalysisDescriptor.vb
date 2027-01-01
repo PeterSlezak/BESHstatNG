@@ -12,6 +12,7 @@ Imports System.Collections.Generic
         ImplementedInCommon = 1
         Unavailable = 2
         InputReviewInCommon = 3
+        ImplementedInOffice = 4
     End Enum
 
     ''' <summary>Advisory execution cost; not a measured time or cancellation guarantee.</summary>

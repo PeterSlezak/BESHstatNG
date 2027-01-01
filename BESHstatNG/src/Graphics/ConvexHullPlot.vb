@@ -158,10 +158,14 @@ Public NotInheritable Class ConvexHullPlotExcel
 
             Dim legendSeriesIndices As New List(Of Integer)()
             Dim groups As ConvexHullPlotGroup() = result.Groups
+            Dim seriesNames = groups.Select(Function(group, index) ResolveSeriesName(group, index, result.HasGrouping, resolvedAppearance)).ToArray()
+            If result.HasGrouping Then
+                seriesNames = TypedGroupCaptions.Resolve(seriesNames, groups.Select(Function(group) group.GroupValue).ToArray(), CultureInfo.CurrentCulture)
+            End If
             For groupIndex As Integer = 0 To groups.Length - 1
                 Dim group As ConvexHullPlotGroup = groups(groupIndex)
                 Dim style As ResolvedGroupStyle = ResolveStyle(group, groupIndex, result.HasGrouping, resolvedAppearance)
-                Dim seriesName As String = ResolveSeriesName(group, groupIndex, result.HasGrouping, resolvedAppearance)
+                Dim seriesName As String = seriesNames(groupIndex)
 
                 If resolvedAppearance.ShowPoints Then
                     legendSeriesIndices.Add(AddMarkerSeries(seriesCollection, group, seriesName, style))
@@ -184,7 +188,7 @@ Public NotInheritable Class ConvexHullPlotExcel
                             resolvedAppearance.ShowLegend OrElse (result.HasGrouping AndAlso resolvedAppearance.ShowGroupLegend))
             chart.Refresh()
             ChartAccessibility.Apply(ChartSemanticDescription.Create(If(String.IsNullOrWhiteSpace(resolvedAppearance.ChartTitle), "Convex hull plot", resolvedAppearance.ChartTitle), resolvedAppearance.XAxisTitle, resolvedAppearance.YAxisTitle,
-                "Points and their convex hull are descriptive geometry. The hull is not a confidence region.", seriesNames:=Array.ConvertAll(result.Groups, Function(group) group.Name)), Sub(value) chartShape.AlternativeText = value)
+                "Points and their convex hull are descriptive geometry. The hull is not a confidence region.", seriesNames:=If(result.HasGrouping, seriesNames, Array.ConvertAll(groups, Function(group) group.Name))), Sub(value) chartShape.AlternativeText = value)
             Return chart
         Catch failure As Exception
             If chartShape IsNot Nothing Then

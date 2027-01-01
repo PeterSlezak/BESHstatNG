@@ -36,6 +36,14 @@ In the screenshots, only the first **five** variables were selected:
 
 ---
 
+## Office development pane
+
+Choose **Graphics → Scatter Plot Matrix**. Import the bundled CSV, then select **A1:E121** as the variable range and leave **Headings** on. This takes 120 observations for Expect, Entertain, Comm, Expert and Motivate in worksheet-column order. Validate to inspect the selection without writing to Excel, then run the analysis. The initial result has 25 panels and 2,400 plotted observations across the 20 oriented pairs.
+
+Both correlation labels and regression lines are on by default and can be turned off independently. The row audit keeps physical worksheet rows, source values and exclusion reasons. Any missing, nonnumeric or erroneous cell in a selected variable excludes the whole row. Repeated captions stay visible with column references where needed. Each variable uses the same scale whenever it appears on either axis. A constant variable stays centered in its panel. A constant horizontal variable has no regression fit, and a constant paired variable has no correlation. Undefined coefficients and p-values are blank in the table or shown as dashes in the chart. The pair table gives the effective sample size, both fit coefficients and predictions at the horizontal extrema in original units.
+
+The Office worksheet writer can insert a static picture of the complete panel layout, captions and fits after image consent. The picture preserves the current geometry. Its points and captions are not linked to worksheet edits. You can also keep only the tables and export the retained preview to SVG, PNG or PDF. The pane accepts up to nine variables and 6,000 selected data rows. Past 10,000 plotted points, the tables remain available and the preview reports its capacity limit. If compact sizing makes captions unreadable, restore the default size. These Office limits do not change the Windows dialog.
+
 ## Dialog screenshots
 
 ### Select Variables tab
@@ -148,17 +156,17 @@ In the matrix:
 
 ### C) Correlation p-value (lower triangle)
 
-For the same pair, the add-in also computes a **two-sided p-value** for testing \(H_0: r=0\).  
-In the matrix:
+The lower triangle shows the **two-sided Pearson test** of zero population correlation, \(H_0: \rho=0\). With \(n\) complete rows and two nonconstant variables, the test uses
 
-- if \(i > j\) (lower triangle), the label is shown as `p = 0.xxxx`.
+$$
+\nu = n - 2, \qquad |t| = |r| \sqrt{\frac{\nu}{(1-|r|)(1+|r|)}}.
+$$
 
-**Implementation detail:**
+The probability is twice the upper-tail Student t probability at \(|t|\). For at least three admitted rows, exact \(|r|=1\) gives \(p=0\). Fewer than three complete rows or a constant variable give no p-value. Where estimable, the coefficient and fitted line remain available.
 
-- the code converts \(r\) into a t-like statistic and evaluates a **two-tailed Student-t probability** using `T.DIST.2T`-equivalent logic.
-- the degrees of freedom passed in the current implementation is \(df = n\).
+Office and Windows display positive probabilities at or below 0.00005 in scientific notation and use the local decimal separator. A dash indicates an unavailable result. The Office pair table keeps the calculated numeric precision and leaves an unavailable probability blank.
 
-(So the lower triangle is a p-value matrix corresponding to the upper-triangle r matrix.)
+For example, with \(X=[1,2,3,4]\) and \(Y=[2,4,4,6]\), \(r=3/\sqrt{10}\), \(|t|=\sqrt{18}\) and \(\nu=2\). The two-sided probability is \(1-3/\sqrt{10}\), approximately 0.0513167. The chart displays 0.0513 in English and 0,0513 in Slovak. At the 5% level this example does not reject zero correlation. Older screenshots illustrate the panel layout. Recalculate the chart to see current probabilities.
 
 ---
 
@@ -238,6 +246,6 @@ In the example (first five variables selected), you can quickly see which pairs 
 
 ## Chart meaning and access
 
-The chart uses the prepared pairwise points and optional fitted lines on a normalized panel grid. The outer 0–1 axes describe that layout, not the original measurement units; variable names identify the diagonal panels. Correlation and p-value labels describe the existing calculation. In particular, the current p-value route uses the documented $df=n$ convention above, so these labels must not be presented as independently validated conventional $n-2$ correlation tests. Regression lines are descriptive fits, without confidence bands.
+The chart uses the prepared pairwise points and optional fitted lines on a normalized panel grid. The outer 0–1 axes describe that layout, not the original measurement units; variable names identify the diagonal panels. The lower-triangle labels use the two-sided Pearson test with $n-2$ degrees of freedom and the number of complete rows shown in the Office pair table. Regression lines are descriptive fits, without confidence bands.
 
 Use the variable labels and axis scales to identify each panel. If points or labels overlap, enlarge the chart or find the corresponding observations in the source worksheet. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

@@ -68,6 +68,7 @@ methods:
 - key: BulletChart
   title: Bullet Chart
   slug: bullet-chart
+  analysisId: graphics.bullet-chart
   short: "**Includes:** Bullet Chart. Compare an observed value with a target while simultaneously showing qualitative performance ranges in a compact dashboard-style display."
   ribbonIds:
   - btm2_16Bullet
@@ -127,6 +128,7 @@ methods:
 - key: ConvexHull
   title: Convex Hull Plot
   slug: convex-hull-plot
+  analysisId: graphics.convex-hull-plot
   short: "**Includes:** Convex Hull Plot. Display a point cloud together with the smallest convex boundary containing all observations, either for the complete dataset or separately for each group."
   ribbonIds:
   - btm2_9CHP
@@ -260,6 +262,7 @@ methods:
 - key: DumbbellPlot
   title: Dumbbell Plot
   slug: dumbbell-plot
+  analysisId: graphics.dumbbell-plot
   short: "**Includes:** Dumbbell Plot. Horizontal two-endpoint dumbbell charts, numeric or date/time X axes, optional repeated observations/events. Compare two values for each category while showing both the direction and magnitude of the difference, with optional additional observations displayed along the same horizontal scale."
   ribbonIds:
   - btm2_14Dumbbell
@@ -461,6 +464,7 @@ methods:
 - key: KiteChart
   title: Kite Chart
   slug: kite-chart
+  analysisId: graphics.kite-chart
   short: "**Includes:** Symmetric multi-series kite diagrams, one-range data selection, optional row and column labels, common scaling across series, missing-value gaps, automatic zero-width endpoints, direct series labels, and selectable chart destination."
   ribbonIds:
   - btm2_10kite
@@ -509,6 +513,7 @@ methods:
 - key: LadderPlot
   title: Ladder Plot
   slug: ladder-plot
+  analysisId: graphics.ladder-plot
   short: "**Includes:** Paired First-Second ladder plots, optional record labels, optional grouping, single-colour by-observation by-group colouring, connected markers, collision-aware horizontal jitter, independent endpoint labels, automatic label-overlap reduction, automatic Y-axis intervals, custom Y-axis limits and number formats, horizontal gridlines, and configurable chart size."
   ribbonIds:
   - btm2_15Ladder
@@ -886,6 +891,7 @@ methods:
 - key: ScatterPlotMatrix
   title: Scatter Plot Matrix
   slug: scatter-plot-matrix
+  analysisId: graphics.scatter-plot-matrix
   short: "**Includes:** Scatter plot matrix, Optional correlation coefficients, Optional regression lines.  \nQuickly explore pairwise relationships among many variables."
   ribbonIds:
   - btm2_7ScatPlotMat
@@ -1124,6 +1130,7 @@ methods:
 - key: XYZ3DScatterplot
   title: XYZ 3D Scatterplot
   slug: xyz-3d-scatterplot
+  analysisId: graphics.xyz-scatterplot
   short: "**Includes:** 3D scatter plot (X,Y,Z), Optional group coloring, Optional point labels, Rotation/zoom + plane projections (optional).  \nVisualize three-dimensional relationships with interactive rotation controls."
   ribbonIds:
   - btm2_6XYZ

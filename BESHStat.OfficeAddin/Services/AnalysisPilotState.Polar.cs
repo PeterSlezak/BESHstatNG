@@ -8,7 +8,7 @@ public sealed partial class AnalysisPilotState
     private PolarWorksheetInput? polarInput;
     private bool polarConsentWasValidation;
     public PolarDraft? Polar => draft as PolarDraft;
-    private bool UsesAlignedChartInput => Sankey is not null || Polar is not null;
+    private bool UsesAlignedChartInput => Sankey is not null || Polar is not null || Graphics is not null;
 
     internal string? PolarFault => Polar is null ? null :
         result?.Faults.FirstOrDefault(issue => issue.Code == Code)?.Message;

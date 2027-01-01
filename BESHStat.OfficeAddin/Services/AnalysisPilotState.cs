@@ -189,7 +189,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         return new(curve, curve is null ? null : SurvivalWorksheetPlots.Preview(artifact, curve, strings));
     });
     internal KaplanMeierPlotArtifactData? SurvivalCurve(OutputPlotArtifact plot) => IsSurvivalInput ? PresentSurvival(plot).Curve : null;
-    internal BlockedPlotPreview? PreviewPlot(OutputPlotArtifact plot) => host is IOfficeChartHost && PortableWorksheetCharts.Supports(plot)
+    internal BlockedPlotPreview? PreviewPlot(OutputPlotArtifact plot) => (host is IOfficeChartHost || GraphicsSvg.IsGraphics(plot)) && PortableWorksheetCharts.Supports(plot)
         ? PresentPortable(plot).Preview
         : ResizeLegacy(LegacyPreviewPlot(plot), ChartSize(plot));
     private BlockedPlotPreview? LegacyPreviewPlot(OutputPlotArtifact plot) =>
@@ -203,6 +203,9 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     internal OutputDocument? PreparedDocument => document;
     private PortablePreview PresentPortable(OutputPlotArtifact plot) => portablePreviews.GetValue(plot, artifact =>
     {
+        if (GraphicsSvg.IsGraphics(artifact))
+            return Graphics?.ViewValid == false ? new(null, "GraphicsInvalidOption")
+                : new(GraphicsSvg.Preview(artifact, Graphics?.Capture(GraphicsCulture), ChartSize(artifact), lifetime.Token, out var graphicsNotice), graphicsNotice);
         if (PolarSvg.IsPolar(artifact))
             return new(PolarSvg.Preview(artifact, Polar, strings, ChartSize(artifact), lifetime.Token, out var polarNotice), polarNotice);
         var preview = SankeySvg.IsSankey(artifact)
@@ -212,7 +215,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     });
 
     internal string? VectorLabelNotice(OutputPlotArtifact plot) =>
-        host is IOfficeChartHost && PortableWorksheetCharts.Supports(plot) ? PresentPortable(plot).LabelNotice : null;
+        (host is IOfficeChartHost || GraphicsSvg.IsGraphics(plot)) && PortableWorksheetCharts.Supports(plot) ? PresentPortable(plot).LabelNotice : null;
     internal BlockedSubjectPreparation? PreparedBlockedInput => blocked;
     internal SpreadsheetAnalysisInput? PreparedCategoricalInput => categorical;
     internal SpreadsheetAnalysisInput? PreparedAgreementInput => agreement;
@@ -325,6 +328,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     {
         get
         {
+            if (Graphics is { } graphics) return GraphicsWorkflow.Registered(descriptor) && graphics.IsValid && graphics.Method == descriptor.Id;
             IAnalysisDescriptor registered = null!;
             return (IsMultivariateInputReview ? AnalysisCatalog.TryGetInputReviewById(descriptor.Id, ref registered)
                     : AnalysisCatalog.TryGetById(descriptor.Id, ref registered)) && ReferenceEquals(registered, descriptor)
@@ -404,7 +408,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     public SpreadsheetGroupedOrientation Orientation { get; private set; } = SpreadsheetGroupedOrientation.GroupsInColumns;
     public SpreadsheetHeaderMode Header { get; private set; } = SpreadsheetHeaderMode.Required;
     public bool Picking => References.Any(r => r.Armed || r.Busy);
-    private RangeReferenceState[] References => [InputReference, CategoryReference, ValueReference, TestSdReference, PredictionReference, OutputReference];
+    private RangeReferenceState[] References => [InputReference, CategoryReference, ValueReference, TestSdReference, PredictionReference, OutputReference, .. graphicsExtraReferences];
     public bool IndependentSamples => (descriptor.Id == AnalysisIds.UnpairedTTest || IsMannWhitney) && Orientation == SpreadsheetGroupedOrientation.GroupsInColumns;
     public bool IsIndependentTTest => descriptor.Id == AnalysisIds.UnpairedTTest;
     public bool IsPairedTTest => descriptor.Id == AnalysisIds.PairedTTest;
@@ -497,11 +501,12 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (IsScalarInput) OutputReference.SetDefault(StartCell);
         InputReference.Changed += ReferenceChanged; OutputReference.Changed += OutputReferenceChanged;
         CategoryReference.Changed += ReferenceChanged; ValueReference.Changed += ReferenceChanged;
-        if (IsSurvivalInput || IsCox || IsMmrm || IsLmm || IsCompetingRisk || Polar is not null) { Destination = SpreadsheetOutputDestination.NewWorksheet; StartCell = newSheetCell; }
+        if (IsSurvivalInput || IsCox || IsMmrm || IsLmm || IsCompetingRisk || Polar is not null || Graphics is not null) { Destination = SpreadsheetOutputDestination.NewWorksheet; StartCell = newSheetCell; }
         if (strings is not null) strings.Changed += PreviewLanguageChanged;
         if (draft is DistributionCurveDraft curves) curves.AppearanceChanged += CurveAppearanceChanged;
         if (Sankey is { } sankey) sankey.AppearanceChanged += CurveAppearanceChanged;
         if (Polar is { } polar) polar.AppearanceChanged += CurveAppearanceChanged;
+        InitGraphics();
         draft.Changed += OptionsChanged; host.Invalidated += Invalidate;
         if (draft is LinearModelOptionDraft linearDraft) linearDraft.ObservationPresentationChanged += ProjectLinearObservationWeights;
     }
@@ -630,6 +635,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         retainedLinearWeights = null;
         sankeyInput = null;
         polarInput = null; polarConsentWasValidation = false;
+        InvalidateGraphics();
         result = null; document = null; writtenDocument = null; fittedModel = null; SelectedFittedArtifact = null;
         lmmSummary = null; LmmComparison = null;
         AllowChartImage = TablesOnly = false;
@@ -652,7 +658,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         Orientation = SpreadsheetGroupedOrientation.GroupsInColumns; Header = draft.ResetInputHeader;
         Destination = SpreadsheetOutputDestination.CurrentWorksheet; StartCell = "J1"; NewSheetName = "BESHStat results";
         newSheetCell = "A1"; ChartPlacement = default; AllowChartImage = false; outputCellEdited = false;
-        if (IsSurvivalInput || IsCox || IsMmrm || IsLmm || IsCompetingRisk || Polar is not null) { Destination = SpreadsheetOutputDestination.NewWorksheet; StartCell = newSheetCell; }
+        if (IsSurvivalInput || IsCox || IsMmrm || IsLmm || IsCompetingRisk || Polar is not null || Graphics is not null) { Destination = SpreadsheetOutputDestination.NewWorksheet; StartCell = newSheetCell; }
         if (IsScalarInput) OutputReference.SetDefault(StartCell);
         draft.Reset(); Code = RequiresRecovery ? "output.mutation-uncertain" : "input.not-acquired";
         Changed?.Invoke();
@@ -921,6 +927,12 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (draft is AgreementOptionDraft agreementDraft)
         {
             await AcquireAgreementWithinOperationAsync(agreementDraft, token, version);
+            return;
+        }
+        if (Graphics is { } graphics)
+        {
+            await AcquireGraphicsAsync(graphics, token, version);
+            if (validationRequested && Accept(version, token)) await ValidateGraphicsAsync(graphics, token, version);
             return;
         }
         if (Polar is { } polar)
@@ -2061,7 +2073,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         return false;
     }
 
-    private SpreadsheetAnalysisInput? PreparedInput => Polar is not null ? polarInput : Sankey is not null ? sankeyInput : IsScalarInput ? scalarInput : IsAgreementInput ? agreement : IsSurvivalInput ? survival
+    private SpreadsheetAnalysisInput? PreparedInput => Graphics is not null ? graphicsInput : Polar is not null ? polarInput : Sankey is not null ? sankeyInput : IsScalarInput ? scalarInput : IsAgreementInput ? agreement : IsSurvivalInput ? survival
         : IsMultivariate ? multivariateInput : IsCategoricalInput ? categorical : IsBlockedInput ? blocked : IsPairedInput ? paired : IsRegressionModel || IsCompetingRisk ? regressionModel : UsesLabelFrequencies || UsesColumnRoleReview || IsProcessOrMatching ? source : grouped;
 
     private async Task<bool> CheckPreparedSourceAsync(CancellationToken token, long version)
@@ -2092,6 +2104,11 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (reviewOnly && cohort is SpreadsheetRangeData snapshot)
             return Operation((token, version) => ValidateFactorOrDiscriminantAsync(snapshot, true, token, version));
         acceptedInputConsent = cohort;
+        if (Graphics is { } graphics && graphicsConsentWasValidation)
+        {
+            graphicsConsentWasValidation = false;
+            return Operation((token, version) => ValidateGraphicsAsync(graphics, token, version));
+        }
         if (Polar is { } polar && polarConsentWasValidation)
         {
             polarConsentWasValidation = false;
@@ -2161,6 +2178,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             ManovaOptionDraft manovaDraft => manovaDraft.Capture(Header, AncovaReportCulture),
             AncovaOptionDraft ancovaDraft => ancovaDraft.Capture(Header, AncovaReportCulture),
             SpcOptionDraft or PsmOptionDraft => CaptureProcessOrMatchingOptions(),
+            GraphicsDraft graphics => graphics.Capture(GraphicsCulture),
             PolarDraft polar => polar.Capture(strings?.Culture.TwoLetterISOLanguageName ?? "en"),
             SankeyDraft sankey => sankey.Capture(strings?.Culture.TwoLetterISOLanguageName ?? "en"),
             _ => draft.SnapshotForInput(Orientation, Header)
@@ -2236,6 +2254,12 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         {
             workerDocument = await RunMultivariateAsync(preparedInput, options, token, version);
             if (!Accept(version, token) || workerDocument is null) return;
+            computed = ResultFromWorker(workerDocument);
+        }
+        else if (options is GraphicsOptions graphicsOptions && preparedInput is GraphicsInput graphicsSource)
+        {
+            workerDocument = graphicsValidationDocument ?? await ComputeGraphicsAsync(graphicsSource, graphicsOptions, token, version);
+            if (workerDocument is null) return;
             computed = ResultFromWorker(workerDocument);
         }
         else if (options is PolarWorksheetOptions polarOptions && preparedInput is PolarWorksheetInput polarSource)
@@ -2941,6 +2965,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         retainedLinearWeights = null;
         if (Sankey is { } sankey) sankey.AppearanceChanged -= CurveAppearanceChanged;
         if (Polar is { } polar) polar.AppearanceChanged -= CurveAppearanceChanged;
+        if (Graphics is { } graphics) graphics.ViewChanged -= GraphicsViewChanged;
         draft.Changed -= OptionsChanged; host.Invalidated -= Invalidate; generation++; disposed = true;
         pending?.Cancel(); lifetime.Cancel(); Changed = null;
         QueueRetirement(); // Retire immediately, before asynchronous picker disposal can yield to a new owner.
@@ -2950,6 +2975,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         scalarInput = null; scalarDocumentIdentity = null; ScalarIssues = []; regressionModel = null;
         sankeyInput = null;
         polarInput = null; polarConsentWasValidation = false;
+        InvalidateGraphics();
         survival = null; survivalSources = null;
         result = null; document = null; geeSnapshot = null; geeRequest = null; worksheetWorkerRequest = null;
         predictionRequest = null; ClearOutput(); lifetime.Dispose();

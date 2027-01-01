@@ -1,0 +1,26 @@
+@inject OfficeStrings Text
+
+<fieldset>
+    <legend>@Text["GraphicsInput"]</legend>
+    @for (var index = 0; index < Draft.Profile.Ranges.Length; index++)
+    {
+        var role = Draft.Profile.Ranges[index];
+        var label = Slovak ? role.Slovak : role.English;
+        <RangeReferencePicker @key="role.Key" State="State.GraphicsReferences[index]"
+                              Id="@("graphics-" + Draft.Profile.Key + "-" + role.Key)"
+                              Label="@(role.Optional ? Text.Format("GraphicsOptionalRole", label) : label)"
+                              PickLabel="@Text["GraphicsPickRange"]" HostAvailable="HostAvailable" Disabled="@State.Busy" />
+    }
+    <label><input id="graphics-headings" type="checkbox" disabled="@State.Busy" @bind="Draft.Headings" /> @Text[Draft.Method == BESHStatNG.Excel.Common.AnalysisIds.DumbbellPlot ? "DumbbellPrimaryHeadings" : "GraphicsHeadings"]</label>
+    <p class="option-hint">@Text["GraphicsRangeHint"]</p>
+    <button id="graphics-validate" type="button" disabled="@(!HostAvailable || State.Busy || !State.CanRun)"
+            @onclick="State.ValidateAsync">@Text["GraphicsValidate"]</button>
+    <button id="graphics-reset" type="button" disabled="@State.Busy" @onclick="State.Reset">@Text["GraphicsResetViewAndInputs"]</button>
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public AnalysisPilotState State { get; set; } = default!;
+    [Parameter] public bool HostAvailable { get; set; }
+    private GraphicsDraft Draft => State.Graphics!;
+    private bool Slovak => Text.Culture.TwoLetterISOLanguageName == "sk";
+}

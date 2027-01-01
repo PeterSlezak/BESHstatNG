@@ -38,6 +38,16 @@ Dataset for animated GIF: [`011xyzscatterplot_gif.csv`](../assets/data/011xyzsca
 
 ---
 
+## Office development pane
+
+Choose **Graphics → XYZ 3D Scatterplot**. Import the animation-example CSV and select **B1:B26** for RedMeat (X), **C1:C26** for WhiteMeat (Y), **D1:D26** for Eggs (Z), **K1:K26** for Group ID and **A1:A26** for Country labels. Leave **Headings** on. This selects 25 country observations. The file also has 84 animation-only rows after the country data. Those rows and the frame-setting columns are for the Windows animation feature. Validate to inspect the aligned selection without writing to Excel, then run the analysis.
+
+The XYZ positions and optional group and label inputs stay aligned on the same physical rows. An empty, erroneous or unsupported value in any selected role excludes the whole row. The tables report each excluded row and its reason. The chart keeps numeric and text groups distinct and uses one display mapping for preview, worksheet picture and export.
+
+Use the view settings to change X and Z rotation, zoom, pan, plane projections, gridlines, drops to the XY plane, point labels, proportional units, direction and axis limits. These settings use the retained XYZ results. **Reset View** restores the 120° X and 60° Z rotations, zero zoom and centered shifts. A short automatic axis uses the Windows unit-span fallback where a finite span exists. Give both bounds to set an axis manually. Markers outside the selected bounds are clipped from the view. When an axis points toward the viewer, its numeric ticks and labels disappear if the projected span is under two pixels in the reference drawing. In a foreshortened view, nearby tick marks and crowded numeric labels are thinned using their projected positions and measured text widths. Each visible number stays aligned with its own tick. Rotate the view to expose the shortened axis. Axis names and the table of admitted bounds remain available. Crowded views can also omit point labels. The complete observations and labels remain available in the table. The chart does not support Windows wireframe objects, animated GIF settings or the Windows marker controls.
+
+A consented worksheet picture or an SVG, PNG or PDF export shows the selected projection. The worksheet picture loses rotation, zoom and plane controls, and cell edits cannot recalculate its geometry. Tables-only output remains available. The pane accepts up to 6,000 selected data rows and draws up to 1,000 admitted points with up to 16 groups. Large results and labels may require more space or tables-only output. Picture refusal leaves the retained worksheet audit available.
+
 ## User interface
 
 The dialog is organized into three tabs:

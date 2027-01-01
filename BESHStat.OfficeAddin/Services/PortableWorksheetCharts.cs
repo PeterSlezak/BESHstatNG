@@ -35,14 +35,14 @@ internal static class PortableWorksheetCharts
     private static readonly string[] Colors =
         ["#1e5d91", "#a33536", "#29734f", "#68469c", "#93591a", "#007178", "#af3476", "#525862"];
 
-    internal static bool Supports(OutputPlotArtifact plot) => PolarSvg.IsPolar(plot) || SankeySvg.IsSankey(plot) || plot.ReferenceKey == "passing-bablok-fit" ||
+    internal static bool Supports(OutputPlotArtifact plot) => GraphicsSvg.IsGraphics(plot) || PolarSvg.IsPolar(plot) || SankeySvg.IsSankey(plot) || plot.ReferenceKey == "passing-bablok-fit" ||
         plot.Data?.Kind is "kaplan-meier" or "prepared-distribution" or "prepared-xy" or "prepared-categorical" or
             "box" or "paired-differences" or "ks";
 
     internal static bool UsesGuardedPublication(OutputPlotArtifact plot) => Supports(plot) ||
         plot.Data?.Kind == "comparison" || plot.ReferenceKey is "deming-fit" or "bland-altman-limits" or "lin-concordance";
 
-    internal static bool IsSelfContainedCurve(OutputPlotArtifact plot) => PolarSvg.IsPolar(plot) || SankeySvg.IsSankey(plot) || plot.Data?.Kind is "prepared-xy" or "ks";
+    internal static bool IsSelfContainedCurve(OutputPlotArtifact plot) => GraphicsSvg.IsGraphics(plot) || PolarSvg.IsPolar(plot) || SankeySvg.IsSankey(plot) || plot.Data?.Kind is "prepared-xy" or "ks";
 
     internal static bool IsCorrespondencePlot(string id) => id is "ca-map" or "mca-map" or
         "ca-row-contribution-1" or "ca-row-contribution-2" or "ca-column-contribution-1" or "ca-column-contribution-2" or
@@ -274,6 +274,7 @@ internal static class PortableWorksheetCharts
         CancellationToken token, out string? labelNotice, ChartViewport? size = null)
     {
         labelNotice = null;
+        if (GraphicsSvg.IsGraphics(plot)) return GraphicsSvg.Preview(plot, null, size, token, out labelNotice);
         if (PolarSvg.IsPolar(plot)) return PolarSvg.Preview(plot, null, strings, size, token, out labelNotice);
         if (SankeySvg.IsSankey(plot)) return SankeySvg.Preview(plot, new(), strings, size, token, out labelNotice);
         try
@@ -455,6 +456,20 @@ internal static class PortableWorksheetCharts
                 return Omit("PortableChartImageDisabled", excluded);
             if (excluded == "output.chart-image-unsupported")
                 return Omit("ChartReviewImageUnsupported", excluded);
+            if (GraphicsSvg.IsGraphics(artifact) && !GraphicsSvg.IsNative(artifact))
+            {
+                const string reason = "chart.retained-graphics";
+                if (artifact.Data?.Available != true)
+                    return Omit("GraphicsDrawingCapacity", "graphics.drawing-limit");
+                string? notice = null;
+                var scene = legacyPreview is null ? GraphicsSvg.Preview(artifact, null, size, token, out notice) : legacyPreview(artifact);
+                if (scene is null) return Omit(notice ?? "GraphicsDrawingFit", "graphics.drawing-fit");
+                if (probe is not { Code: "workbook.ok", Image: true })
+                    return Omit("ChartReviewImageUnsupported", "output.chart-image-unsupported", reason);
+                if (!allowImage) return Omit("PortableChartImageDisabled", "chart.fallback-disabled", reason);
+                return (new(scene, ImageId, ExactSize: true),
+                    new(artifact.Id, scene.Caption, "PortableChartImage", "chart.image", reason));
+            }
             if (PolarSvg.IsPolar(artifact))
             {
                 const string reason = "chart.polar-axis-unsupported";
@@ -540,6 +555,8 @@ internal static class PortableWorksheetCharts
             // Compose with the complete native feature set first. A valid composition
             // identifies the capability Excel needs for this specific plot.
             var possible = ComposeColumns(chart) ?? Compose(chart, legendEntries: true, token);
+            if (possible is not null && GraphicsSvg.IsNative(artifact))
+                possible = possible with { HideY = true, HorizontalGridlines = false, VerticalGridlines = true };
             var capabilityReason = possible is null ? null : MissingNativeCapability(possible, probe);
             var native = capabilityReason is null && !IsNativeRejection(excluded) &&
                 excluded != "output.chart-backing-unavailable" ? possible : null;
@@ -554,7 +571,9 @@ internal static class PortableWorksheetCharts
             var svg = !correspondence && !(requiresBackingOnBudgetFailure && overBudget) &&
                 probe?.Image == true && (native is null || overBudget) &&
                 chart.Availability == ChartAvailability.Available
-                ? PortableChartSvg.Render(chart, appearance, strings?.Culture, token, out labelNotice, size) : null;
+                ? GraphicsSvg.IsGraphics(artifact)
+                    ? legacyPreview is null ? GraphicsSvg.Preview(artifact, null, size, token, out labelNotice) : legacyPreview(artifact)
+                    : PortableChartSvg.Render(chart, appearance, strings?.Culture, token, out labelNotice, size) : null;
             var fallbackReason = excluded ?? (overBudget ? "chart.helper-budget" :
                 capabilityReason ?? "chart.feature-unsupported");
             var routes = new List<ChartRendererCapability>();
@@ -613,10 +632,12 @@ internal static class PortableWorksheetCharts
                 return Omit("PortableChartUnavailable", reason);
             }
 
+            var graphicsSize = GraphicsSvg.IsGraphics(artifact) ? GraphicsSvg.DefaultSize(artifact) : (ChartViewport?)null;
             var previewForRoute = IsNative(route)
-                ? new BlockedPlotPreview(artifact.Id, caption, Description(chart), "", size?.Width ?? appearance?.Width ?? 780, size?.Height ?? appearance?.Height ?? 440) { Scatter = native }
+                ? new BlockedPlotPreview(artifact.Id, caption, Description(chart), "", size?.Width ?? graphicsSize?.Width ?? appearance?.Width ?? 780,
+                    size?.Height ?? graphicsSize?.Height ?? appearance?.Height ?? 440) { Scatter = native }
                 : svg!;
-            return (new(previewForRoute, route, SizeInPoints: appearance is not null, ExactSize: size is not null), new(artifact.Id, caption,
+            return (new(previewForRoute, route, SizeInPoints: appearance is not null, ExactSize: size is not null || graphicsSize is not null), new(artifact.Id, caption,
                 IsNative(route) ? "PortableChartEditable" : "PortableChartImage", selected.Code,
                 IsNative(route) ? null : fallbackReason));
         }
