@@ -5,7 +5,6 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Text" xml:space="preserve"><value>Bodový graf s posunom</value></data>
-  <data name="GroupingLabel" xml:space="preserve"><value>Zoskupenie</value></data>
   <data name="MeasurementsLabel" xml:space="preserve"><value>Merania</value></data>
   <data name="GroupIdsLabel" xml:space="preserve"><value>ID skupín</value></data>
   <data name="HeadingsLabel" xml:space="preserve"><value>Hlavičky</value></data>
@@ -21,7 +20,7 @@
   <data name="Grid" xml:space="preserve"><value>Mriežka stupnice meraní</value></data>
   <data name="Counts" xml:space="preserve"><value>Zobraziť veľkosti vzoriek</value></data>
   <data name="DestinationBox" xml:space="preserve"><value>Výstup</value></data>
-  <data name="ExistingSheet" xml:space="preserve"><value>Rozsah výstupu</value></data>
+  <data name="ExistingSheet" xml:space="preserve"><value>Vybraný rozsah</value></data>
   <data name="NewSheet" xml:space="preserve"><value>Nový hárok</value></data>
   <data name="NewBook" xml:space="preserve"><value>Nový zošit</value></data>
   <data name="TablesOnly" xml:space="preserve"><value>Iba tabuľky</value></data>
@@ -42,6 +41,7 @@
   <data name="InvalidRange" xml:space="preserve"><value>Vyberte súvislý rozsah hárka.</value></data>
   <data name="InvalidPair" xml:space="preserve"><value>Vyberte jeden stĺpec ID a jeden stĺpec meraní na tom istom hárku s rovnakými hranicami riadkov.</value></data>
   <data name="InputReview" xml:space="preserve"><value>Kontrola vstupu</value></data>
-  <data name="LinkedCells" xml:space="preserve"><value>Bodový graf používa upraviteľné stĺpce X a Y grafu. Excel môže zobraziť ID skupín s legendou.</value></data>
-  <data name="KeyedLabels" xml:space="preserve"><value>Graf používa celočíselné ID skupín. Názvy nájdete v legende alebo tabuľke skupín.</value></data>
+  <data name="DataTab" xml:space="preserve"><value>Údaje</value></data>
+  <data name="OptionsTab" xml:space="preserve"><value>Možnosti</value></data>
+  <data name="InputBox" xml:space="preserve"><value>Vstup</value></data>
 </root>

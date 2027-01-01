@@ -6,6 +6,8 @@ V ponuke **Grafika** vyberte **Bodový graf s posunom**. Graf znázorní jednotl
 
 ## Vstup a možnosti
 
+V **Excel-DNA** vyberte vstupné rozsahy a hlavičky na karte **Údaje** v časti **Vstup**. Pri zoskupení podľa stĺpca vyberte celý blok v poli **Merania**. Pri zoskupení podľa ID vyberte aj rozsah v poli **ID skupín** nad poľom **Merania**. V časti **Výstup** môžete vybrať **Nový hárok** (predvolené), **Nový zošit** alebo **Vybraný rozsah**. Pri vybranom rozsahu označte prvú bunku výstupu pomocou poľa vedľa tejto voľby. Karta **Možnosti** obsahuje nastavenia grafu a voľbu **Iba tabuľky**. Tlačidlá **Vypočítať**, **Obnoviť** a **Pomocník** sú pod oboma kartami.
+
 - **Zoskupiť podľa stĺpca**. Vyberte jeden stĺpec alebo obdĺžnikový blok stĺpcov. Skupiny sa zobrazia zľava doprava. Prázdne bunky a nepoužiteľné hodnoty sa vynechajú samostatne v každom stĺpci.
 - **Zoskupiť podľa ID**. Vyberte jeden stĺpec meraní a jeden stĺpec ID. Oba musia začínať a končiť v rovnakých riadkoch toho istého hárka. Neúplný alebo neplatný pár sa vynechá celý. Poradie skupín určuje prvý použiteľný pár. Číselné a textové ID sa rozlišujú, rovnako ako veľké a malé písmená.
 - **Hlavičky**. Pri automatickom rozpoznávaní je neprázdny text v prvom riadku hlavičkou, aj keď vyzerá ako číslo. Skutočná číselná bunka sa vykreslí. Pri zoskupení podľa ID rozhoduje prvá bunka meraní. Použite **Prvý riadok obsahuje hlavičky** alebo **Bez hlavičiek**, ak chcete pravidlo určiť priamo. Ak hlavička chýba, názov skupiny tvorí písmeno stĺpca.
@@ -22,7 +24,7 @@ V ponuke **Grafika** vyberte **Bodový graf s posunom**. Graf znázorní jednotl
 
 Tabuľka skupín uvádza ID, názov a počet zachovaných meraní. Tabuľka bodov obsahuje zdrojovú bunku, pôvodné meranie, posun a upraviteľné stĺpce **X grafu** a **Y grafu**. V Exceli zvoľte **Vybrať údaje → Upraviť** a skontrolujte prepojené rozsahy radu. Úpravou jednej súradnice presuniete príslušný bod. Obnovením bunky vrátite pôvodnú polohu. Pri zmene zdrojových meraní, ID alebo možností spustite výpočet znova.
 
-Excel-DNA používa prepojené názvy skupín, ak sa zmestia a Excel ich podporuje. Ak graf zobrazuje celočíselné ID skupín, názvy nájdete v legende alebo tabuľke skupín. Upraviteľný graf v hárku Office používa tieto ID. Pred zápisom skontrolujte prepojené rozsahy a rozmery. Ak potrebujete len kontrolné tabuľky, zvoľte **Iba tabuľky**.
+Excel-DNA používa prepojené názvy skupín, ak sa zmestia a Excel ich podporuje. Pri číselnej legende sú na osi celočíselné ID skupín. Podľa ID nájdete názov v legende alebo v tabuľke skupín. Úspešný výpočet nevyžaduje potvrdenie ani pri číselnej legende či pri voľbe Iba tabuľky. Upraviteľný graf v hárku Office používa tieto ID. Pred zápisom skontrolujte prepojené rozsahy a rozmery. Ak potrebujete len kontrolné tabuľky, zvoľte **Iba tabuľky**.
 
 ## Zmena veľkosti, uloženie a export grafu
 

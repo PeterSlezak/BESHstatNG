@@ -6,7 +6,6 @@ Imports System.ComponentModel
 Imports System.Globalization
 Imports System.Collections.Generic
 Imports System.Linq
-Imports System.Threading
 Imports System.Windows.Forms
 Imports BESHStatNG.Core
 Imports BESHStatNG.Core.AppInfrastructure
@@ -18,7 +17,6 @@ Imports InteropExcel = Microsoft.Office.Interop.Excel
 Friend Class UiJitterPlot
     Private ReadOnly session As New WorksheetReportSession()
     Private ReadOnly captions As New ComponentResourceManager(GetType(UiJitterPlot))
-    Private fallbackUsed As Boolean
 
     Public Sub New(topic As Integer)
         InitializeComponent()
@@ -26,7 +24,6 @@ Friend Class UiJitterPlot
         For Each edit In {Measurements, GroupIds, OutputRange}
             edit.ExcelConnector = AppGlobals.app
         Next
-        Grouping.Items.AddRange({Caption("Columns"), Caption("Ids")})
         Headings.Items.AddRange({Caption("Auto"), Caption("Required"), Caption("NoHeadings")})
         LayoutChoice.Items.AddRange({Caption("Jitter"), Caption("Centered")})
         Orientation.Items.AddRange({Caption("Vertical"), Caption("Horizontal")})
@@ -40,7 +37,8 @@ Friend Class UiJitterPlot
     End Function
 
     Private Sub ResetOptions()
-        Grouping.SelectedIndex = 0
+        ReportTabs.SelectedTab = DataTab
+        GroupByColumn.Checked = True
         Headings.SelectedIndex = 0
         LayoutChoice.SelectedIndex = 0
         Orientation.SelectedIndex = 0
@@ -65,17 +63,17 @@ Friend Class UiJitterPlot
         ResetOptions()
     End Sub
 
-    Private Sub InputChanged(sender As Object, args As Global.System.EventArgs) Handles Grouping.SelectedIndexChanged, ExistingSheet.CheckedChanged
+    Private Sub InputChanged(sender As Object, args As Global.System.EventArgs) Handles GroupById.CheckedChanged, ExistingSheet.CheckedChanged
         UpdateInputState()
     End Sub
 
     Private Sub UpdateInputState()
-        GroupIds.Enabled = Grouping.SelectedIndex = 1
+        GroupIds.Enabled = GroupById.Checked
         GroupIdsLabel.Enabled = GroupIds.Enabled
         OutputRange.Enabled = ExistingSheet.Checked
     End Sub
 
-    Private Function Destination() As Integer
+    Friend Function Destination() As Integer
         Return If(NewBook.Checked, 2, If(NewSheet.Checked, 1, 0))
     End Function
 
@@ -83,9 +81,15 @@ Friend Class UiJitterPlot
         session.Dispose()
     End Sub
 
-    Private Sub ExplainFallback()
-        fallbackUsed = True
-    End Sub
+    Friend Function InputControls() As Excel2007RefEdit()
+        Return If(GroupById.Checked, {Measurements, GroupIds}, {Measurements})
+    End Function
+
+    Friend Shared Function PublicationDisclosure(report As JitterWorksheetReport, inputDisclosure As String) As String
+        If report.Excluded = 0 AndAlso report.EmptyGroups = 0 Then Return inputDisclosure
+        Dim exclusions = JitterChartPreparation.Notice(report)
+        Return If(String.IsNullOrWhiteSpace(inputDisclosure), exclusions, inputDisclosure & Environment.NewLine & exclusions)
+    End Function
 
     Private Sub Compute(sender As Object, args As Global.System.EventArgs) Handles ComputeButton.Click
         ComputeButton.Enabled = False
@@ -95,8 +99,8 @@ Friend Class UiJitterPlot
                 If Not JitterChartPreparation.TrySpread(Spread.Text, CultureInfo.CurrentCulture, spreadValue) Then
                     Throw New ArgumentException(Caption("InvalidSpread"))
                 End If
-                Dim useIds = Grouping.SelectedIndex = 1
-                Dim sources = If(useIds, {Measurements, GroupIds}, {Measurements})
+                Dim useIds = GroupById.Checked
+                Dim sources = InputControls()
                 Dim ranges = sources.Select(Function(edit) edit.ResolveInputRange()).ToArray()
                 Dim book = DirectCast(ranges(0).Worksheet.Parent, InteropExcel.Workbook)
                 If Not session.CanReplay() Then
@@ -106,7 +110,7 @@ Friend Class UiJitterPlot
                         ranges(0).Row <> ranges(1).Row OrElse ranges(0).Rows.Count <> ranges(1).Rows.Count) Then
                         Throw New ArgumentException(Caption("InvalidPair"))
                     End If
-                    session.Begin(Me, sources, {ExistingSheet, NewSheet, NewBook}, {Measurements, GroupIds})
+                    session.Begin(Me, sources, {ExistingSheet, NewSheet, NewBook})
                     Dim acquisition = WindowsPlotInputPlan.Create(ranges, New Integer(ranges.Length - 1) {},
                                                                   controls:=sources, rawValue2:=True)
                     Dim disclosure = WindowsWorksheetIo.InputDisclosure()
@@ -123,15 +127,10 @@ Friend Class UiJitterPlot
                     Dim titleText = If(String.IsNullOrWhiteSpace(ChartTitle.Text), Text, ChartTitle.Text.Trim())
                     Dim drawings As IReadOnlyList(Of NativeWorksheetDrawing) = Nothing
                     Dim output = JitterPlotExcel.Prepare(prepared, titleText, Palette.SelectedIndex, CInt(MarkerSize.Value),
-                        Grid.Checked, CInt(ChartWidth.Value), CInt(ChartHeight.Value), TablesOnly.Checked, culture,
-                        AddressOf ExplainFallback, drawings)
-                    Dim notice = JitterChartPreparation.Notice(prepared) & Environment.NewLine & Caption("LinkedCells")
-                    session.Complete(output, If(String.IsNullOrEmpty(disclosure), notice, disclosure & Environment.NewLine & notice),
-                                     chartRequirements:=drawings)
+                        Grid.Checked, CInt(ChartWidth.Value), CInt(ChartHeight.Value), TablesOnly.Checked, culture, drawings)
+                    session.Complete(output, PublicationDisclosure(prepared, disclosure), chartRequirements:=drawings)
                 End If
-                fallbackUsed = False
                 session.Publish(Me, OutputRange, AddressOf Destination, newWorksheetBook:=book, sourceRanges:=ranges)
-                If fallbackUsed Then MessageBox.Show(Me, Caption("KeyedLabels"), Text, MessageBoxButtons.OK, MessageBoxIcon.Information)
             End Using
         Catch ex As OperationCanceledException
             ' No worksheet mutation is requested after an acquisition cancellation.

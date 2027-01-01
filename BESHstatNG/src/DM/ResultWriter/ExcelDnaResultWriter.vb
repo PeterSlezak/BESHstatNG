@@ -639,11 +639,14 @@ Friend NotInheritable Class OwnedWorksheetDrawing
     Friend ReadOnly NativeShape As Shape
     Friend ReadOnly Place As Action(Of OutputRectangle)
     Friend ReadOnly Discard As System.Action
+    Friend ReadOnly OnPublished As System.Action
 
-    Friend Sub New(nativeShape As Shape, place As Action(Of OutputRectangle), discard As System.Action)
+    Friend Sub New(nativeShape As Shape, place As Action(Of OutputRectangle), discard As System.Action,
+                   Optional onPublished As System.Action = Nothing)
         Me.NativeShape = nativeShape
         Me.Place = place
         Me.Discard = discard
+        Me.OnPublished = onPublished
     End Sub
 End Class
 
@@ -671,6 +674,7 @@ Friend NotInheritable Class NativeWorksheetDrawing
     Friend ReadOnly RowOffset As Integer?
     Friend ReadOnly PrepareBeforeTables As PrepareWorksheetDrawing
     Friend ReadOnly ResolveDependencies As Func(Of OutputLayoutPlan, RenderWorksheetDrawing)
+    Friend ReadOnly ResolvePreparedDependencies As Func(Of OutputLayoutPlan, PrepareWorksheetDrawing)
     Friend ReadOnly MeasureAnchoredFootprint As Boolean
     Friend ReadOnly ReplaySeries As Action(Of BindRegressionChartSeries)
 
@@ -683,7 +687,8 @@ Friend NotInheritable Class NativeWorksheetDrawing
                    Optional prepareBeforeTables As PrepareWorksheetDrawing = Nothing,
                    Optional resolveDependencies As Func(Of OutputLayoutPlan, RenderWorksheetDrawing) = Nothing,
                    Optional measureAnchoredFootprint As Boolean = False,
-                   Optional replaySeries As Action(Of BindRegressionChartSeries) = Nothing)
+                   Optional replaySeries As Action(Of BindRegressionChartSeries) = Nothing,
+                   Optional resolvePreparedDependencies As Func(Of OutputLayoutPlan, PrepareWorksheetDrawing) = Nothing)
         Me.Name = name
         Me.Render = render
         Me.Rows = rows
@@ -695,6 +700,7 @@ Friend NotInheritable Class NativeWorksheetDrawing
         Me.RowOffset = rowOffset
         Me.PrepareBeforeTables = prepareBeforeTables
         Me.ResolveDependencies = resolveDependencies
+        Me.ResolvePreparedDependencies = resolvePreparedDependencies
         Me.MeasureAnchoredFootprint = measureAnchoredFootprint
         Me.ReplaySeries = replaySeries
     End Sub

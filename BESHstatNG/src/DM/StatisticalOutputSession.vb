@@ -147,6 +147,11 @@ Friend NotInheritable Class StatisticalOutputSession
                 box:=box, friedman:=friedman, blankRowsBetweenTables:=blankRowsBetweenTables,
                     agreement:=agreement, drawings:=drawings, observeWrite:=observeWrite)
         End Using
+        ReportWorksheetNotice(owner, warning, reportNotice)
+        End Using
+    End Sub
+
+    Friend Shared Sub ReportWorksheetNotice(owner As System.Windows.Forms.Form, warning As String, reportNotice As Action(Of String))
         warning = warning?.Trim()
         If Not String.IsNullOrWhiteSpace(warning) AndAlso
             Not String.Equals(warning, "Output completed.", StringComparison.Ordinal) AndAlso
@@ -157,7 +162,6 @@ Friend NotInheritable Class StatisticalOutputSession
                 reportNotice.Invoke(warning)
             End If
         End If
-        End Using
     End Sub
 
     <ThreadStatic>
@@ -470,12 +474,13 @@ Friend NotInheritable Class WorksheetReportSession
     End Function
 
     Friend Sub Begin(owner As System.Windows.Forms.Form, selection As Excel2007RefEdit(),
-                     excluded As System.Windows.Forms.Control(), Optional roleControls As Excel2007RefEdit() = Nothing)
+                     excluded As System.Windows.Forms.Control(), Optional roleControls As Excel2007RefEdit() = Nothing,
+                     Optional watch As Func(Of IReadOnlyList(Of Excel2007RefEdit), Func(Of Boolean), OptionalChartInputGuard) = Nothing)
         Dim options = ControlOptions(owner, excluded).ToArray()
         Dim roles = If(roleControls, selection)
         Dim addresses = roles.Select(Function(control) control.Address).ToArray()
         Begin(selection, Function() Not owner.IsDisposed AndAlso options.SequenceEqual(ControlOptions(owner, excluded)) AndAlso
-            addresses.SequenceEqual(roles.Select(Function(control) control.Address), StringComparer.Ordinal))
+            addresses.SequenceEqual(roles.Select(Function(control) control.Address), StringComparer.Ordinal), watch)
     End Sub
 
     Friend Sub Begin(selection As Excel2007RefEdit(), current As Func(Of Boolean),

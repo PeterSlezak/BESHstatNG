@@ -6,6 +6,8 @@ Open **Graphics → Jitter Plot** to compare raw observations on one measurement
 
 ## Inputs and options
 
+In **Excel-DNA**, choose the input ranges and headings on the **Data** tab in the **Input** frame. **Group by Column** uses the Measurements box for the whole rectangle. **Group by ID** also enables the Group IDs box above Measurements. The **Output** frame offers **New worksheet** (the default), **New workbook**, and **Selected range**. For Selected range, use the adjacent range picker to choose the first output cell. The **Options** tab contains the plot settings and **Tables only**. **Compute**, **Reset**, and **Help** are available below either tab.
+
 - **Group by Column**. Select one column for a single sample or a rectangular block for several independent samples. Columns are read left to right. Blanks and unusable values are excluded independently, so each column can have a different sample size.
 - **Group by ID**. Select one measurement column and one ID column. Both must start and end on the same physical rows of the same sheet. A pair with a missing or unusable ID or measurement is excluded. Group order follows the first usable pair. Text and numeric IDs remain distinct, and letter case matters.
 - **Headings**. Automatic is the default. In wide input a nonblank text cell in the first row is a heading for its column, including text that looks like a number. A numeric cell in that position is plotted. In long input the first measurement cell determines whether the first pair is a heading. Choose **First row contains headings** or **No headings** to override inference. Unnamed groups use the Excel column letter.
@@ -25,7 +27,7 @@ Jitter uses Fisher–Yates with the Park–Miller generator, initialized at 1047
 
 The group table lists the group ID, name and retained sample size. The point table gives the original source cell, original value, shift and editable **Chart X** and **Chart Y** coordinates. Points within each group retain source order. The linked ranges contain only that group's observations. Use Excel's **Select Data → Edit** to see a series' X and Y range. Edit one chart coordinate cell to move one marker, then restore its value to recover the original position. Rerun after changing source observations, IDs or options to recompute groups and offsets.
 
-Windows uses linked group captions where Excel accepts them and the labels fit. When the chart shows integer group IDs, match them to the legend or the group table. Office uses these IDs on the editable worksheet chart. Review the linked ranges and drawing size before writing it. Choose **Tables only** when you need the audit.
+Excel-DNA uses linked group captions when they fit and Excel supports them. If Excel uses the keyed legend, the axis shows integer group IDs. Match each ID to the name in the legend or the group table. A completed output needs no confirmation, including when it uses the keyed legend or you choose Tables only. Office uses these IDs on the editable worksheet chart. Review the linked ranges and drawing size before writing it. Choose **Tables only** when you need the audit.
 
 ## Resize, save or export a chart
 

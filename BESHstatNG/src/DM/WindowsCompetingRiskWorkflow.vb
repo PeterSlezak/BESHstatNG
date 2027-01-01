@@ -465,11 +465,13 @@ Friend NotInheritable Class WindowsCompetingRiskWorkflow
             For Each original As NativeWorksheetDrawing In drawings
                 Dim request = original
                 Try
-                    If request.ResolveDependencies IsNot Nothing Then
-                        Dim render = request.ResolveDependencies(prefix.Layout)
+                    If request.ResolveDependencies IsNot Nothing OrElse request.ResolvePreparedDependencies IsNot Nothing Then
+                        Dim render = If(request.ResolveDependencies Is Nothing, request.Render, request.ResolveDependencies(prefix.Layout))
+                        Dim prepare = If(request.ResolvePreparedDependencies Is Nothing, request.PrepareBeforeTables,
+                                         request.ResolvePreparedDependencies(prefix.Layout))
                         request = New NativeWorksheetDrawing(request.Name, render, request.Rows, request.Columns,
                             request.FixedPosition, request.UnavailableReason, request.PointSize, request.BesideReport,
-                            request.RowOffset, request.PrepareBeforeTables, measureAnchoredFootprint:=request.MeasureAnchoredFootprint)
+                            request.RowOffset, prepare, measureAnchoredFootprint:=request.MeasureAnchoredFootprint)
                     End If
                     If (request.Render Is Nothing AndAlso request.PrepareBeforeTables Is Nothing) OrElse Not String.IsNullOrEmpty(request.UnavailableReason) Then
                         Throw New ArgumentException(If(request.UnavailableReason, "A fitted chart payload is unavailable."))
@@ -494,7 +496,9 @@ Friend NotInheritable Class WindowsCompetingRiskWorkflow
                     If request.PrepareBeforeTables IsNot Nothing AndAlso
                         (destination.InspectOwnedChartArea Is Nothing OrElse plannedDrawings.Any(Function(item) item.Item1.PrepareBeforeTables IsNot Nothing) OrElse
                          prefix.Layout.Placements.Any(Function(block) block.IsPlaced AndAlso block.Bounds.Intersects(area))) Then
-                        Throw New ArgumentException("The histogram needs a separate, inspectable drawing area.")
+                        Throw New ArgumentException(If(request.MeasureAnchoredFootprint,
+                            request.Name & " needs a separate, inspectable drawing area.",
+                            "The histogram needs a separate, inspectable drawing area."))
                     End If
                     destination.InspectChartAreas.Invoke({area})
                     plannedDrawings.Add(Tuple.Create(request, area))
@@ -570,8 +574,14 @@ Friend NotInheritable Class WindowsCompetingRiskWorkflow
             Sub(writer)
                 If earlyDrawing Is Nothing Then Return
                 Try
-                    owned = earlyDrawing.Item1.PrepareBeforeTables(writer.ws, earlyDrawing.Item2)
-                    If owned Is Nothing Then Throw New InvalidOperationException("The histogram could not be created.")
+                    Dim area = earlyDrawing.Item2
+                    If earlyDrawing.Item1.MeasureAnchoredFootprint Then
+                        area = MeasureOwnedFootprint(destination, writer, earlyDrawing)
+                        destination.InspectWriterChartAreas.Invoke(writer, {area})
+                        session.EnsureCurrent()
+                    End If
+                    owned = earlyDrawing.Item1.PrepareBeforeTables(writer.ws, area)
+                    If owned Is Nothing Then Throw New InvalidOperationException(earlyDrawing.Item1.Name & " could not be created.")
                 Catch ex As Exception When Not TypeOf ex Is OperationCanceledException AndAlso Not TypeOf ex Is DocumentLifecycleException
                     drawingFailure = DrawingFailureMessage(earlyDrawing.Item1, ex)
                 End Try
@@ -596,7 +606,8 @@ Friend NotInheritable Class WindowsCompetingRiskWorkflow
             Try
                 owned.Discard()
             Catch
-                outcomeNotice = JoinNotices(outcomeNotice, "Histogram cleanup could not be confirmed.")
+                outcomeNotice = JoinNotices(outcomeNotice, If(earlyDrawing.Item1.MeasureAnchoredFootprint,
+                    earlyDrawing.Item1.Name & " cleanup could not be confirmed.", "Histogram cleanup could not be confirmed."))
             End Try
         End If
         Return outcomeNotice
@@ -638,7 +649,8 @@ Friend NotInheritable Class WindowsCompetingRiskWorkflow
             notices = RenderAndFinishDrawings(session, destination, plannedDrawings, earlyDrawing, getOwned(), releaseOwned, notices)
         Catch ex As Exception When earlyDrawing IsNot Nothing AndAlso
             (TypeOf ex Is OperationCanceledException OrElse TypeOf ex Is DocumentLifecycleException)
-            Return JoinNotices("Tables written. The comparative histogram could not be placed because output was interrupted.", notices)
+            Dim interrupted = If(earlyDrawing.Item1.MeasureAnchoredFootprint, earlyDrawing.Item1.Name, "The comparative histogram")
+            Return JoinNotices("Tables written. " & interrupted & " could not be placed because output was interrupted.", notices)
         End Try
         Dim inputDisclosure = PersistDisclosure(session, destination, bounds, notices)
         If chartAreas Is Nothing Then Return JoinNotices(WithOutputWarnings(checked, document), inputDisclosure)
@@ -675,14 +687,29 @@ Friend NotInheritable Class WindowsCompetingRiskWorkflow
             session.EnsureCurrent()
             destination.WriterHost.Revalidate.Invoke()
             Dim writer = session.AcquireWriter()
-            destination.InspectOwnedChartArea.Invoke(writer, plan.Item2, owned)
-            owned.Place(plan.Item2)
+            Dim area = If(plan.Item1.MeasureAnchoredFootprint, MeasureOwnedFootprint(destination, writer, plan), plan.Item2)
+            destination.InspectOwnedChartArea.Invoke(writer, area, owned)
+            session.EnsureCurrent()
+            owned.Place(area)
             session.EnsureCurrent()
             releaseOwned()
+            owned.OnPublished?.Invoke()
             Return notices
         Catch ex As Exception When Not TypeOf ex Is OperationCanceledException AndAlso Not TypeOf ex Is DocumentLifecycleException
             Return JoinNotices(notices, DrawingFailureMessage(plan.Item1, ex))
         End Try
+    End Function
+
+    Private Shared Function MeasureOwnedFootprint(destination As CompetingRiskDestination, writer As ExcelDnaResultWriter,
+                                                  plan As Tuple(Of NativeWorksheetDrawing, OutputRectangle)) As OutputRectangle
+        Dim area = MeasureAnchoredDrawing(writer.ws, plan.Item2.StartRow, plan.Item2.StartColumn, plan.Item1.PointSize.Value)
+        If destination.SourceBounds.Any(Function(source) source.Intersects(area)) Then
+            Throw New ArgumentException("The drawing area overlaps an input range.")
+        End If
+        Dim actual = DirectCast(writer.ws.Range(writer.ws.Cells(area.StartRow, area.StartColumn),
+            writer.ws.Cells(area.EndRow, area.EndColumn)), InteropExcel.Range)
+        CheckDrawingSize(plan.Item1, Tuple.Create(CDbl(actual.Width), CDbl(actual.Height)))
+        Return area
     End Function
 
     Private Shared Function DrawingFailureMessage(drawing As NativeWorksheetDrawing, ex As Exception) As String
