@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AnalyteColumnLabel" xml:space="preserve"><value>Analyte column</value></data>
+  <data name="ArtifactLabel" xml:space="preserve"><value>Report table</value></data>
+  <data name="BackExtrapolated" xml:space="preserve"><value>Back-extrapolate C₀</value></data>
+  <data name="BadRoles" xml:space="preserve"><value>Assign each required role to a distinct column inside the selection.</value></data>
+  <data name="Bolus" xml:space="preserve"><value>IV bolus</value></data>
+  <data name="ByteLimit" xml:space="preserve"><value>The selected cells exceed the input memory safeguard.</value></data>
+  <data name="Calculating" xml:space="preserve"><value>Calculating NCA…</value></data>
+  <data name="CancelOperationButton" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Cancelled" xml:space="preserve"><value>Operation cancelled.</value></data>
+  <data name="ConcentrationColumnLabel" xml:space="preserve"><value>Concentration column</value></data>
+  <data name="ConcentrationUnitLabel" xml:space="preserve"><value>Concentration unit</value></data>
+  <data name="ConfirmOverwrite" xml:space="preserve"><value>The destination contains data or formulas. Overwrite the affected cells?</value></data>
+  <data name="ConfirmTruncated" xml:space="preserve"><value>The output limit allows only part of the report.</value></data>
+  <data name="CutoffLabel" xml:space="preserve"><value>Analysis cutoff</value></data>
+  <data name="DefaultOrigin" xml:space="preserve"><value>Measured zero required</value></data>
+  <data name="DestinationBox" xml:space="preserve"><value>Worksheet output</value></data>
+  <data name="DoseColumnLabel" xml:space="preserve"><value>Dose column</value></data>
+  <data name="DoseLabel" xml:space="preserve"><value>Dose</value></data>
+  <data name="DoseTimeColumnLabel" xml:space="preserve"><value>Dose time column</value></data>
+  <data name="DoseTimeLabel" xml:space="preserve"><value>Dose time</value></data>
+  <data name="DoseUnitLabel" xml:space="preserve"><value>Dose unit</value></data>
+  <data name="DurationColumnLabel" xml:space="preserve"><value>Infusion duration column</value></data>
+  <data name="EventColumnLabel" xml:space="preserve"><value>Dose event column</value></data>
+  <data name="ExistingSheet" xml:space="preserve"><value>Existing worksheet</value></data>
+  <data name="Extravascular" xml:space="preserve"><value>Extravascular</value></data>
+  <data name="FirstSample" xml:space="preserve"><value>Use first sample</value></data>
+  <data name="HasHeader" xml:space="preserve"><value>First row has headings</value></data>
+  <data name="HelpButtonControl" xml:space="preserve"><value>Help</value></data>
+  <data name="Infusion" xml:space="preserve"><value>Constant IV infusion</value></data>
+  <data name="InfusionDurationLabel" xml:space="preserve"><value>Infusion duration</value></data>
+  <data name="InfusionRateLabel" xml:space="preserve"><value>Infusion rate</value></data>
+  <data name="IncompleteCapture" xml:space="preserve"><value>The input must include the complete selection. Check the Input limit and validate again.</value></data>
+  <data name="InputTab" xml:space="preserve"><value>Inputs</value></data>
+  <data name="IntegrationLabel" xml:space="preserve"><value>Integration</value></data>
+  <data name="InvalidQuantity" xml:space="preserve"><value>Enter a finite number for {0}.</value></data>
+  <data name="Keyed" xml:space="preserve"><value>Keyed profiles</value></data>
+  <data name="Linear" xml:space="preserve"><value>Linear</value></data>
+  <data name="LinearUpLogDown" xml:space="preserve"><value>Linear-up/log-down</value></data>
+  <data name="LloqLabel" xml:space="preserve"><value>Quantification limit</value></data>
+  <data name="LogLinear" xml:space="preserve"><value>Log-linear</value></data>
+  <data name="ManualTerminal" xml:space="preserve"><value>Use worksheet terminal flags (1/0)</value></data>
+  <data name="NeedsValidation" xml:space="preserve"><value>Select the observations and validate the inputs.</value></data>
+  <data name="NewBook" xml:space="preserve"><value>New workbook</value></data>
+  <data name="NewSheet" xml:space="preserve"><value>New worksheet</value></data>
+  <data name="NextPage" xml:space="preserve"><value>Next page</value></data>
+  <data name="OptionHint" xml:space="preserve"><value>Use the selected units. The rate is dose per time. Leave the dose time blank for zero or supply a column. Cutoff and partial interval times are relative to the dose.</value></data>
+  <data name="OptionsTab" xml:space="preserve"><value>NCA options</value></data>
+  <data name="OriginLabel" xml:space="preserve"><value>IV bolus time zero</value></data>
+  <data name="OutputDenied" xml:space="preserve"><value>Publication cancelled. The report remains available.</value></data>
+  <data name="OutputStopped" xml:space="preserve"><value>Check the worksheet output status. The report remains available.</value></data>
+  <data name="PageCount" xml:space="preserve"><value>Rows {0}–{1} of {2}</value></data>
+  <data name="PageStatus" xml:space="preserve"><value></value></data>
+  <data name="PartialEndLabel" xml:space="preserve"><value>Partial interval end</value></data>
+  <data name="PartialStartLabel" xml:space="preserve"><value>Partial interval start</value></data>
+  <data name="PeriodColumnLabel" xml:space="preserve"><value>Period column</value></data>
+  <data name="PreviewGrid" xml:space="preserve"><value>Report preview</value></data>
+  <data name="PreviousPage" xml:space="preserve"><value>Previous page</value></data>
+  <data name="ProfilesCompleted" xml:space="preserve"><value>Profiles processed {0} of {1}</value></data>
+  <data name="PublishButton" xml:space="preserve"><value>Publish</value></data>
+  <data name="Published" xml:space="preserve"><value>Report published.</value></data>
+  <data name="PublishedExtract" xml:space="preserve"><value>Report extract published. The full report remains in this window.</value></data>
+  <data name="Publishing" xml:space="preserve"><value>Checking the source and writing the report…</value></data>
+  <data name="RateColumnLabel" xml:space="preserve"><value>Infusion rate column</value></data>
+  <data name="Reading" xml:space="preserve"><value>Reading worksheet observations…</value></data>
+  <data name="ReportReady" xml:space="preserve"><value>Review the summary and audit tables. Choose a destination to publish.</value></data>
+  <data name="RequiredRole" xml:space="preserve"><value>Keyed profiles require a subject column. Manual terminal selection requires a flag column.</value></data>
+  <data name="ResetButton" xml:space="preserve"><value>Reset</value></data>
+  <data name="RibbonLabel" xml:space="preserve"><value>Noncompartmental analysis (NCA)</value></data>
+  <data name="ReviewTab" xml:space="preserve"><value>Review and output</value></data>
+  <data name="RoleHint" xml:space="preserve"><value>Select one bounded worksheet rectangle. Enter each role's column number within the selection, starting at 1. Use 0 for an unused role.</value></data>
+  <data name="RouteLabel" xml:space="preserve"><value>Route</value></data>
+  <data name="RunButton" xml:space="preserve"><value>Run analysis</value></data>
+  <data name="SequenceColumnLabel" xml:space="preserve"><value>Sequence column</value></data>
+  <data name="SourceChanged" xml:space="preserve"><value>The worksheet source changed. Validate the current selection before running or publishing.</value></data>
+  <data name="SourceLabel" xml:space="preserve"><value>Observations</value></data>
+  <data name="StatusLabel" xml:space="preserve"><value></value></data>
+  <data name="SubjectColumnLabel" xml:space="preserve"><value>Subject column</value></data>
+  <data name="Supplied" xml:space="preserve"><value>Supplied C₀</value></data>
+  <data name="SuppliedC0Label" xml:space="preserve"><value>Supplied C₀</value></data>
+  <data name="TerminalColumnLabel" xml:space="preserve"><value>Terminal flag column</value></data>
+  <data name="Text" xml:space="preserve"><value>Noncompartmental analysis (NCA)</value></data>
+  <data name="TimeColumnLabel" xml:space="preserve"><value>Sample time column</value></data>
+  <data name="TimeLimit" xml:space="preserve"><value>The worksheet read exceeded the input time safeguard.</value></data>
+  <data name="TimeUnitLabel" xml:space="preserve"><value>Time unit</value></data>
+  <data name="TreatmentColumnLabel" xml:space="preserve"><value>Treatment column</value></data>
+  <data name="ValidateButton" xml:space="preserve"><value>Validate inputs</value></data>
+  <data name="Validating" xml:space="preserve"><value>Validating profiles…</value></data>
+  <data name="ValidationReady" xml:space="preserve"><value>Review the validation tables, then run eligible profiles.</value></data>
+  <data name="ValidationStopped" xml:space="preserve"><value>Review the validation tables for reasons the analysis cannot run.</value></data>
+</root>

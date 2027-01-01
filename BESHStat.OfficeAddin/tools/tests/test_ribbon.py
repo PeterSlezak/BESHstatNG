@@ -16,11 +16,14 @@ class RibbonTests(unittest.TestCase):
         subprocess.run([sys.executable,'-B',str(TOOL),'--check'],check=True,capture_output=True)
     def test_every_occurrence_and_catalog_key_is_reconciled(self):
         result = ribbon.inventory()
-        self.assertEqual(dict(buttons=87, methodOccurrences=82, methods=79, categories=12, utilities=5,
+        self.assertEqual(dict(buttons=90, methodOccurrences=85, methods=82, categories=13, utilities=5,
                               officeOnlyMethods=4), result['summary'])
         ancova, = [row for row in result['occurrences'] if row['analysisId'] == 'anova.ancova']
         self.assertEqual(('Ancova', 'btm3_6Ancova', 'BeshAncova'),
                          (ancova['catalogKey'], ancova['windowsId'], ancova['function']))
+        nca, = [row for row in result['occurrences'] if row['analysisId'] == 'pk-nca']
+        self.assertEqual(('PkNca', 'btmPK_Nca', 'BeshPkNca', 'PK/PD', True),
+                         (nca['catalogKey'], nca['windowsId'], nca['function'], nca['category'], nca['available']))
         self.assertEqual(3,len(result['repeatedMethods']));self.assertEqual([],result['unknownIds']);self.assertEqual([],result['omissions'])
     def test_unknown_ribbon_button_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -71,13 +74,13 @@ class RibbonTests(unittest.TestCase):
 
     def test_legacy_actions_retain_verified_method_and_utility_routes(self):
         rows=ribbon.inventory()['occurrences'];active=[r for r in rows if r['available']]
-        self.assertEqual(56, len(active))
+        self.assertEqual(57, len(active))
         self.assertEqual({
             ('About', 'btn00_1About', 'BeshAbout', True), ('Help', 'btn00_2Help', 'BeshHelp', True),
             ('Settings', 'btn00_3Settings', 'BeshSettings', True), ('ShowLog', 'btn00_4logShow', 'BeshLog', True),
             ('ExportChart', 'btn00_5ExportChart', 'BeshUnavailable', False)},
             {(r['catalogKey'], r['windowsId'], r['function'], r['available']) for r in rows if r['kind'] == 'utility'})
-        self.assertEqual({'anova.oneway','anova.ancova','nonparametric.kruskal-wallis','descriptive.statistics','assumptions.normality-tests',
+        self.assertEqual({'pk-nca','anova.oneway','anova.ancova','nonparametric.kruskal-wallis','descriptive.statistics','assumptions.normality-tests',
                           'assumptions.univariate-outliers','assumptions.homogeneity-of-variance','assumptions.symmetry','parametric.paired-t-test',
                           'nonparametric.wilcoxon-signed-rank','nonparametric.spearman-rank-correlation',
                           'nonparametric.kendall-rank-correlation','nonparametric.theil-sen-simple-regression',

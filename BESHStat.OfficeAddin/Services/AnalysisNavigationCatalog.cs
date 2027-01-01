@@ -14,7 +14,8 @@ public sealed class AnalysisNavigationCatalog : IAnalysisNavigationCatalog
     private readonly Dictionary<string, IAnalysisDescriptor> byId;
     public IReadOnlyList<IAnalysisDescriptor> All { get; }
 
-    public AnalysisNavigationCatalog() : this(AnalysisCatalog.All.Concat(AnalysisCatalog.InputReviews).Concat(GraphicsWorkflow.Catalog), AnalysisHandlerRegistry.All) { }
+    public AnalysisNavigationCatalog() : this(AnalysisCatalog.All.Concat(AnalysisCatalog.InputReviews)
+        .Concat(GraphicsWorkflow.Catalog).Append(NcaPaneMethod.Descriptor), AnalysisHandlerRegistry.All) { }
 
     internal AnalysisNavigationCatalog(IEnumerable<IAnalysisDescriptor> descriptors, IEnumerable<IAnalysisHandler> handlers)
     {
@@ -34,7 +35,7 @@ public sealed class AnalysisNavigationCatalog : IAnalysisNavigationCatalog
             }
             catch (ArgumentException) { /* Invalid registrations never enter navigation. */ }
         }
-        verified.AddRange(entries.Where(GraphicsWorkflow.Registered));
+        verified.AddRange(entries.Where(entry => GraphicsWorkflow.Registered(entry) || NcaPaneMethod.Registered(entry)));
         All = Array.AsReadOnly(verified.OrderBy(d => d.Category, StringComparer.Ordinal)
             .ThenBy(d => d.Id, StringComparer.Ordinal).ToArray());
         byId = All.ToDictionary(d => d.Id, StringComparer.Ordinal);

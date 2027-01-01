@@ -118,6 +118,7 @@ public sealed class AnalysisEditorRegistry
     internal AnalysisEditor? Create(IAnalysisDescriptor descriptor)
     {
         if (GraphicsWorkflow.Registered(descriptor)) return new(new GraphicsDraft(descriptor.Id), typeof(GraphicsEditor));
+        if (NcaPaneMethod.Registered(descriptor)) return new(new NcaDraft(), typeof(NcaEditor));
         if (descriptor.OptionsType == typeof(GeeAnalysisOptions) && descriptor.Id != AnalysisIds.Gee) return null;
         if (descriptor.OptionsType == typeof(MultinomialLogitOptions) && descriptor.Id != AnalysisIds.MultinomialLogit) return null;
         if (descriptor.OptionsType == typeof(OrdinalLogitOptions) && descriptor.Id != AnalysisIds.OrdinalLogit) return null;

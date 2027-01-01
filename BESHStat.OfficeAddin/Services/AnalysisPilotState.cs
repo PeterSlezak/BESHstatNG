@@ -330,6 +330,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         get
         {
             if (Graphics is { } graphics) return GraphicsWorkflow.Registered(descriptor) && graphics.IsValid && graphics.Method == descriptor.Id;
+            if (Nca is { } nca) return NcaPaneMethod.Registered(descriptor) && nca.IsValid;
             IAnalysisDescriptor registered = null!;
             return (IsMultivariateInputReview ? AnalysisCatalog.TryGetInputReviewById(descriptor.Id, ref registered)
                     : AnalysisCatalog.TryGetById(descriptor.Id, ref registered)) && ReferenceEquals(registered, descriptor)
@@ -370,7 +371,8 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         (IndependentSamples || IsPairedInput || IsAgreementPair || Orientation == SpreadsheetGroupedOrientation.LongFormat
             ? CategoryReference.Text.Length > 0 || ValueReference.Text.Length > 0 || InputReference.Text.Length > 0
             : InputReference.Text.Length > 0);
-    public bool CanRun => !IsMultivariateInputReview && CanStartOperation && !RequiresInputConsent && Supported && HasInputDraft &&
+    public bool CanRun => Nca is not null ? CanRunNca :
+        !IsMultivariateInputReview && CanStartOperation && !RequiresInputConsent && Supported && HasInputDraft &&
         (!(IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate || UsesColumnRoleReview || IsProcessOrMatching) || !HasBlockingRunResult);
     private bool HasBlockingRunResult => result is not null && (!(IsDiscriminant || UsesColumnRoleReview || IsProcessOrMatching) || result.Faults.Count == 0);
     public bool CanRequestWrite => !IsMultivariateInputReview && CanStartOperation && Current && AgreementWriteBlockReason is null &&
@@ -457,7 +459,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     public bool IsZeroInflatedPoisson => draft is ZeroInflatedPoissonOptionDraft;
     public bool IsRegressionModel => draft is RegressionModelOptionDraft;
     public bool UsesTypedInputPresentation => UsesAlignedChartInput || IsBlockedInput || IsCategoricalInput || IsAgreementInput || IsScalarInput || IsRankPair || IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate || UsesColumnRoleReview || IsProcessOrMatching;
-    private bool RequiresEmptyConfirmation => HasBoundedCorrespondenceReport || UsesTypedInputPresentation && !IsMultivariate;
+    private bool RequiresEmptyConfirmation => Nca is not null || HasBoundedCorrespondenceReport || UsesTypedInputPresentation && !IsMultivariate;
     public RangeReferenceState FirstPairedReference => CategoryReference;
     public RangeReferenceState SecondPairedReference => ValueReference;
     public bool UsesLabelFrequencies => draft is DistributionPlotDraft { Options.DiscreteFrequencies: true };
@@ -502,7 +504,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (IsScalarInput) OutputReference.SetDefault(StartCell);
         InputReference.Changed += ReferenceChanged; OutputReference.Changed += OutputReferenceChanged;
         CategoryReference.Changed += ReferenceChanged; ValueReference.Changed += ReferenceChanged;
-        if (IsSurvivalInput || IsCox || IsMmrm || IsLmm || IsCompetingRisk || Polar is not null || Graphics is not null) { Destination = SpreadsheetOutputDestination.NewWorksheet; StartCell = newSheetCell; }
+        if (IsSurvivalInput || IsCox || IsMmrm || IsLmm || IsCompetingRisk || Polar is not null || Graphics is not null || Nca is not null) { Destination = SpreadsheetOutputDestination.NewWorksheet; StartCell = newSheetCell; }
         if (strings is not null) strings.Changed += PreviewLanguageChanged;
         if (draft is DistributionCurveDraft curves) curves.AppearanceChanged += CurveAppearanceChanged;
         if (Sankey is { } sankey) sankey.AppearanceChanged += CurveAppearanceChanged;
@@ -626,6 +628,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         foreach (var reference in References) reference.Stop();
         generation++; pending?.Cancel(); source = null; grouped = null; paired = null; blocked = null; categorical = null; agreement = null;
         ClearMultivariate();
+        ClearNcaValidation();
         AncovaReview = null;
         ancovaConsentIsReview = false;
         manovaSourceBinding = manovaFitIdentity = null;
@@ -659,7 +662,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         Orientation = SpreadsheetGroupedOrientation.GroupsInColumns; Header = draft.ResetInputHeader;
         Destination = SpreadsheetOutputDestination.CurrentWorksheet; StartCell = "J1"; NewSheetName = "BESHStat results";
         newSheetCell = "A1"; ChartPlacement = default; AllowChartImage = false; outputCellEdited = false;
-        if (IsSurvivalInput || IsCox || IsMmrm || IsLmm || IsCompetingRisk || Polar is not null || Graphics is not null) { Destination = SpreadsheetOutputDestination.NewWorksheet; StartCell = newSheetCell; }
+        if (IsSurvivalInput || IsCox || IsMmrm || IsLmm || IsCompetingRisk || Polar is not null || Graphics is not null || Nca is not null) { Destination = SpreadsheetOutputDestination.NewWorksheet; StartCell = newSheetCell; }
         if (IsScalarInput) OutputReference.SetDefault(StartCell);
         draft.Reset(); Code = RequiresRecovery ? "output.mutation-uncertain" : "input.not-acquired";
         Changed?.Invoke();
@@ -786,7 +789,8 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
                 var fitDeadline = (UseRegressionWorker || UseSurvivalWorker || IsCompetingRisk || IsBlockedInput || IsMultivariate || IsProcessOrMatching ||
                     draft is NormalityOptionDraft { IncludeKs: true } or
                         KruskalWallisOptionDraft { PostHocMethod: not KruskalWallisPostHocMethod.None }) && Stage == ExecutionStage.Analysis ||
-                    IsProcessOrMatching && Stage == ExecutionStage.Validation;
+                    IsProcessOrMatching && Stage == ExecutionStage.Validation ||
+                    Nca is not null && Stage is (ExecutionStage.Validation or ExecutionStage.Analysis);
                 if (usesDestination || fitDeadline) { ClearOutput(); QueueRetirement(true); }
                 else Invalidate();
                 Code = lifetime.IsCancellationRequested ? "user.cancelled"
@@ -859,6 +863,11 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     public Task ValidateAsync() => Operation(async (token, version) => {
         await EnsureDiagnosticRunAsync();
         ShowPreview = validationRequested = true;
+        if (Nca is { } nca)
+        {
+            if (Accept(version, token)) await ValidateNcaAsync(nca, token, version);
+            return;
+        }
         if (IsManova && Current && source is { } manovaInput)
         {
             await ValidateColumnRoleAsync(manovaInput, token, version);
@@ -2125,6 +2134,11 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
 
     public Task RunAsync() => Operation(async (token, version) => {
         if (IsMultivariateInputReview) return;
+        if (Nca is { } nca)
+        {
+            await RunNcaAsync(nca, token, version);
+            return;
+        }
         if ((IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate || UsesColumnRoleReview || IsProcessOrMatching) && HasBlockingRunResult && Current) return;
         if (diagnosticRun is not null) await diagnosticRun.EndAsync();
         preferences = preferenceSession?.Effective ?? preferences;
@@ -2839,7 +2853,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (AlreadyWroteDestination || awaitingEmptyConfirmation || Inspection?.State == OutputOccupancy.Occupied) return;
         if (Inspection?.State == OutputOccupancy.Empty)
         {
-            if (IsSurvivalInput || IsCox || IsMmrm || IsLmm || IsCompetingRisk || IsProcessOrMatching || HasBoundedCorrespondenceReport)
+            if (IsSurvivalInput || IsCox || IsMmrm || IsLmm || IsCompetingRisk || IsProcessOrMatching || HasBoundedCorrespondenceReport || Nca is not null)
             { awaitingEmptyConfirmation = true; SetStage(ExecutionStage.Confirmation); return; }
             await WriteWithinOperationAsync(token, version, null);
             return;
@@ -2881,7 +2895,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (!Accept(version, token)) return;
         if (check?.Code != "workbook.ok") { Invalidate(); Code = "output.consent-stale"; return; }
         if ((IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsDiscriminant || UsesColumnRoleReview || IsProcessOrMatching ||
-            boundCorrespondenceWindow is not null || chartReviewInspection is not null) && approve == false)
+            boundCorrespondenceWindow is not null || chartReviewInspection is not null || Nca is not null) && approve == false)
         {
             await host.InvalidateOutputAsync();
             if (Accept(version, token)) { ClearOutput(); Code = "output.cancelled"; }

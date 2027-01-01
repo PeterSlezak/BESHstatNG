@@ -86,6 +86,7 @@ public static class GeneratedRibbonCommands { public static readonly System.Coll
     new("btmCausal_PSM", "Causal Inference", "Propensity Score Matching", "OnbtmPSMPressed", "PropensityScoreMatching", "method.PropensityScoreMatching", "Besh.btmCausal_PSM"),
     new("btm12_1ControlCharts", "Statistical Process Control", "Control Charts", "OnbtmControlChartsPressed", "ControlCharts", "method.ControlCharts", "Besh.btm12_1ControlCharts"),
     new("btm12_2MultControlCharts", "Statistical Process Control", "Multivariate Control Charts", "OnbtmMultControlChartsPressed", "MultivariateControlCharts", "method.MultivariateControlCharts", "Besh.btm12_2MultControlCharts"),
+    new("btmPK_Nca", "PK/PD", "Noncompartmental analysis (NCA)", "OnbtmPkNcaPressed", "PkNca", "method.PkNca", "Besh.btmPK_Nca"),
     new("btn00_1About", "Utilities", "About", "OnbtmAboutPressed", "About", "about", "Besh.btn00_1About"),
     new("btn00_2Help", "Utilities", "Help", "OnbtmHelpPressed", "Help", "help", "Besh.btn00_2Help"),
     new("btn00_3Settings", "Utilities", "Settings", "OnbtmSettingsPressed", "Settings", "options", "Besh.btn00_3Settings"),

@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AnalyteColumnLabel" xml:space="preserve"><value>Stĺpec analytu</value></data>
+  <data name="ArtifactLabel" xml:space="preserve"><value>Tabuľka prehľadu</value></data>
+  <data name="BackExtrapolated" xml:space="preserve"><value>Spätná extrapolácia C₀</value></data>
+  <data name="BadRoles" xml:space="preserve"><value>Každej povinnej úlohe priraďte samostatný stĺpec vo výbere.</value></data>
+  <data name="Bolus" xml:space="preserve"><value>I.v. bolus</value></data>
+  <data name="ByteLimit" xml:space="preserve"><value>Vybrané bunky prekračujú pamäťový limit vstupu.</value></data>
+  <data name="Calculating" xml:space="preserve"><value>Prebieha výpočet NCA…</value></data>
+  <data name="CancelOperationButton" xml:space="preserve"><value>Zrušiť</value></data>
+  <data name="Cancelled" xml:space="preserve"><value>Operácia bola zrušená.</value></data>
+  <data name="ConcentrationColumnLabel" xml:space="preserve"><value>Stĺpec koncentrácie</value></data>
+  <data name="ConcentrationUnitLabel" xml:space="preserve"><value>Jednotka koncentrácie</value></data>
+  <data name="ConfirmOverwrite" xml:space="preserve"><value>Cieľ obsahuje údaje alebo vzorce. Prepísať dotknuté bunky?</value></data>
+  <data name="ConfirmTruncated" xml:space="preserve"><value>Limit výstupu umožňuje zapísať iba časť prehľadu.</value></data>
+  <data name="CutoffLabel" xml:space="preserve"><value>Koniec vyhodnotenia</value></data>
+  <data name="DefaultOrigin" xml:space="preserve"><value>Vyžaduje sa meraná nula</value></data>
+  <data name="DestinationBox" xml:space="preserve"><value>Výstup do hárka</value></data>
+  <data name="DoseColumnLabel" xml:space="preserve"><value>Stĺpec dávky</value></data>
+  <data name="DoseLabel" xml:space="preserve"><value>Dávka</value></data>
+  <data name="DoseTimeColumnLabel" xml:space="preserve"><value>Stĺpec času podania</value></data>
+  <data name="DoseTimeLabel" xml:space="preserve"><value>Čas podania</value></data>
+  <data name="DoseUnitLabel" xml:space="preserve"><value>Jednotka dávky</value></data>
+  <data name="DurationColumnLabel" xml:space="preserve"><value>Stĺpec trvania infúzie</value></data>
+  <data name="EventColumnLabel" xml:space="preserve"><value>Stĺpec udalosti podania</value></data>
+  <data name="ExistingSheet" xml:space="preserve"><value>Existujúci hárok</value></data>
+  <data name="Extravascular" xml:space="preserve"><value>Extravaskulárne</value></data>
+  <data name="FirstSample" xml:space="preserve"><value>Použiť prvý odber</value></data>
+  <data name="HasHeader" xml:space="preserve"><value>Prvý riadok obsahuje hlavičky</value></data>
+  <data name="HelpButtonControl" xml:space="preserve"><value>Pomocník</value></data>
+  <data name="Infusion" xml:space="preserve"><value>Konštantná i.v. infúzia</value></data>
+  <data name="InfusionDurationLabel" xml:space="preserve"><value>Trvanie infúzie</value></data>
+  <data name="InfusionRateLabel" xml:space="preserve"><value>Rýchlosť infúzie</value></data>
+  <data name="IncompleteCapture" xml:space="preserve"><value>Vstup musí zahŕňať celý výber. Skontrolujte limit vstupu a zopakujte overenie.</value></data>
+  <data name="InputTab" xml:space="preserve"><value>Vstupy</value></data>
+  <data name="IntegrationLabel" xml:space="preserve"><value>Integrácia</value></data>
+  <data name="InvalidQuantity" xml:space="preserve"><value>Zadajte konečné číslo pre položku {0}.</value></data>
+  <data name="Keyed" xml:space="preserve"><value>Profily podľa identifikátorov</value></data>
+  <data name="Linear" xml:space="preserve"><value>Lineárna</value></data>
+  <data name="LinearUpLogDown" xml:space="preserve"><value>Lineárne nahor / log. nadol</value></data>
+  <data name="LloqLabel" xml:space="preserve"><value>Limit kvantifikácie</value></data>
+  <data name="LogLinear" xml:space="preserve"><value>Log-lineárna</value></data>
+  <data name="ManualTerminal" xml:space="preserve"><value>Použiť terminálne príznaky z hárka (1/0)</value></data>
+  <data name="NeedsValidation" xml:space="preserve"><value>Vyberte pozorovania a overte vstupy.</value></data>
+  <data name="NewBook" xml:space="preserve"><value>Nový zošit</value></data>
+  <data name="NewSheet" xml:space="preserve"><value>Nový hárok</value></data>
+  <data name="NextPage" xml:space="preserve"><value>Ďalšia strana</value></data>
+  <data name="OptionHint" xml:space="preserve"><value>Použite vybrané jednotky. Rýchlosť je dávka za jednotku času. Prázdny čas podania znamená nulu, prípadne zadajte stĺpec. Koniec vyhodnotenia a čiastkový interval sú relatívne k času podania.</value></data>
+  <data name="OptionsTab" xml:space="preserve"><value>Možnosti NCA</value></data>
+  <data name="OriginLabel" xml:space="preserve"><value>Čas nula pri i.v. boluse</value></data>
+  <data name="OutputDenied" xml:space="preserve"><value>Zápis bol zrušený. Prehľad zostáva k dispozícii.</value></data>
+  <data name="OutputStopped" xml:space="preserve"><value>Skontrolujte stav výstupu hárka. Prehľad zostáva k dispozícii.</value></data>
+  <data name="PageCount" xml:space="preserve"><value>Riadky {0}–{1} z {2}</value></data>
+  <data name="PageStatus" xml:space="preserve"><value></value></data>
+  <data name="PartialEndLabel" xml:space="preserve"><value>Koniec čiastkového intervalu</value></data>
+  <data name="PartialStartLabel" xml:space="preserve"><value>Začiatok čiastkového intervalu</value></data>
+  <data name="PeriodColumnLabel" xml:space="preserve"><value>Stĺpec obdobia</value></data>
+  <data name="PreviewGrid" xml:space="preserve"><value>Náhľad prehľadu</value></data>
+  <data name="PreviousPage" xml:space="preserve"><value>Predošlá strana</value></data>
+  <data name="ProfilesCompleted" xml:space="preserve"><value>Spracované profily {0} z {1}</value></data>
+  <data name="PublishButton" xml:space="preserve"><value>Zapísať výstup</value></data>
+  <data name="Published" xml:space="preserve"><value>Prehľad bol zapísaný.</value></data>
+  <data name="PublishedExtract" xml:space="preserve"><value>Časť prehľadu bola zapísaná. Úplný prehľad zostáva v tomto okne.</value></data>
+  <data name="Publishing" xml:space="preserve"><value>Kontroluje sa zdroj a zapisuje sa prehľad…</value></data>
+  <data name="RateColumnLabel" xml:space="preserve"><value>Stĺpec rýchlosti infúzie</value></data>
+  <data name="Reading" xml:space="preserve"><value>Načítavajú sa pozorovania z hárka…</value></data>
+  <data name="ReportReady" xml:space="preserve"><value>Skontrolujte súhrn a podrobnosti. Vyberte cieľ zápisu.</value></data>
+  <data name="RequiredRole" xml:space="preserve"><value>Profily podľa identifikátorov vyžadujú stĺpec subjektu. Ručný výber terminálnej fázy vyžaduje stĺpec príznaku.</value></data>
+  <data name="ResetButton" xml:space="preserve"><value>Obnoviť</value></data>
+  <data name="RibbonLabel" xml:space="preserve"><value>Nekompartmentová analýza (NCA)</value></data>
+  <data name="ReviewTab" xml:space="preserve"><value>Kontrola a výstup</value></data>
+  <data name="RoleHint" xml:space="preserve"><value>Vyberte jeden ohraničený rozsah hárka. Pre každú úlohu zadajte číslo stĺpca vo výbere od 1. Hodnota 0 označuje nepoužitý stĺpec.</value></data>
+  <data name="RouteLabel" xml:space="preserve"><value>Spôsob podania</value></data>
+  <data name="RunButton" xml:space="preserve"><value>Spustiť analýzu</value></data>
+  <data name="SequenceColumnLabel" xml:space="preserve"><value>Stĺpec sekvencie</value></data>
+  <data name="SourceChanged" xml:space="preserve"><value>Zdroj v hárku sa zmenil. Pred spustením alebo zápisom overte aktuálny výber.</value></data>
+  <data name="SourceLabel" xml:space="preserve"><value>Pozorovania</value></data>
+  <data name="StatusLabel" xml:space="preserve"><value></value></data>
+  <data name="SubjectColumnLabel" xml:space="preserve"><value>Stĺpec subjektu</value></data>
+  <data name="Supplied" xml:space="preserve"><value>Zadaná koncentrácia C₀</value></data>
+  <data name="SuppliedC0Label" xml:space="preserve"><value>Zadaná koncentrácia C₀</value></data>
+  <data name="TerminalColumnLabel" xml:space="preserve"><value>Stĺpec terminálneho príznaku</value></data>
+  <data name="Text" xml:space="preserve"><value>Nekompartmentová analýza (NCA)</value></data>
+  <data name="TimeColumnLabel" xml:space="preserve"><value>Stĺpec času odberu</value></data>
+  <data name="TimeLimit" xml:space="preserve"><value>Načítanie údajov z hárka prekročilo časový limit.</value></data>
+  <data name="TimeUnitLabel" xml:space="preserve"><value>Jednotka času</value></data>
+  <data name="TreatmentColumnLabel" xml:space="preserve"><value>Stĺpec liečby</value></data>
+  <data name="ValidateButton" xml:space="preserve"><value>Overiť vstupy</value></data>
+  <data name="Validating" xml:space="preserve"><value>Overujú sa profily…</value></data>
+  <data name="ValidationReady" xml:space="preserve"><value>Skontrolujte tabuľky overenia a spustite analýzu prípustných profilov.</value></data>
+  <data name="ValidationStopped" xml:space="preserve"><value>Dôvody zamietnutia analýzy nájdete v tabuľkách overenia.</value></data>
+</root>

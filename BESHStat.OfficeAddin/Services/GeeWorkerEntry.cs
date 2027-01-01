@@ -413,6 +413,7 @@ internal static partial class GeeWorkerEntry
                 MultivariateWorkerContract.Workflow => Prepare(MultivariateWorkerContract.DecodeFragments(bytes), ComputeMultivariate),
                 ManovaWorkerContract.Workflow => Prepare(ManovaWorkerContract.DecodeFragments(bytes), ComputeManova),
                 AncovaWorkerContract.Workflow => Prepare(AncovaWorkerContract.DecodeFragments(bytes), ComputeAncova),
+                NcaWorkerContract.Workflow => Prepare(NcaWorkerContract.DecodeFragments(bytes), NcaWorkerContract.Compute),
                 SpcWorkerContract.Workflow => Prepare(SpcWorkerContract.DecodeFragments(bytes), ComputeSpc),
                 PsmWorkerContract.Workflow => Prepare(PsmWorkerContract.DecodeFragments(bytes), ComputePsm),
                 "blocked" => Prepare(BlockedWorkerContract.DecodeFragments(bytes), ComputeBlocked),

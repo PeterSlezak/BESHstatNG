@@ -128,6 +128,7 @@
     <Compile Include="src\DM\ExcelDnaDataImporter.vb" />
     <Compile Include="src\DM\WindowsInputRanges.vb" />
     <Compile Include="src\DM\WindowsPlotInputPlan.vb" />
+    <Compile Include="src\DM\WindowsNcaSource.vb" />
     <Compile Include="src\DM\WindowsUnivariateInputAdapter.vb" />
     <Compile Include="src\DM\WindowsPairedInputAdapter.vb" />
     <Compile Include="src\DM\WindowsSpreadsheetTransport.vb" />
@@ -263,6 +264,12 @@
     <Compile Include="src\UI\RegressionEffectsController.vb" />
     <Compile Include="src\UI\UiJitterPlot.Designer.vb">
       <DependentUpon>UiJitterPlot.vb</DependentUpon>
+    </Compile>
+    <Compile Include="src\UI\UiNca.Designer.vb">
+      <DependentUpon>UiNca.vb</DependentUpon>
+    </Compile>
+    <Compile Include="src\UI\UiNca.vb">
+      <SubType>Form</SubType>
     </Compile>
     <Compile Include="src\UI\UiJitterPlot.vb">
       <SubType>Form</SubType>
@@ -459,6 +466,12 @@
     </EmbeddedResource>
     <EmbeddedResource Include="src\UI\UiJitterPlot.sk.resx">
       <DependentUpon>UiJitterPlot.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="src\UI\UiNca.resx">
+      <DependentUpon>UiNca.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="src\UI\UiNca.sk.resx">
+      <DependentUpon>UiNca.vb</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="src\UI\Ui01DumbbellPlot.resx">
       <DependentUpon>Ui01DumbbellPlot.vb</DependentUpon>

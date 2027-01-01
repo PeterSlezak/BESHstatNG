@@ -1,0 +1,30 @@
+﻿@inject OfficeStrings Text
+
+<fieldset disabled="@State.Busy">
+    <legend>@Text["NcaInput"]</legend>
+    <RangeReferencePicker State="State.InputReference" Id="nca-input" Label="@Text["NcaInputRange"]"
+        PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
+    <label><input id="nca-headings" type="checkbox" @bind="Draft.Headings" /> @Text["NcaHeadings"]</label>
+    <label><input id="nca-keyed" type="checkbox" @bind="Draft.Keyed" /> @Text["NcaKeyed"]</label>
+    <details open>
+        <summary>@Text["NcaRoles"]</summary>
+        <p class="option-hint">@Text["NcaRoleHint"]</p>
+        @foreach (var field in Enum.GetValues<NcaColumn>().Where(Draft.UsesColumn))
+        {
+            var id = "nca-column-" + field;
+            <label for="@id">@Text["NcaColumn" + field]</label>
+            <input id="@id" maxlength="5" inputmode="numeric" value="@Draft.Column(field)"
+                aria-invalid="@Draft.InvalidColumn(field).ToString().ToLowerInvariant()"
+                @oninput="e => Draft.SetColumn(field, e.Value as string ?? string.Empty)" />
+        }
+    </details>
+    <button id="nca-validate" type="button" disabled="@(!HostAvailable || !State.CanValidateNca)"
+        @onclick="State.ValidateAsync">@Text["NcaValidate"]</button>
+    <button id="nca-reset" type="button" @onclick="State.Reset">@Text["SurvivalReset"]</button>
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public AnalysisPilotState State { get; set; } = default!;
+    [Parameter] public bool HostAvailable { get; set; }
+    private NcaDraft Draft => State.Nca!;
+}

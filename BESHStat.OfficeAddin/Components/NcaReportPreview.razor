@@ -1,0 +1,21 @@
+﻿@using BESHStatNG.Excel.Common
+
+@foreach (var table in Report.Artifacts.OfType<OutputTableArtifact>().Take(1))
+{
+    <PreparedTablePreview @key="table" Table="table" Caption="@table.Caption" ColumnLimit="12" EnablePaging="true" />
+}
+@foreach (var table in Report.Artifacts.OfType<OutputTableArtifact>().Skip(1))
+{
+    <details @key="table">
+        <summary>@table.Caption</summary>
+        <PreparedTablePreview Table="table" Caption="@table.Caption" ColumnLimit="12" EnablePaging="true" />
+    </details>
+}
+@foreach (var item in Report.Artifacts.OfType<OutputDiagnosticArtifact>())
+{
+    <p role="@(item.Severity == OutputDiagnosticSeverity.Fault ? "alert" : "status")">@item.Message</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public OutputDocument Report { get; set; } = default!;
+}

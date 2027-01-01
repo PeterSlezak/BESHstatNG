@@ -101,7 +101,12 @@ Public Class Ribbon
     Friend Property ConfigureCompetingRiskForm As Action(Of System.Windows.Forms.Form)
 
     Public Overrides Function GetCustomUI(RibbonID As String) As String
-        Return My.Resources.RibbonXML ' The name here is the resource name that the ribbon xml has in the BESHStatResources resource file
+        Dim ribbonXml = My.Resources.RibbonXML
+        Dim labels As New System.ComponentModel.ComponentResourceManager(GetType(UiNca))
+        Dim ncaLabel = labels.GetString("RibbonLabel", System.Globalization.CultureInfo.CurrentUICulture)
+        If String.IsNullOrEmpty(ncaLabel) Then Return ribbonXml
+        Return ribbonXml.Replace("label=""Noncompartmental analysis (NCA)""",
+                                 "label=""" & System.Security.SecurityElement.Escape(ncaLabel) & """")
     End Function
 
     '--------------------------------------------------------------------------
@@ -205,6 +210,11 @@ Public Class Ribbon
 
     Public Sub OnbtmJitterPressed(control As IRibbonControl)
         Dim form As New UiJitterPlot(HelpTopic.JitterPlot)
+        form.Show()
+    End Sub
+
+    Public Sub OnbtmPkNcaPressed(control As IRibbonControl)
+        Dim form As New UiNca(HelpTopic.PkNca)
         form.Show()
     End Sub
 

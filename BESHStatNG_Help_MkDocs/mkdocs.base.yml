@@ -37,6 +37,8 @@ nav:
 - Chart Exporting: export-chart.md
 - What's new: whats-new.md
 - Methods:
+  - PK/PD:
+    - Noncompartmental analysis: methods/pk-nca.md
   - Assumptions:
     - Normality Tests: methods/normality-tests.md
     - Univariate Outliers: methods/univariate-outliers.md

@@ -140,6 +140,8 @@ Each feature batch includes portable calculations, typed reports, both Excel int
 
 #### Reference coverage
 
+The [PK/PD traceability matrix](BESHStatNG_PKPD_Traceability.md) records the opening candidate's reference coverage and the planned worksheet contracts.
+
 The functional baseline is Zhang, Huo, Zhou and Xie, [PKSolver, 2010](https://doi.org/10.1016/j.cmpb.2010.01.007), particularly Table 1, Figures 1–5 and Tables 2–3, together with the supplied PKSolver 2.0 add-in and workbook. The 24 modules consist of three NCA workflows, twelve compartmental or special PK models, eight PD models and one worksheet-function group. The 20 functions together form group 400.
 
 | Paper IDs | Required behavior |

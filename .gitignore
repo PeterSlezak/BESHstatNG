@@ -115,6 +115,8 @@ evidence/
 /BESHStatNG_Help_MkDocs/docs/methods/*
 !/BESHStatNG_Help_MkDocs/docs/methods/ancova.md
 !/BESHStatNG_Help_MkDocs/docs/methods/manova.md
+!/BESHStatNG_Help_MkDocs/docs/methods/pk-nca.md
+!/BESHStatNG_Help_MkDocs/docs/methods/pk-nca-sk.md
 !/BESHStatNG_Help_MkDocs/docs/developer-implementation-names.md
 !/BESHStatNG_Help_MkDocs/docs/help-resolver/
 /BESHStatNG_Help_MkDocs/docs/help-resolver/*
@@ -137,6 +139,7 @@ evidence/
 !/BESHStatNG_Help_MkDocs/docs/assets/images/020kruskalwallis/kruskal-wallis-post-hoc-office-options.png
 !/BESHStatNG_Help_MkDocs/docs/assets/data/
 /BESHStatNG_Help_MkDocs/docs/assets/data/*
+!/BESHStatNG_Help_MkDocs/docs/assets/data/pk-nca/
 !/BESHStatNG_Help_MkDocs/docs/assets/data/kruskal-wallis-post-hoc/
 /BESHStatNG_Help_MkDocs/docs/assets/data/kruskal-wallis-post-hoc/*
 !/BESHStatNG_Help_MkDocs/docs/assets/data/kruskal-wallis-post-hoc/example-a-wide.csv

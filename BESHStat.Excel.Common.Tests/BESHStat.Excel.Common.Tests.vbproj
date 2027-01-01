@@ -69,4 +69,7 @@
   <ItemGroup>
     <None Include="..\BESHStatNG_Help_MkDocs\docs\assets\data\manova\*.csv" Link="Manova\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="..\BESHStatNG_Help_MkDocs\docs\assets\data\pk-nca\interleaved.csv;..\BESHStatNG_Help_MkDocs\docs\methods\pk-nca.md;..\BESHStatNG_Help_MkDocs\docs\methods\pk-nca-sk.md" Link="TestData\PkNca\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

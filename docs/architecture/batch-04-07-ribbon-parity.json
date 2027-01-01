@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "sources": {
-    "ribbonSha256": "88ab54c96c1fa7408f807c726a0a834bf8c6da15799cdef235302c8c46b21808",
-    "catalogSha256": "620dc649fb20d98f644a7f0a3c46190ecd56befa1936eda705bdb057a2bc4c8d"
+    "ribbonSha256": "6be8fc09dd4c36d67d1f6100a8eb42ada5813c803895e98046bf1d39eb877a62",
+    "catalogSha256": "928ae39ae4140a7d10ed327744778dc966f89b8c20c9bb7884117066d3499a7d"
   },
   "categories": [
     "Assumptions",
@@ -16,7 +16,8 @@
     "Sample Size",
     "Agreement",
     "Causal Inference",
-    "Statistical Process Control"
+    "Statistical Process Control",
+    "PK/PD"
   ],
   "occurrences": [
     {
@@ -1448,6 +1449,23 @@
       "disposition": "disabled; no execution"
     },
     {
+      "windowsId": "btmPK_Nca",
+      "category": "PK/PD",
+      "caption": "Noncompartmental analysis (NCA)",
+      "callback": "OnbtmPkNcaPressed",
+      "catalogKey": "PkNca",
+      "analysisId": "pk-nca",
+      "kind": "method",
+      "commandId": "method.PkNca",
+      "manifestId": "Besh.btmPK_Nca",
+      "officeGroup": "Besh.Analysis4",
+      "function": "BeshPkNca",
+      "destination": "analysis",
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
+    },
+    {
       "windowsId": "btn00_1About",
       "category": "Utilities",
       "caption": "About",
@@ -1602,12 +1620,12 @@
     }
   ],
   "summary": {
-    "buttons": 89,
-    "methodOccurrences": 84,
-    "methods": 81,
+    "buttons": 90,
+    "methodOccurrences": 85,
+    "methods": 82,
     "officeOnlyMethods": 4,
     "utilities": 5,
-    "categories": 12
+    "categories": 13
   },
   "repeatedMethods": {
     "CorrespondenceAnalysis": [

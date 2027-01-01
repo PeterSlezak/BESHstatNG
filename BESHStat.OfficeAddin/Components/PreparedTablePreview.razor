@@ -3,8 +3,10 @@
 @using System.Globalization
 @inject OfficeStrings Text
 @{
-    var rowLimit = ShowCompleteRows && !Table.IsCompact ? Table.RowCount : DefaultRowLimit;
+    var rowLimit = ShowCompleteRows && !Table.IsCompact && !EnablePaging ? Table.RowCount : DefaultRowLimit;
     var rows = Enumerable.Range(rowStart, Math.Min(Table.RowCount - rowStart, rowLimit));
+    if (EnablePaging && rowStart > 0)
+        rows = Enumerable.Range(0, Math.Min(rowStart, Table.TitleRows + Table.HeaderTopRows)).Concat(rows);
     var lastColumn = Math.Min(Table.ColumnCount, columnStart + ColumnLimit);
     if (ShowCompleteRows && Table.Id == "table-lmm-model-comparison")
         rows = rows.OrderBy(ComparisonRowPriority);
@@ -26,18 +28,18 @@
             }
         </tbody>
     </table>
-    @if (Table.IsCompact)
+    @if (Table.IsCompact || EnablePaging && (Table.RowCount > rowLimit || Table.ColumnCount > ColumnLimit))
     {
         <p role="status">@Text.Format("CorrespondenceWindow", rowStart + 1, Math.Min(rowStart + rowLimit, Table.RowCount),
             Table.RowCount, columnStart + 1, lastColumn, Table.ColumnCount)</p>
         <div>
-            <button type="button" id="correspondence-prev-rows" disabled="@(rowStart == 0)"
+            <button type="button" id="@PageButtonId("prev-rows")" disabled="@(rowStart == 0)"
                     @onclick="() => rowStart -= DefaultRowLimit">@Text["CorrespondencePreviousRows"]</button>
-            <button type="button" id="correspondence-next-rows" disabled="@(rowStart + rowLimit >= Table.RowCount)"
+            <button type="button" id="@PageButtonId("next-rows")" disabled="@(rowStart + rowLimit >= Table.RowCount)"
                     @onclick="() => rowStart += DefaultRowLimit">@Text["CorrespondenceNextRows"]</button>
-            <button type="button" id="correspondence-prev-columns" disabled="@(columnStart == 0)"
+            <button type="button" id="@PageButtonId("prev-columns")" disabled="@(columnStart == 0)"
                     @onclick="() => columnStart -= ColumnLimit">@Text["CorrespondencePreviousColumns"]</button>
-            <button type="button" id="correspondence-next-columns" disabled="@(lastColumn >= Table.ColumnCount)"
+            <button type="button" id="@PageButtonId("next-columns")" disabled="@(lastColumn >= Table.ColumnCount)"
                     @onclick="() => columnStart += ColumnLimit">@Text["CorrespondenceNextColumns"]</button>
         </div>
     }
@@ -50,6 +52,8 @@
     [Parameter] public string? Caption { get; set; }
     [Parameter] public int ColumnLimit { get; set; } = 9;
     [Parameter] public bool ShowCompleteRows { get; set; }
+    [Parameter] public bool EnablePaging { get; set; }
+    private string? PageButtonId(string direction) => EnablePaging ? null : "correspondence-" + direction;
 
     private OutputTableArtifact? selectedTable;
     private int rowStart;

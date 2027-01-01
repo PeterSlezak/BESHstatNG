@@ -175,7 +175,8 @@ internal sealed partial class GeeBackgroundExecution(IServiceProvider services) 
                                     CompetingRiskResultPages.WorksheetReceiptId, id, verifiedProgress, workflow, worksheet.ReportProfile,
                                     correspondenceTransferStarted, timing, browserVerifiedDigest: compactCorrespondence)
                             : PortableOutputCodec.ReadDocument(reply.Document ?? throw new FormatException());
-                    if (!reply.Fitted && !((workflow is "competing-risk" or ManovaWorkerContract.Workflow) && reply.Projected) && document.Artifacts.Any(a => a is OutputTableArtifact) &&
+                    if (workflow != NcaWorkerContract.Workflow &&
+                        !reply.Fitted && !((workflow is "competing-risk" or ManovaWorkerContract.Workflow) && reply.Projected) && document.Artifacts.Any(a => a is OutputTableArtifact) &&
                         (workflow != "cox" || !CoxWorkerContract.IsPreflightDocument(document)))
                         return new("gee.worker.protocol");
                     return new(reply.Code, document) { FitIdentity = reply.Fitted ? id : null };

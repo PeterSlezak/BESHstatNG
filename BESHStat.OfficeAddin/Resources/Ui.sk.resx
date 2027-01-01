@@ -2591,4 +2591,63 @@
   <data name="StepwiseReportRankUnchanged" xml:space="preserve"><value>Krok nezmenil hodnosť v očakávanom smere.</value></data>
   <data name="StepwiseReportNestedReversal" xml:space="preserve"><value>Rozšírený model má horší výsledok než jeho vnorený redukovaný model.</value></data>
   <data name="StepwiseReportNestedUndefined" xml:space="preserve"><value>Test vnorených modelov nie je definovaný.</value></data>
+  <data name="NcaTitle" xml:space="preserve"><value>Nekompartmentová analýza (NCA)</value></data>
+  <data name="NcaRoute" xml:space="preserve"><value>Cesta podania</value></data>
+  <data name="NcaRouteEV" xml:space="preserve"><value>Extravaskulárna</value></data>
+  <data name="NcaRouteBolus" xml:space="preserve"><value>IV bolus</value></data>
+  <data name="NcaRouteInfusion" xml:space="preserve"><value>Konštantná IV infúzia</value></data>
+  <data name="NcaIntegration" xml:space="preserve"><value>Integrácia expozície</value></data>
+  <data name="NcaIntegrationLinear" xml:space="preserve"><value>Lineárne lichobežníky</value></data>
+  <data name="NcaIntegrationLogLinear" xml:space="preserve"><value>Log-lineárna</value></data>
+  <data name="NcaIntegrationLinearUpLogDown" xml:space="preserve"><value>Lineárne pri raste / logaritmicky pri poklese</value></data>
+  <data name="NcaOrigin" xml:space="preserve"><value>Koncentrácia IV bolusu v čase nula</value></data>
+  <data name="NcaOriginDefault" xml:space="preserve"><value>Meraná koncentrácia v čase nula</value></data>
+  <data name="NcaOriginSupplied" xml:space="preserve"><value>Zadaná C₀</value></data>
+  <data name="NcaOriginBackExtrapolated" xml:space="preserve"><value>Spätne extrapolovaná C₀</value></data>
+  <data name="NcaOriginFirstSample" xml:space="preserve"><value>C₀ podľa prvej vzorky</value></data>
+  <data name="NcaTimeUnit" xml:space="preserve"><value>Jednotka času</value></data>
+  <data name="NcaConcentrationUnit" xml:space="preserve"><value>Jednotka koncentrácie</value></data>
+  <data name="NcaDoseUnit" xml:space="preserve"><value>Jednotka dávky</value></data>
+  <data name="NcaManualTerminal" xml:space="preserve"><value>Použiť ručne vybrané terminálne riadky</value></data>
+  <data name="NcaQuantityDose" xml:space="preserve"><value>Konštantná dávka (voliteľná pri zadanom stĺpci dávky)</value></data>
+  <data name="NcaQuantityDoseTime" xml:space="preserve"><value>Čas podania dávky (predvolene 0)</value></data>
+  <data name="NcaQuantityInfusionDuration" xml:space="preserve"><value>Trvanie infúzie v jednotke času</value></data>
+  <data name="NcaQuantityInfusionRate" xml:space="preserve"><value>Rýchlosť infúzie v jednotkách dávky za jednotku času</value></data>
+  <data name="NcaQuantitySuppliedC0" xml:space="preserve"><value>Zadaná C₀ v jednotke koncentrácie</value></data>
+  <data name="NcaQuantityLloq" xml:space="preserve"><value>Dolná hranica kvantifikácie (voliteľná)</value></data>
+  <data name="NcaQuantityCutoff" xml:space="preserve"><value>Koniec analýzy vzhľadom na dávku (voliteľný)</value></data>
+  <data name="NcaQuantityPartialStart" xml:space="preserve"><value>Začiatok čiastkovej AUC vzhľadom na dávku (voliteľný)</value></data>
+  <data name="NcaQuantityPartialEnd" xml:space="preserve"><value>Koniec čiastkovej AUC vzhľadom na dávku (voliteľný)</value></data>
+  <data name="NcaNumberInvalid" xml:space="preserve"><value>Zadajte konečné číslo alebo nechajte pole prázdne.</value></data>
+  <data name="NcaInput" xml:space="preserve"><value>Pozorovania v hárku</value></data>
+  <data name="NcaInputRange" xml:space="preserve"><value>Úplný obdĺžnikový rozsah</value></data>
+  <data name="NcaHeadings" xml:space="preserve"><value>Prvý riadok obsahuje hlavičky</value></data>
+  <data name="NcaKeyed" xml:space="preserve"><value>Zoskupiť profily podľa identifikátorov v hárku</value></data>
+  <data name="NcaRoles" xml:space="preserve"><value>Priradiť stĺpce hárka</value></data>
+  <data name="NcaRoleHint" xml:space="preserve"><value>Zadajte pozície stĺpcov vo vybratom rozsahu. Prvý stĺpec zľava má číslo 1. Nepoužité roly nechajte prázdne. Pri ručnom výbere terminálnych riadkov ich označte logickou pravdou alebo číslom 1.</value></data>
+  <data name="NcaColumnTime" xml:space="preserve"><value>Čas odberu</value></data>
+  <data name="NcaColumnConcentration" xml:space="preserve"><value>Koncentrácia</value></data>
+  <data name="NcaColumnSubject" xml:space="preserve"><value>Subjekt</value></data>
+  <data name="NcaColumnPeriod" xml:space="preserve"><value>Perióda</value></data>
+  <data name="NcaColumnTreatment" xml:space="preserve"><value>Liečba</value></data>
+  <data name="NcaColumnAnalyte" xml:space="preserve"><value>Analyt</value></data>
+  <data name="NcaColumnSequence" xml:space="preserve"><value>Sekvencia</value></data>
+  <data name="NcaColumnDoseEvent" xml:space="preserve"><value>Udalosť podania dávky</value></data>
+  <data name="NcaColumnDose" xml:space="preserve"><value>Dávka</value></data>
+  <data name="NcaColumnDoseTime" xml:space="preserve"><value>Čas podania dávky</value></data>
+  <data name="NcaColumnInfusionDuration" xml:space="preserve"><value>Trvanie infúzie</value></data>
+  <data name="NcaColumnInfusionRate" xml:space="preserve"><value>Rýchlosť infúzie</value></data>
+  <data name="NcaColumnTerminal" xml:space="preserve"><value>Označenie terminálnych riadkov</value></data>
+  <data name="NcaValidate" xml:space="preserve"><value>Overiť vstupy</value></data>
+  <data name="NcaRunHint" xml:space="preserve"><value>Pred spustením analýzy overte vstupy. Po zmene rozsahu alebo nastavení zopakujte overenie.</value></data>
+  <data name="NcaValidationPreview" xml:space="preserve"><value>Overenie vstupov</value></data>
+  <data name="NcaResultPreview" xml:space="preserve"><value>Súhrny a kontrolné údaje profilov</value></data>
+  <data name="nca.reference" xml:space="preserve"><value>Vyberte jeden obdĺžnikový rozsah v hárku.</value></data>
+  <data name="nca.explicit-range" xml:space="preserve"><value>Vyberte ohraničený rozsah s presným prvým a posledným riadkom.</value></data>
+  <data name="nca.roles" xml:space="preserve"><value>Každej roli priraďte samostatný stĺpec v rozsahu. Čas a koncentrácia sú povinné. Zoskupené profily vyžadujú subjekt a ručný výber vyžaduje stĺpec s označením terminálnych riadkov.</value></data>
+  <data name="nca.incomplete" xml:space="preserve"><value>V rámci limitu vstupu sa nepodarilo načítať celý rozsah. Vyberte všetky riadky menšieho počtu úplných profilov alebo zvýšte limit vstupu.</value></data>
+  <data name="nca.validated" xml:space="preserve"><value>Vstupy boli overené. Skontrolujte diagnostiku profilov a spustite analýzu.</value></data>
+  <data name="nca.ineligible" xml:space="preserve"><value>Skontrolujte diagnostiku vstupov a po oprave zopakujte overenie.</value></data>
+  <data name="nca.validation-required" xml:space="preserve"><value>Pred spustením overte aktuálne vstupy.</value></data>
+  <data name="nca.run-refused" xml:space="preserve"><value>Skontrolujte spôsobilosť vstupov a zopakujte overenie.</value></data>
 </root>

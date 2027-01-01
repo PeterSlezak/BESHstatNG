@@ -1278,6 +1278,21 @@ methods:
     analysisTitle: Analysis of Covariance (ANCOVA)
   categories:
   - Parametric
+- key: PkNca
+  title: Noncompartmental analysis (NCA)
+  slug: pk-nca
+  analysisId: pk-nca
+  short: Validate and analyze single-dose extravascular, IV bolus and finite constant-infusion profiles.
+  ribbonIds:
+  - btmPK_Nca
+  onActions:
+  - OnbtmPkNcaPressed
+  forms:
+  - handler: OnbtmPkNcaPressed
+    form: UiNca
+    analysisTitle: null
+  categories:
+  - PK/PD
 officeMethods:
 - key: GaussianIdentityGLM
   analysisId: regression.gaussian-identity
@@ -1668,3 +1683,9 @@ categories:
     ribbonId: btm12_2MultControlCharts
     title: Multivariate Control Charts
     slug: multivariate-control-charts
+- name: PK/PD
+  items:
+  - ref: PkNca
+    ribbonId: btmPK_Nca
+    title: Noncompartmental analysis (NCA)
+    slug: pk-nca

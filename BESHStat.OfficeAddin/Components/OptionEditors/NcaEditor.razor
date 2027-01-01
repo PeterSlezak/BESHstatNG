@@ -1,0 +1,60 @@
+﻿@using BESHStatNG.Core.Nca
+@implements IAnalysisOptionEditor<NcaDraft>
+@inject OfficeStrings Text
+
+<label for="nca-route">@Text["NcaRoute"]</label>
+<select id="nca-route" @bind="Draft.Route">
+    @foreach (var value in Enum.GetValues<NcaRoute>())
+    {
+        <option value="@value">@Text["NcaRoute" + value]</option>
+    }
+</select>
+<label for="nca-integration">@Text["NcaIntegration"]</label>
+<select id="nca-integration" @bind="Draft.Integration">
+    @foreach (var value in Enum.GetValues<NcaIntegration>())
+    {
+        <option value="@value">@Text["NcaIntegration" + value]</option>
+    }
+</select>
+@if (Draft.Route == NcaRoute.Bolus)
+{
+    <label for="nca-origin">@Text["NcaOrigin"]</label>
+    <select id="nca-origin" @bind="Draft.Origin">
+        @foreach (var value in Enum.GetValues<NcaOrigin>())
+        {
+            <option value="@value">@Text["NcaOrigin" + value]</option>
+        }
+    </select>
+}
+<label for="nca-time-unit">@Text["NcaTimeUnit"]</label>
+<select id="nca-time-unit" @bind="Draft.TimeUnit">
+    @foreach (var value in TimeUnits) { <option value="@value">@value</option> }
+</select>
+<label for="nca-concentration-unit">@Text["NcaConcentrationUnit"]</label>
+<select id="nca-concentration-unit" @bind="Draft.ConcentrationUnit">
+    @foreach (var value in ConcentrationUnits) { <option value="@value">@value.Replace("ug", "µg")</option> }
+</select>
+<label for="nca-dose-unit">@Text["NcaDoseUnit"]</label>
+<select id="nca-dose-unit" @bind="Draft.DoseUnit">
+    @foreach (var value in DoseUnits) { <option value="@value">@value.Replace("ug", "µg")</option> }
+</select>
+<label><input id="nca-terminal-mode" type="checkbox" @bind="Draft.ManualTerminal" /> @Text["NcaManualTerminal"]</label>
+@foreach (var field in Enum.GetValues<NcaNumber>().Where(Draft.UsesNumber))
+{
+    var id = "nca-quantity-" + field;
+    <label for="@id">@Text["NcaQuantity" + field]</label>
+    <input id="@id" maxlength="64" inputmode="decimal" value="@Draft.Number(field)"
+        aria-invalid="@Draft.InvalidNumber(field).ToString().ToLowerInvariant()"
+        @oninput="e => Draft.SetNumber(field, e.Value as string ?? string.Empty)" />
+    @if (Draft.InvalidNumber(field))
+    {
+        <p role="alert" class="option-error">@Text["NcaNumberInvalid"]</p>
+    }
+}
+
+@code {
+    private static readonly string[] TimeUnits = ["h", "min", "s", "d"];
+    private static readonly string[] ConcentrationUnits = ["mg/L", "ug/mL", "ng/mL", "g/L", "ug/L"];
+    private static readonly string[] DoseUnits = ["mg", "g", "ug"];
+    [Parameter, EditorRequired] public NcaDraft Draft { get; set; } = default!;
+}

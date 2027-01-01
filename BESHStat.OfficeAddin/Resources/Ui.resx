@@ -2396,4 +2396,63 @@
   <data name="StepwiseReportRankUnchanged" xml:space="preserve"><value>The move did not change rank in the expected direction.</value></data>
   <data name="StepwiseReportNestedReversal" xml:space="preserve"><value>The larger fit is worse than its nested reduced fit.</value></data>
   <data name="StepwiseReportNestedUndefined" xml:space="preserve"><value>The nested test is undefined.</value></data>
+  <data name="NcaTitle" xml:space="preserve"><value>Noncompartmental analysis (NCA)</value></data>
+  <data name="NcaRoute" xml:space="preserve"><value>Administration route</value></data>
+  <data name="NcaRouteEV" xml:space="preserve"><value>Extravascular</value></data>
+  <data name="NcaRouteBolus" xml:space="preserve"><value>IV bolus</value></data>
+  <data name="NcaRouteInfusion" xml:space="preserve"><value>Constant IV infusion</value></data>
+  <data name="NcaIntegration" xml:space="preserve"><value>Exposure integration</value></data>
+  <data name="NcaIntegrationLinear" xml:space="preserve"><value>Linear trapezoids</value></data>
+  <data name="NcaIntegrationLogLinear" xml:space="preserve"><value>Log-linear</value></data>
+  <data name="NcaIntegrationLinearUpLogDown" xml:space="preserve"><value>Linear-up / log-down</value></data>
+  <data name="NcaOrigin" xml:space="preserve"><value>IV bolus time-zero concentration</value></data>
+  <data name="NcaOriginDefault" xml:space="preserve"><value>Measured origin</value></data>
+  <data name="NcaOriginSupplied" xml:space="preserve"><value>Supplied C₀</value></data>
+  <data name="NcaOriginBackExtrapolated" xml:space="preserve"><value>Back-extrapolated C₀</value></data>
+  <data name="NcaOriginFirstSample" xml:space="preserve"><value>First-sample C₀</value></data>
+  <data name="NcaTimeUnit" xml:space="preserve"><value>Time unit</value></data>
+  <data name="NcaConcentrationUnit" xml:space="preserve"><value>Concentration unit</value></data>
+  <data name="NcaDoseUnit" xml:space="preserve"><value>Dose unit</value></data>
+  <data name="NcaManualTerminal" xml:space="preserve"><value>Use manual terminal rows</value></data>
+  <data name="NcaQuantityDose" xml:space="preserve"><value>Constant dose (optional with a dose column)</value></data>
+  <data name="NcaQuantityDoseTime" xml:space="preserve"><value>Dose time (default 0)</value></data>
+  <data name="NcaQuantityInfusionDuration" xml:space="preserve"><value>Infusion duration in the time unit</value></data>
+  <data name="NcaQuantityInfusionRate" xml:space="preserve"><value>Infusion rate in dose units per time unit</value></data>
+  <data name="NcaQuantitySuppliedC0" xml:space="preserve"><value>Supplied C₀ in the concentration unit</value></data>
+  <data name="NcaQuantityLloq" xml:space="preserve"><value>Lower quantification limit (optional)</value></data>
+  <data name="NcaQuantityCutoff" xml:space="preserve"><value>Analysis cutoff relative to dose (optional)</value></data>
+  <data name="NcaQuantityPartialStart" xml:space="preserve"><value>Partial AUC start relative to dose (optional)</value></data>
+  <data name="NcaQuantityPartialEnd" xml:space="preserve"><value>Partial AUC end relative to dose (optional)</value></data>
+  <data name="NcaNumberInvalid" xml:space="preserve"><value>Enter a finite number or leave the field blank.</value></data>
+  <data name="NcaInput" xml:space="preserve"><value>Worksheet observations</value></data>
+  <data name="NcaInputRange" xml:space="preserve"><value>Complete rectangular range</value></data>
+  <data name="NcaHeadings" xml:space="preserve"><value>First row contains headings</value></data>
+  <data name="NcaKeyed" xml:space="preserve"><value>Group profiles by worksheet keys</value></data>
+  <data name="NcaRoles" xml:space="preserve"><value>Assign worksheet columns</value></data>
+  <data name="NcaRoleHint" xml:space="preserve"><value>Enter column positions within the selected range. The leftmost column is 1. Leave unused roles blank. For manual terminal fits, mark selected physical rows with TRUE or 1.</value></data>
+  <data name="NcaColumnTime" xml:space="preserve"><value>Sample time</value></data>
+  <data name="NcaColumnConcentration" xml:space="preserve"><value>Concentration</value></data>
+  <data name="NcaColumnSubject" xml:space="preserve"><value>Subject</value></data>
+  <data name="NcaColumnPeriod" xml:space="preserve"><value>Period</value></data>
+  <data name="NcaColumnTreatment" xml:space="preserve"><value>Treatment</value></data>
+  <data name="NcaColumnAnalyte" xml:space="preserve"><value>Analyte</value></data>
+  <data name="NcaColumnSequence" xml:space="preserve"><value>Sequence</value></data>
+  <data name="NcaColumnDoseEvent" xml:space="preserve"><value>Dose event</value></data>
+  <data name="NcaColumnDose" xml:space="preserve"><value>Dose</value></data>
+  <data name="NcaColumnDoseTime" xml:space="preserve"><value>Dose time</value></data>
+  <data name="NcaColumnInfusionDuration" xml:space="preserve"><value>Infusion duration</value></data>
+  <data name="NcaColumnInfusionRate" xml:space="preserve"><value>Infusion rate</value></data>
+  <data name="NcaColumnTerminal" xml:space="preserve"><value>Manual terminal marker</value></data>
+  <data name="NcaValidate" xml:space="preserve"><value>Validate inputs</value></data>
+  <data name="NcaRunHint" xml:space="preserve"><value>Validate inputs before running the analysis. Repeat validation after changing the range or an option.</value></data>
+  <data name="NcaValidationPreview" xml:space="preserve"><value>Input validation</value></data>
+  <data name="NcaResultPreview" xml:space="preserve"><value>Profile summaries and audit</value></data>
+  <data name="nca.reference" xml:space="preserve"><value>Select one rectangular worksheet range.</value></data>
+  <data name="nca.explicit-range" xml:space="preserve"><value>Select a bounded range with exact first and last rows.</value></data>
+  <data name="nca.roles" xml:space="preserve"><value>Assign each role to a distinct column inside the range. Time and concentration are required. Grouped profiles require subject, and manual fitting requires a terminal marker column.</value></data>
+  <data name="nca.incomplete" xml:space="preserve"><value>The complete range could not be read within the input limit. Select all rows of fewer complete profiles or increase the input limit.</value></data>
+  <data name="nca.validated" xml:space="preserve"><value>Inputs checked. Review the profile diagnostics, then run the analysis.</value></data>
+  <data name="nca.ineligible" xml:space="preserve"><value>Review the input diagnostics and validate again after correction.</value></data>
+  <data name="nca.validation-required" xml:space="preserve"><value>Validate the current inputs before running.</value></data>
+  <data name="nca.run-refused" xml:space="preserve"><value>Check input eligibility and validate again.</value></data>
 </root>

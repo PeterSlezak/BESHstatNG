@@ -1,8 +1,8 @@
 import { sealCorrespondencePage } from './correspondencePageIntegrity.mjs';
 
 const schema = 1;
-const workflows = new Set(['gee', 'categorical-logit', 'basic-regression', 'normality', 'distribution', 'distribution-curve', 'blocked', 'kruskal-wallis', 'survival', 'cox', 'mmrm', 'lmm', 'multivariate', 'ancova', 'manova', 'spc', 'psm', 'sankey', 'polar', 'graphics']);
-const pagedOnly = new Set(['distribution', 'distribution-curve', 'multivariate', 'ancova', 'manova', 'spc', 'psm', 'kruskal-wallis', 'sankey', 'polar', 'graphics']);
+const workflows = new Set(['gee', 'categorical-logit', 'basic-regression', 'normality', 'distribution', 'distribution-curve', 'blocked', 'kruskal-wallis', 'survival', 'cox', 'mmrm', 'lmm', 'multivariate', 'ancova', 'manova', 'spc', 'psm', 'sankey', 'polar', 'graphics', 'pk-nca']);
+const pagedOnly = new Set(['distribution', 'distribution-curve', 'multivariate', 'ancova', 'manova', 'spc', 'psm', 'kruskal-wallis', 'sankey', 'polar', 'graphics', 'pk-nca']);
 let used = false;
 let input;
 let manovaRuntime;

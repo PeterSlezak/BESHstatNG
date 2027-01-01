@@ -113,6 +113,9 @@
 							<button id="btm12_1ControlCharts" label="Control Charts" onAction="OnbtmControlChartsPressed" imageMso="ContentControlRepeating" />
 							<button id="btm12_2MultControlCharts" label="Multivariate Control Charts" onAction="OnbtmMultControlChartsPressed" imageMso="ControlAdvancedProperties" />
 						</menu>
+						<menu id='subMenu_PKPD' label='PK/PD'>
+							<button id="btmPK_Nca" label="Noncompartmental analysis (NCA)" onAction='OnbtmPkNcaPressed' imageMso="FormulaEvaluate" />
+						</menu>
 					</menu>
 
 					<separator id="sep1" />

@@ -26,6 +26,10 @@
         {
             <GraphicsInputFields State="s" HostAvailable="HostAvailable" />
         }
+        else if (s.Nca is not null)
+        {
+            <NcaInputFields State="s" HostAvailable="HostAvailable" />
+        }
         else if (s.Polar is not null)
         {
             <PolarInputFields State="s" HostAvailable="HostAvailable" />
@@ -377,9 +381,16 @@
                 <p id="cox-profile-hint" class="option-hint">@Text["CoxProfileHint"]</p>
             </fieldset>
         }
+        @if (s.NcaValidation is { } ncaValidation)
+        {
+            <section aria-labelledby="nca-validation-title">
+                <h4 id="nca-validation-title">@Text["NcaValidationPreview"]</h4>
+                <NcaReportPreview Report="ncaValidation" />
+            </section>
+        }
         @if (!s.IsMultivariateInputReview)
         {
-            <p id="run-guidance">@Text["RunHint"]</p>
+            <p id="run-guidance">@Text[s.Nca is not null ? "NcaRunHint" : "RunHint"]</p>
             <button type="button" disabled="@(!HostAvailable || !s.CanRun)" @onclick="s.RunAsync" aria-describedby="run-guidance">@Text[s.IsScalarInput ? "SizingRun" : "RunAnalysis"]</button>
         }
         <button type="button" disabled="@(!s.Busy)" @onclick="s.Cancel" aria-describedby="cancel-hint">@Text["CancelOperation"]</button>
@@ -478,7 +489,11 @@
                         Caption="@(s.IsMmrm ? Text.MmrmTableCaption(selected) : Text.LmmTableCaption(selected))" />
                 }
             }
-            @if (!s.IsScalarInput && !s.IsSurvivalInput && !s.IsCox && !s.IsMmrm && !s.IsLmm && !s.IsMultivariate)
+            @if (s.Nca is not null)
+            {
+                <NcaReportPreview Report="s.PreparedDocument" />
+            }
+            @if (s.Nca is null && !s.IsScalarInput && !s.IsSurvivalInput && !s.IsCox && !s.IsMmrm && !s.IsLmm && !s.IsMultivariate)
             {
                 <ul>@foreach (var t in s.Tables.Take(64)) { <li>@t.Id: @t.Rows rows × @t.Columns columns</li> }</ul>
                 <dl>@foreach (var metric in s.Metrics.Take(12)) { <dt>@metric.Name</dt><dd>@metric.Value.ToString("G10", System.Globalization.CultureInfo.InvariantCulture)</dd> }</dl>
@@ -503,7 +518,7 @@
                     }
                 </section>
             }
-            @foreach (var table in (s.HasBoundedCorrespondenceReport ? Array.Empty<BESHStatNG.Excel.Common.OutputTableArtifact>() : s.ValueTables)
+            @foreach (var table in (s.HasBoundedCorrespondenceReport || s.Nca is not null ? Array.Empty<BESHStatNG.Excel.Common.OutputTableArtifact>() : s.ValueTables)
                 .Where(table => table.Id != s.SelectedFittedTable?.Id && table.Id != s.LmmComparison?.Table?.Id))
             {
                 <PreparedTablePreview Table="table" ColumnLimit="@(FittedModelReceipt.IsMmrmFamily(table.Id) ? 32 : s.IsLmm || s.IsCox ? 16 :
@@ -708,6 +723,7 @@
 }
 @code {
     internal static string ResultPreviewHeading(AnalysisPilotState state, OfficeStrings text) =>
+        state.Nca is not null ? text["NcaResultPreview"] :
         state.IsProcessOrMatching ? text["ProcessMatchingResultPreview"] :
         state.IsMultivariate && !state.IsMultivariateInputReview ? text["MultivariateResultPreview"] :
         state.IsSurvivalInput || state.IsCox || state.IsMmrm || state.IsLmm || state.IsCompetingRisk
@@ -718,6 +734,7 @@
         if (state.RequiresRecovery && !state.CanCheckManovaRecovery) return Text.ActionMessage("output.mutation-uncertain");
         if (state.CanCheckManovaRecovery) return Text["ManovaRecoveryTitle"];
         if (state.Code == "output.manova-recovery-verified") return Text["ManovaRecoveryChecked"];
+        if (state.Nca is not null && state.Code.StartsWith("nca.", StringComparison.Ordinal)) return Text[state.Code];
         if (state.GraphicsFault is { } graphicsFault) return graphicsFault;
         if (state.Graphics is not null && state.Code.StartsWith("graphics.", StringComparison.Ordinal))
             return state.InputRole is { } graphicsRole ? Text.Format(state.Code, graphicsRole) : Text[state.Code];

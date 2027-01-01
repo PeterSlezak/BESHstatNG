@@ -127,6 +127,37 @@ test('phase 09 worksheet workflows cancel a pending fit and discard obsolete wor
     assertClosed(current.worker);
 });
 
+test('NCA worker cancels obsolete validation and returns only fresh paged output', async () => {
+    const f = fixture(30000);
+    async function start(id) {
+        const opening = f.beginGeeInput(id, build, 'pk-nca');
+        const worker = f.workers.at(-1);
+        assert.equal(worker.request.workflow, 'pk-nca');
+        worker.send('ready', { build });
+        assert.equal((await opening).code, 'gee.worker.ready');
+        const sent = f.appendGeeInput(id, 0, 'e30=');
+        worker.send('input-accepted', { sequence: 0 });
+        assert.equal((await sent).code, 'gee.worker.ready');
+        return { worker, pending: f.finishGeeInput(id, 1) };
+    }
+
+    const review = await start(first);
+    const obsolete = review.worker.listeners.get('message');
+    f.cancel(first);
+    assert.equal((await review.pending).code, 'gee.worker.cancelled');
+    assertClosed(review.worker);
+
+    const analysis = await start(second);
+    obsolete({ data: { id: first, version: 1, kind: 'worksheet-result-ready', total: 1 } });
+    analysis.worker.send('phase', { phase: 'encode-start' });
+    analysis.worker.send('worksheet-result-ready', { total: 1 });
+    assert.deepEqual(await analysis.pending, { code: 'gee.worker.ok', pageCount: 1, fitted: false });
+    const last = f.takeWorksheetResultPage(second, 0);
+    analysis.worker.send('result-page', { sequence: 0, total: 1, document: 'fresh-nca-report', final: true });
+    assert.equal((await last).document, 'fresh-nca-report');
+    assertClosed(analysis.worker);
+});
+
 test('multivariate requested pages release a timed-out run and admit a clean retry', async t => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     const f = fixture(30);
