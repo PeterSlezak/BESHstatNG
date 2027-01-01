@@ -433,6 +433,7 @@
     </Compile>
     <Compile Include="src\UI\UiGLM.Selection.vb">
       <DependentUpon>UiGLM.vb</DependentUpon>
+      <SubType>Form</SubType>
     </Compile>
     <Compile Include="src\UI\UiGLM.Designer.vb">
       <DependentUpon>UiGLM.vb</DependentUpon>
