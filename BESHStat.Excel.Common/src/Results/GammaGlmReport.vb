@@ -46,7 +46,6 @@ Public NotInheritable Class GammaGlmResult
 End Class
 
 Friend NotInheritable Class GammaGlmReport
-    Friend Const NativeDevianceMeanFloor As Double = 0.000000000000001R
     Private Const Prefix As String = "table-gamma-glm-"
 
     Private Sub New()
@@ -78,7 +77,7 @@ Friend NotInheritable Class GammaGlmReport
         Dim contributions(n - 1) As Double
         For row As Integer = 0 To n - 1
             Dim expected = GammaGlmApplicationService.LinkMean(link, eta(row))
-            If Not Finite(expected) OrElse expected <= NativeDevianceMeanFloor OrElse
+            If Not Finite(expected) OrElse expected <= 0.0R OrElse
                Not Finite(gammaFamily.Variance(expected)) OrElse means(row) <> expected Then
                 Return Unavailable(input, options, "A fitted linear predictor or mean leaves the Gamma link or likelihood's numeric domain.", fit.strError)
             End If
@@ -107,7 +106,7 @@ Friend NotInheritable Class GammaGlmReport
             "Prior weights affect the fit and coefficient dispersion. The reporting scale and model deviances use unweighted row sums. Likelihood tests, criteria and Cook distance are withheld."))
         If Not String.IsNullOrWhiteSpace(fit.strError) Then warnings.Add(New AnalysisWarning("gamma-glm.native-warning", fit.strError.Trim()))
         Dim offsets = input.Offsets, varyingOffsets = offsets IsNot Nothing AndAlso offsets.Any(Function(value) value <> offsets(0))
-        Dim nullDeviance = ReadNullDeviance(input, options.Link, link, fit, varyingOffsets)
+        Dim nullDeviance = ReadNullDeviance(input, link, fit, varyingOffsets)
         Dim unverifiedNull = (input.Model.IncludesIntercept AndAlso varyingOffsets) OrElse Not nullDeviance.HasValue
         If unverifiedNull Then warnings.Add(New AnalysisWarning("gamma-glm.null-unavailable",
             "Null-model inference is unavailable when the null link domain or convergence cannot be established."))
@@ -180,21 +179,20 @@ Friend NotInheritable Class GammaGlmReport
         Return True
     End Function
 
-    Private Shared Function ReadNullDeviance(input As PreparedGammaGlmInput, selectedLink As RegressionLink,
-                                             link As Link, fit As GLM, varyingOffsets As Boolean) As Double?
+    Private Shared Function ReadNullDeviance(input As PreparedGammaGlmInput, link As Link, fit As GLM,
+                                             varyingOffsets As Boolean) As Double?
         Dim family As New Gamma()
         Dim offsets = input.Offsets, y = input.Model.Response
         If Not input.Model.IncludesIntercept Then
             Dim total = 0.0R
             For row As Integer = 0 To y.Length - 1
                 Dim mean = GammaGlmApplicationService.LinkMean(link, If(offsets Is Nothing, 0.0R, offsets(row)))
-                If Not Finite(mean) OrElse mean <= NativeDevianceMeanFloor Then Return Nothing
+                If Not Finite(mean) OrElse mean <= 0.0R Then Return Nothing
                 total += UnitDeviance(family, y(row), mean)
             Next
             Return OptionalNumber(total)
         End If
         If varyingOffsets Then
-            If selectedLink = RegressionLink.Inverse Then Return Nothing
             Dim native = CDbl(fit.results.ModelTableVals(2, 0))
             Return If(native >= 0.0R, OptionalNumber(native), Nothing)
         End If
@@ -202,7 +200,7 @@ Friend NotInheritable Class GammaGlmReport
         Dim weightTotal = If(weights Is Nothing, CDbl(y.Length), weights.Sum())
         Dim mean0 = If(weights Is Nothing, y.Average(),
             Enumerable.Range(0, y.Length).Sum(Function(row) y(row) * (weights(row) / weightTotal)))
-        If Not Finite(mean0) OrElse mean0 <= NativeDevianceMeanFloor Then Return Nothing
+        If Not Finite(mean0) OrElse mean0 <= 0.0R Then Return Nothing
         Dim matched = y.Sum(Function(value) UnitDeviance(family, value, mean0))
         Dim nativeNull = CDbl(fit.results.ModelTableVals(2, 0))
         If Not Finite(matched) OrElse Not Finite(nativeNull) OrElse

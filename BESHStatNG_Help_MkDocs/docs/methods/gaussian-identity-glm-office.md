@@ -1,5 +1,7 @@
 # Gaussian GLM (identity link) in Office
 
+[Stepwise model selection](multiple-linear-regression-lm.md#stepwise-model-selection) compares authored terms on one retained sample. It is off by default.
+
 Fit a continuous response using **Regression → Gaussian GLM (identity link)**. Negative, zero and fractional outcomes and fitted means are valid. An offset adds once to the fitted mean in the same units as the response. A prior weight controls a row's contribution to IRLS. A complete row with zero weight stays in the source audit and physical degrees of freedom and contributes zero to the weighted score.
 
 Choose the response, predictors, optional offset and prior weight by column. The model builder supports factor references, powers and interactions. The initial fit settings use an intercept, 50 iterations and a tolerance of 0.000001. Confidence alpha follows your Office preference until edited.

@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Imports System
 Imports System.IO
@@ -281,6 +281,8 @@ Public Class ZeroInflatedPoisson_Tests
 
         zip.Fit(interceptPois:=1, interceptLog:=1)
 
+        Assert.IsTrue(zip.Converged, $"{zip.FitStatus} after {zip.EMiterations} EM iterations: {zip.FitDiagnostic}")
+
         ' --- Coefficients: Poisson/count part
         Dim coefC() As Double = zip.resultsPoisson.Coeffs_est
         Dim seC() As Double = zip.resultsPoisson.Coeffs_SEs
@@ -356,6 +358,67 @@ Public Class ZeroInflatedPoisson_Tests
         Assert.IsNotNull(tables, "wrapResults returned Nothing")
         Assert.IsTrue(tables.Count >= 5, "wrapResults should return at least 5 tables when iteration details and covariance are enabled.")
 
+    End Sub
+
+    <TestMethod>
+    Public Sub SW12ZipStationarityGateRejectsTheReconstructedEscapingContrast()
+        Dim count(20, 0) As Double, inflation(20, 1) As Double
+        Dim countDesign(20, 0) As Double, inflationDesign(20, 1) As Double
+        Dim means(20) As Double, probabilities(20) As Double
+        For row As Integer = 0 To 20
+            Dim z = If(row < 6, -1.0R, If(row < 20, 0.0R, 1.0R))
+            count(row, 0) = If(row = 5 OrElse row = 19, 1.0R, 0.0R)
+            inflation(row, 0) = count(row, 0)
+            inflation(row, 1) = z
+            countDesign(row, 0) = 1.0R
+            inflationDesign(row, 0) = 1.0R
+            inflationDesign(row, 1) = z
+            means(row) = Math.Exp(-1.87376738313852R)
+            probabilities(row) = 1.0R / (1.0R + Math.Exp(0.0073065670847404255R - 18.069977922773354R * z))
+        Next
+        Dim fit As New ZeroInflatedPoisson()
+        fit.dataInputs(count, inflation, {"Y"}, {"Y", "Z"})
+        fit.settingInputs(0.05R, 50, 500, 1.0E-6R)
+        Dim flags = Reflection.BindingFlags.Instance Or Reflection.BindingFlags.NonPublic
+        Dim zipType = GetType(ZeroInflatedPoisson)
+        zipType.GetField("p_count", flags).SetValue(fit, 1)
+        zipType.GetField("p_zero", flags).SetValue(fit, 2)
+        zipType.GetField("n", flags).SetValue(fit, 21)
+        zipType.GetField("y", flags).SetValue(fit, Enumerable.Range(0, 21).Select(Function(row) count(row, 0)).ToArray())
+        Dim gate = zipType.GetMethod("HasJointStationarity", flags)
+        Dim accepted = CBool(gate.Invoke(fit, {countDesign, inflationDesign, means, probabilities}))
+        Console.WriteLine($"SW12 gate accepted={accepted} mu={means(0):R} pi={probabilities(0):R},{probabilities(6):R},{probabilities(20):R}")
+        Assert.IsFalse(accepted)
+    End Sub
+
+    <TestMethod>
+    Public Sub SW8ZipStationarityGateRejectsTheReconstructedBoundaryPoint()
+        Dim fit As New ZeroInflatedPoisson()
+        Dim response As Double() = {0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2}
+        Dim counts(19, 0) As Double, indicators(19, 1) As Double, signed(19, 1) As Double
+        Dim means(19) As Double, probabilities(19) As Double
+        For row As Integer = 0 To 19
+            counts(row, 0) = 1.0R
+            indicators(row, 0) = 1.0R
+            signed(row, 0) = 1.0R
+            indicators(row, 1) = If(row < 10, 1.0R, 0.0R)
+            signed(row, 1) = If(row < 10, -1.0R, 1.0R)
+            means(row) = 0.985533946R
+            probabilities(row) = If(row < 10, 1.11248E-8R, 0.680918101R)
+        Next
+        Const binding As Reflection.BindingFlags = Reflection.BindingFlags.Instance Or Reflection.BindingFlags.NonPublic
+        Dim model = GetType(ZeroInflatedPoisson)
+        model.GetField("p_count", binding).SetValue(fit, 1)
+        model.GetField("p_zero", binding).SetValue(fit, 2)
+        model.GetField("n", binding).SetValue(fit, 20)
+        model.GetField("y", binding).SetValue(fit, response)
+        fit.settingInputs(0.05R, 50, 500, 1.0E-6R)
+        Dim gate = model.GetMethod("HasJointStationarity", binding)
+        Dim signedVerdict = CBool(gate.Invoke(fit, {counts, signed, means, probabilities}))
+        Dim indicatorVerdict = CBool(gate.Invoke(fit, {counts, indicators, means, probabilities}))
+        Console.WriteLine($"Reconstructed point, signed verdict={signedVerdict}, indicator verdict={indicatorVerdict}")
+        Assert.IsFalse(signedVerdict)
+        Assert.IsFalse(indicatorVerdict)
     End Sub
 
     <TestCategory("ZIP")>

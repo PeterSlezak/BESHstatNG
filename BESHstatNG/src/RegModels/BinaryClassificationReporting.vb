@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 Imports BESHStatNG.Core
 Imports BESHStatNG.Core.regression
 Imports BESHStatNG.Excel.Common
@@ -266,7 +266,7 @@ Namespace regression
                     Sub(target, bounds, notice)
                         Dim anchor = DirectCast(target.Cells(bounds.StartRow, bounds.StartColumn), Microsoft.Office.Interop.Excel.Range)
                         roc.RenderOwnedChart(Function() target.Shapes.AddChart(Left:=anchor.Left, Top:=anchor.Top, Width:=300, Height:=270))
-                    End Sub))
+                    End Sub, replaySeries:=AddressOf roc.ReplaySeries))
             End If
             If calibrationRows IsNot Nothing AndAlso calibrationRows.Count > 0 Then
                 Dim calibration As New graphics.CalibrationPlot(calibrationRows)
@@ -274,7 +274,7 @@ Namespace regression
                     Sub(target, bounds, notice)
                         Dim anchor = DirectCast(target.Cells(bounds.StartRow, bounds.StartColumn), Microsoft.Office.Interop.Excel.Range)
                         calibration.addCalibrationPlot(target, CDbl(anchor.Left), CDbl(anchor.Top))
-                    End Sub))
+                    End Sub, replaySeries:=AddressOf calibration.ReplaySeries))
             End If
         End Sub
 

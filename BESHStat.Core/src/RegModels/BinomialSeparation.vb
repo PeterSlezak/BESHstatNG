@@ -28,13 +28,16 @@ Namespace regression
             Dim columns = design.GetLength(1)
             Dim scales(columns - 1) As Double
             Dim count = 0
+            Dim hasEquality As Boolean = False
             For row As Integer = 0 To y.Length - 1
                 cancellation.ThrowIfCancellationRequested()
                 If weights IsNot Nothing AndAlso weights(row) = 0.0R Then Continue For
                 Dim weight = If(weights Is Nothing, 1.0R, weights(row))
                 If Not NumericGuards.IsFinite(weight) OrElse weight < 0.0R OrElse
                    Not NumericGuards.IsFinite(y(row)) OrElse y(row) < 0.0R OrElse y(row) > 1.0R Then Return BinomialSeparationKind.Unresolved
-                count += If(y(row) > 0.0R AndAlso y(row) < 1.0R, 2, 1)
+                Dim mixed = y(row) > 0.0R AndAlso y(row) < 1.0R
+                hasEquality = hasEquality OrElse mixed
+                count += If(mixed, 2, 1)
                 For col As Integer = 0 To columns - 1
                     If Not NumericGuards.IsFinite(design(row, col)) Then Return BinomialSeparationKind.Unresolved
                     scales(col) = Math.Max(scales(col), Math.Abs(design(row, col)))
@@ -62,7 +65,7 @@ Namespace regression
             Next
 
             Dim direction As Double() = Nothing
-            If SolveStrictDirection(margins, direction, cancellation) AndAlso
+            If Not hasEquality AndAlso SolveStrictDirection(margins, direction, cancellation) AndAlso
                HasStrictMargins(margins, direction, cancellation) Then Return BinomialSeparationKind.Complete
 
             ' A small floating-point dual bound cannot distinguish zero from
@@ -83,9 +86,11 @@ Namespace regression
                 active.Sort(Function(left, right) CompareRows(exact, left, right))
             End If
             Dim budget = ExactTableauWork
-            Dim strict = Certify(exact, active, sums, True, budget, cancellation)
-            If Not strict.HasValue Then Return BinomialSeparationKind.Unresolved
-            If strict.Value Then Return BinomialSeparationKind.Complete
+            If Not hasEquality Then
+                Dim strict = Certify(exact, active, sums, True, budget, cancellation)
+                If Not strict.HasValue Then Return BinomialSeparationKind.Unresolved
+                If strict.Value Then Return BinomialSeparationKind.Complete
+            End If
 
             Dim weak = Certify(exact, active, sums, False, budget, cancellation)
             If Not weak.HasValue Then Return BinomialSeparationKind.Unresolved

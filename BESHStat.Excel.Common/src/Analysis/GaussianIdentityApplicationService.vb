@@ -103,7 +103,7 @@ Public NotInheritable Class GaussianIdentityApplicationService
             .AllowQuotedVariableNames = model.AllowQuotedVariableNames,
             .MaximumExpandedColumns = Math.Min(128, Math.Min(model.MaximumExpandedColumns,
                 CInt(MaximumCells \ Math.Max(1, If(input?.RowCount, 1))))),
-            .MinimumCompleteRows = Math.Max(2, model.MinimumCompleteRows), .RejectRankDeficiency = True,
+            .MinimumCompleteRows = Math.Max(2, model.MinimumCompleteRows), .RejectRankDeficiency = Not model.SelectionScope, .SelectionScope = model.SelectionScope,
             .GaussianIdentityDesign = True, .WeightColumnIndex = weightColumn, .OffsetColumnIndex = offsetColumn,
             .CellPolicy = New SpreadsheetCellPolicyOptions With {
                 .MissingText = SpreadsheetMissingTextPolicy.BlankOrWhitespaceText, .NumericText = SpreadsheetNumericTextPolicy.Invariant}
@@ -112,7 +112,7 @@ Public NotInheritable Class GaussianIdentityApplicationService
         cancellation.ThrowIfCancellationRequested()
         If Not parsed.Success Then Return New SpreadsheetTypedParseResult(Of PreparedGaussianIdentityInput)(Nothing, parsed.Validation)
         Dim data = parsed.Data
-        If data.ObservationCount <= data.DesignColumnCount + If(data.IncludesIntercept, 0, 1) Then
+        If Not model.SelectionScope AndAlso data.ObservationCount <= data.DesignColumnCount Then
             Return Rejected("gaussian-identity.residual-df", "design",
                 "Add complete observations or reduce the predictor design. The Gaussian GLM needs more rows than the supplied response and predictor columns.")
         End If
@@ -153,6 +153,13 @@ Public NotInheritable Class GaussianIdentityApplicationService
         options = If(options, New GaussianIdentityAnalysisOptions())
         RequireOptions(options)
         cancellation.ThrowIfCancellationRequested()
+        If options.Selection IsNot Nothing Then
+            RegressionSelectionPolicy.RejectStartingCoefficients(options.InitialValues IsNot Nothing)
+            Dim search As New RegressionSelectionDesign(input.Model, RegressionAnalysisKind.GeneralizedLinearModel,
+                New RegressionOptions With {.Family = options.Family, .Link = options.Link, .Alpha = options.Alpha,
+                .MaximumIterations = options.MaximumIterations, .Epsilon = options.Epsilon}, cancellation)
+            input = New PreparedGaussianIdentityInput(search.SelectModel(options.Selection, progress:=options.SelectionProgress))
+        End If
         Dim model = input?.Model, design = model?.CountDesign
         If design Is Nothing OrElse design.Effects Is Nothing OrElse design.Effects.IncludeIntercept <> model.IncludesIntercept OrElse
            model.MatrixRank <> model.DesignColumnCount Then
@@ -190,6 +197,7 @@ Public NotInheritable Class GaussianIdentityApplicationService
         Try
             fit.Fit(intercept, starts IsNot Nothing, New GlmCancellationProgress(cancellation))
             cancellation.ThrowIfCancellationRequested()
+            If input.Model.Selection IsNot Nothing Then RegressionSelectionPolicy.VerifyFinal(input.Model.Selection, fit.GetFitEvaluation())
             Return GaussianIdentityReport.Prepare(input, options, fit, ids, prediction)
         Catch ex As OperationCanceledException
             Throw

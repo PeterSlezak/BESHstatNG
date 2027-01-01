@@ -180,6 +180,116 @@ Partial Class UiGLM
         Me.TabControl1.Controls.Add(Me.TabPageLogisticModel)
         Me.TabControl1.Controls.Add(Me.TabPageOptions)
         Me.TabControl1.Controls.Add(Me.TabPageOptions_LinearModel)
+        Me.TabPageSelection = New Windows.Forms.TabPage()
+        Me.ckModelSelection = New Windows.Forms.CheckBox()
+        Me.cbSelectionDirection = New Windows.Forms.ComboBox()
+        Me.cbSelectionCriterion = New Windows.Forms.ComboBox()
+        Me.ckSelectionCustomStart = New Windows.Forms.CheckBox()
+        Me.ckSelectionTrace = New Windows.Forms.CheckBox()
+        Me.numSelectionSteps = New Windows.Forms.NumericUpDown()
+        Me.numSelectionBudget = New Windows.Forms.NumericUpDown()
+        Me.numSelectionPenalty = New Windows.Forms.NumericUpDown()
+        Me.numSelectionEntry = New Windows.Forms.NumericUpDown()
+        Me.numSelectionRemoval = New Windows.Forms.NumericUpDown()
+        Me.gridSelection = New Windows.Forms.DataGridView()
+        Dim directionLabel As New Windows.Forms.Label()
+        Dim criterionLabel As New Windows.Forms.Label()
+        Dim stepsLabel As New Windows.Forms.Label()
+        Dim budgetLabel As New Windows.Forms.Label()
+        Dim penaltyLabel As New Windows.Forms.Label()
+        Dim entryLabel As New Windows.Forms.Label()
+        Dim removalLabel As New Windows.Forms.Label()
+        Dim selectionWarning As New Windows.Forms.Label()
+        CType(Me.gridSelection, System.ComponentModel.ISupportInitialize).BeginInit()
+        Me.TabPageSelection.SuspendLayout()
+        Me.TabPageSelection.Name = "TabPageSelection"
+        Me.TabPageSelection.Text = "Model Selection"
+        Me.TabPageSelection.Size = New System.Drawing.Size(836, 466)
+        Me.TabPageSelection.AutoScroll = True
+        Me.ckModelSelection.Name = "ckModelSelection"
+        Me.ckModelSelection.Text = "Enable stepwise selection"
+        Me.ckModelSelection.SetBounds(14, 11, 220, 22)
+        directionLabel.Text = "Direction"
+        directionLabel.SetBounds(14, 43, 110, 22)
+        Me.cbSelectionDirection.Name = "cbSelectionDirection"
+        Me.cbSelectionDirection.DropDownStyle = Windows.Forms.ComboBoxStyle.DropDownList
+        Me.cbSelectionDirection.Items.AddRange(New Object() {"Forward", "Backward", "Both directions"})
+        Me.cbSelectionDirection.SelectedIndex = 0
+        Me.cbSelectionDirection.SetBounds(122, 40, 170, 25)
+        criterionLabel.Text = "Criterion"
+        criterionLabel.SetBounds(14, 76, 110, 22)
+        Me.cbSelectionCriterion.Name = "cbSelectionCriterion"
+        Me.cbSelectionCriterion.DropDownStyle = Windows.Forms.ComboBoxStyle.DropDownList
+        Me.cbSelectionCriterion.Items.Add("AIC")
+        Me.cbSelectionCriterion.SelectedIndex = 0
+        Me.cbSelectionCriterion.SetBounds(122, 73, 170, 25)
+        stepsLabel.Text = "Accepted steps"
+        stepsLabel.SetBounds(14, 109, 110, 22)
+        Me.numSelectionSteps.Name = "numSelectionSteps"
+        Me.numSelectionSteps.Minimum = 1D
+        Me.numSelectionSteps.Maximum = 1000D
+        Me.numSelectionSteps.Value = 1000D
+        Me.numSelectionSteps.SetBounds(122, 107, 95, 25)
+        budgetLabel.Text = "Candidate fits"
+        budgetLabel.SetBounds(14, 141, 110, 22)
+        Me.numSelectionBudget.Name = "numSelectionBudget"
+        Me.numSelectionBudget.Minimum = 1D
+        Me.numSelectionBudget.Maximum = 10000D
+        Me.numSelectionBudget.Value = 1000D
+        Me.numSelectionBudget.SetBounds(122, 139, 95, 25)
+        penaltyLabel.Text = "Custom k"
+        penaltyLabel.SetBounds(14, 173, 110, 22)
+        Me.numSelectionPenalty.Name = "numSelectionPenalty"
+        Me.numSelectionPenalty.DecimalPlaces = 4
+        Me.numSelectionPenalty.Minimum = 0.0001D
+        Me.numSelectionPenalty.Maximum = 1000000D
+        Me.numSelectionPenalty.Value = 2D
+        Me.numSelectionPenalty.SetBounds(122, 171, 95, 25)
+        entryLabel.Text = "Entry p"
+        entryLabel.SetBounds(14, 205, 110, 22)
+        Me.numSelectionEntry.Name = "numSelectionEntry"
+        Me.numSelectionEntry.DecimalPlaces = 4
+        Me.numSelectionEntry.Minimum = 0.0001D
+        Me.numSelectionEntry.Maximum = 0.9999D
+        Me.numSelectionEntry.Value = 0.05D
+        Me.numSelectionEntry.SetBounds(122, 203, 95, 25)
+        removalLabel.Text = "Removal p"
+        removalLabel.SetBounds(14, 237, 110, 22)
+        Me.numSelectionRemoval.Name = "numSelectionRemoval"
+        Me.numSelectionRemoval.DecimalPlaces = 4
+        Me.numSelectionRemoval.Minimum = 0.0001D
+        Me.numSelectionRemoval.Maximum = 0.9999D
+        Me.numSelectionRemoval.Value = 0.1D
+        Me.numSelectionRemoval.SetBounds(122, 235, 95, 25)
+        Me.ckSelectionTrace.Name = "ckSelectionTrace"
+        Me.ckSelectionTrace.Text = "Include all considered moves"
+        Me.ckSelectionTrace.SetBounds(14, 273, 260, 23)
+        Me.ckSelectionCustomStart.Name = "ckSelectionCustomStart"
+        Me.ckSelectionCustomStart.Text = "Use a custom starting model"
+        Me.ckSelectionCustomStart.SetBounds(317, 11, 330, 23)
+        Me.gridSelection.Name = "gridSelection"
+        Me.gridSelection.SetBounds(317, 40, 490, 255)
+        Me.gridSelection.Anchor = Windows.Forms.AnchorStyles.Top Or Windows.Forms.AnchorStyles.Left Or Windows.Forms.AnchorStyles.Right
+        Me.gridSelection.AllowUserToAddRows = False
+        Me.gridSelection.AllowUserToDeleteRows = False
+        Me.gridSelection.AllowUserToOrderColumns = False
+        Me.gridSelection.RowHeadersVisible = False
+        Me.gridSelection.AutoSizeColumnsMode = Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill
+        Me.gridSelection.Columns.Add(New Windows.Forms.DataGridViewTextBoxColumn() With {
+            .HeaderText = "Term", .ReadOnly = True, .FillWeight = 65.0F, .SortMode = Windows.Forms.DataGridViewColumnSortMode.NotSortable})
+        Me.gridSelection.Columns.Add(New Windows.Forms.DataGridViewCheckBoxColumn() With {.HeaderText = "Protect", .FillWeight = 18.0F})
+        Me.gridSelection.Columns.Add(New Windows.Forms.DataGridViewCheckBoxColumn() With {.HeaderText = "Start", .FillWeight = 17.0F})
+        selectionWarning.Name = "selectionWarning"
+        selectionWarning.SetBounds(14, 318, 785, 76)
+        selectionWarning.Anchor = Windows.Forms.AnchorStyles.Top Or Windows.Forms.AnchorStyles.Left Or Windows.Forms.AnchorStyles.Right
+        selectionWarning.Text = "Stepwise selection is exploratory. The chosen model can change with the sample or starting model. Ordinary p-values and intervals ignore the selection process. Validate predictions on independent data and retain scientifically required variables."
+        Me.TabPageSelection.Controls.AddRange(New Windows.Forms.Control() {Me.ckModelSelection, directionLabel, Me.cbSelectionDirection,
+            criterionLabel, Me.cbSelectionCriterion, stepsLabel, Me.numSelectionSteps, budgetLabel, Me.numSelectionBudget,
+            penaltyLabel, Me.numSelectionPenalty, entryLabel, Me.numSelectionEntry, removalLabel, Me.numSelectionRemoval,
+            Me.ckSelectionTrace, Me.ckSelectionCustomStart, Me.gridSelection, selectionWarning})
+        Me.TabPageSelection.ResumeLayout(False)
+        CType(Me.gridSelection, System.ComponentModel.ISupportInitialize).EndInit()
+        Me.TabControl1.Controls.Add(Me.TabPageSelection)
         Me.TabControl1.Location = New System.Drawing.Point(4, -2)
         Me.TabControl1.Name = "TabControl1"
         Me.TabControl1.SelectedIndex = 0
@@ -986,7 +1096,7 @@ Partial Class UiGLM
         Me.lblDisperisionParameter.Name = "lblDisperisionParameter"
         Me.lblDisperisionParameter.Size = New System.Drawing.Size(228, 16)
         Me.lblDisperisionParameter.TabIndex = 6
-        Me.lblDisperisionParameter.Text = "Dispersion Parameter for NB2 Family"
+        Me.lblDisperisionParameter.Text = "Fixed NB dispersion (blank = 1)"
         '
         'tbPower
         '
@@ -1497,5 +1607,17 @@ Partial Class UiGLM
     Friend WithEvents cbOutputCalibrationTable As Windows.Forms.CheckBox
     Friend WithEvents cbOutputTresholdTable As Windows.Forms.CheckBox
     Friend WithEvents cbPerformClasification As Windows.Forms.CheckBox
+    Friend WithEvents TabPageSelection As Windows.Forms.TabPage
+    Friend WithEvents ckModelSelection As Windows.Forms.CheckBox
+    Friend WithEvents cbSelectionDirection As Windows.Forms.ComboBox
+    Friend WithEvents cbSelectionCriterion As Windows.Forms.ComboBox
+    Friend WithEvents ckSelectionTrace As Windows.Forms.CheckBox
+    Friend WithEvents ckSelectionCustomStart As Windows.Forms.CheckBox
+    Friend WithEvents numSelectionSteps As Windows.Forms.NumericUpDown
+    Friend WithEvents numSelectionBudget As Windows.Forms.NumericUpDown
+    Friend WithEvents numSelectionPenalty As Windows.Forms.NumericUpDown
+    Friend WithEvents numSelectionEntry As Windows.Forms.NumericUpDown
+    Friend WithEvents numSelectionRemoval As Windows.Forms.NumericUpDown
+    Friend WithEvents gridSelection As Windows.Forms.DataGridView
     Friend WithEvents btInterrupt As Windows.Forms.Button
 End Class

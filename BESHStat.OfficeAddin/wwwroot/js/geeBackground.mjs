@@ -117,7 +117,8 @@ export function createGeeBackground(createWorker = workflow => new Worker(workfl
                         return;
                     }
                     case 'fit-progress':
-                        if ((run.workflow !== 'multivariate' && run.workflow !== 'psm') || !run.paged || !run.fit || run.fitFinished ||
+                        const regressionProgress = run.workflow === 'basic-regression';
+                        if ((!regressionProgress && (run.workflow !== 'multivariate' && run.workflow !== 'psm' || !run.paged)) || !run.fit || run.fitFinished ||
                             !Number.isSafeInteger(data.completed) || data.completed <= run.completedFitWork ||
                             data.completed > 10000) { run.invalid(); return; }
                         run.completedFitWork = data.completed;

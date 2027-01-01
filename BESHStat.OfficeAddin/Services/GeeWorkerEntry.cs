@@ -144,6 +144,12 @@ internal static partial class GeeWorkerEntry
 
     private static OutputDocument ComputeBasicRegression(BasicRegressionWorkerRequest request)
     {
+        if (request.Selection is not null && OperatingSystem.IsBrowser())
+        {
+            FitEntered();
+            try { return BasicRegressionWorkerContract.Compute(request, FitProgress); }
+            finally { FitFinished(); }
+        }
         var preceding = CoreServices.Logger;
         CoreServices.Logger = request.Kind switch
         {

@@ -189,6 +189,14 @@ evidence/
 !/BESHStatNG_Help_MkDocs/docs/assets/data/cox-ph-efron-data.csv
 !/BESHStatNG_Help_MkDocs/docs/assets/data/cox-ph-reference.R
 !/BESHStatNG_Help_MkDocs/docs/assets/data/cox-ph-reference.py
+!/BESHStatNG_Help_MkDocs/docs/assets/data/stepwise-linear.csv
+!/BESHStatNG_Help_MkDocs/docs/assets/data/stepwise-binomial.csv
+!/BESHStatNG_Help_MkDocs/docs/assets/data/stepwise-reference.R
+!/BESHStatNG_Help_MkDocs/docs/assets/data/stepwise-reference.py
+!/BESHStatNG_Help_MkDocs/docs/assets/data/stepwise-zip-boundary.csv
+!/BESHStatNG_Help_MkDocs/docs/assets/data/stepwise-zip-count.csv
+!/BESHStatNG_Help_MkDocs/docs/assets/data/stepwise-zip-reference.py
+!/BESHStatNG_Help_MkDocs/docs/assets/data/stepwise-zip-ordered-inflation.csv
 
 # Python caches and local interpreter environments are never source artifacts.
 __pycache__/

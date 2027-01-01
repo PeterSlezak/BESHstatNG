@@ -110,7 +110,7 @@ Public NotInheritable Class NegativeBinomial2ApplicationService
             .AllowRelativeColumnLetters = model.AllowRelativeColumnLetters, .AllowAbsoluteColumnLetters = model.AllowAbsoluteColumnLetters,
             .AllowQuotedVariableNames = model.AllowQuotedVariableNames,
             .MaximumExpandedColumns = Math.Min(16, model.MaximumExpandedColumns),
-            .MinimumCompleteRows = Math.Max(2, model.MinimumCompleteRows), .RejectRankDeficiency = True,
+            .MinimumCompleteRows = Math.Max(2, model.MinimumCompleteRows), .RejectRankDeficiency = Not model.SelectionScope, .SelectionScope = model.SelectionScope,
             .NegativeBinomial2Design = True, .WeightColumnIndex = weightColumn, .OffsetColumnIndex = offsetColumn,
             .Cancellation = cancellation,
             .CellPolicy = New SpreadsheetCellPolicyOptions With {
@@ -123,6 +123,7 @@ Public NotInheritable Class NegativeBinomial2ApplicationService
             Return New SpreadsheetTypedParseResult(Of PreparedNegativeBinomial2Input)(Nothing, New SpreadsheetValidationReport(issues))
         End If
         Dim prepared As New PreparedNegativeBinomial2Input(parsed.Data)
+        If model.SelectionScope Then Return New SpreadsheetTypedParseResult(Of PreparedNegativeBinomial2Input)(prepared, parsed.Validation)
         Dim validation = Validate(prepared, New NegativeBinomial2AnalysisOptions(), cancellation)
         Return If(validation.IsValid,
             New SpreadsheetTypedParseResult(Of PreparedNegativeBinomial2Input)(prepared, parsed.Validation),
@@ -149,6 +150,14 @@ Public NotInheritable Class NegativeBinomial2ApplicationService
                                     Optional cancellation As CancellationToken = Nothing) As SpreadsheetValidationReport
         Try
             options = If(options, New NegativeBinomial2AnalysisOptions())
+            If options.Selection IsNot Nothing Then
+                Try
+                    SelectionDesign(input, options, cancellation).Validate(options.Selection)
+                Catch ex As ArgumentException When Not TypeOf ex Is SpreadsheetInputValidationException
+                    Return RegressionPredictionDesign.Report("regression.selection.scope", ex.Message, "options.selection")
+                End Try
+                Return New SpreadsheetValidationReport(Array.Empty(Of SpreadsheetValidationIssue)())
+            End If
             Bind(input, options, cancellation)
             RegressionPredictionDesign.Prepare(input.Model, options.Prediction, cancellation)
             Return New SpreadsheetValidationReport(Array.Empty(Of SpreadsheetValidationIssue)())
@@ -157,11 +166,26 @@ Public NotInheritable Class NegativeBinomial2ApplicationService
         End Try
     End Function
 
+    Private Shared Function SelectionDesign(input As PreparedNegativeBinomial2Input, options As NegativeBinomial2AnalysisOptions,
+                                            cancellation As CancellationToken) As RegressionSelectionDesign
+        RequireOptions(options)
+        RegressionSelectionPolicy.RejectStartingCoefficients(options.InitialValues IsNot Nothing)
+        If input?.Model?.CountDesign Is Nothing Then
+            Throw Refusal("regression.payload.invalid", "design", "Prepare the upper-scope worksheet design before selecting terms.")
+        End If
+        If Not input.Model.Response.Any(Function(value) value > 0.0R) Then
+            Throw Refusal("negative-binomial-2.no-positive-count", "response", "Include at least one positive count.")
+        End If
+        Return New RegressionSelectionDesign(input.Model, RegressionAnalysisKind.NegativeBinomial2,
+            New RegressionOptions With {.Family = options.Family, .Link = options.Link, .Alpha = options.Alpha,
+                .MaximumIterations = options.MaximumIterations, .Epsilon = options.Epsilon}, cancellation)
+    End Function
+
     Friend Shared Function RunRange(input As SpreadsheetRangeData, options As NegativeBinomial2AnalysisOptions,
                                     cancellation As CancellationToken) As NegativeBinomial2Result
         options = If(options, New NegativeBinomial2AnalysisOptions())
         RequireOptions(options)
-        Dim parsed = Prepare(input, New SpreadsheetModelParseOptions With {.Missing = SpreadsheetIncompleteObservationPolicy.Skip},
+        Dim parsed = Prepare(input, New SpreadsheetModelParseOptions With {.Missing = SpreadsheetIncompleteObservationPolicy.Skip, .SelectionScope = options.Selection IsNot Nothing},
                              cancellation:=cancellation)
         If Not parsed.Success Then Throw New SpreadsheetInputValidationException(parsed.Validation)
         Return Run(parsed.Data, options, cancellation)
@@ -170,6 +194,10 @@ Public NotInheritable Class NegativeBinomial2ApplicationService
     Public Shared Function Run(input As PreparedNegativeBinomial2Input, options As NegativeBinomial2AnalysisOptions,
                                Optional cancellation As CancellationToken = Nothing) As NegativeBinomial2Result
         options = If(options, New NegativeBinomial2AnalysisOptions())
+        If options.Selection IsNot Nothing Then
+            Dim search = SelectionDesign(input, options, cancellation)
+            input = New PreparedNegativeBinomial2Input(search.SelectModel(options.Selection, progress:=options.SelectionProgress))
+        End If
         Dim request = Bind(input, options, cancellation)
         Dim prediction = RegressionPredictionDesign.Prepare(input.Model, options.Prediction, cancellation)
         Dim offset = request.Offset?.Values, weights = request.Weights?.Values, ids = request.Primary.RowIds
@@ -195,6 +223,7 @@ Public NotInheritable Class NegativeBinomial2ApplicationService
                 CoreServices.Logger.Debug("NB2 Office fit finished.")
             End Try
             cancellation.ThrowIfCancellationRequested()
+            If input.Model.Selection IsNot Nothing Then RegressionSelectionPolicy.VerifyFinal(input.Model.Selection, fit.GetSelectionEvaluation())
             Dim result = NegativeBinomial2Report.Prepare(input, options, fit, ids, prediction)
             cancellation.ThrowIfCancellationRequested()
             Return result
@@ -211,15 +240,7 @@ Public NotInheritable Class NegativeBinomial2ApplicationService
             Throw Refusal("regression.payload.invalid", "design", "Validate the NB2 design again before running it.")
         End If
         Dim n = model.ObservationCount, p = model.DesignColumnCount
-        If n < 2 OrElse n > 1024 OrElse p < 1 OrElse p > 16 OrElse n <= p Then
-            Throw Refusal("regression.dimensions", "primary.data", "Use 2 to 1,024 complete rows, 1 to 16 mean parameters and more rows than parameters for NB2.")
-        End If
-        ' The native conditional fit allocates its iteration matrix even with history display disabled.
-        Dim iterationBytes As Long = (CLng(p) + 2L) * (CLng(options.MaximumIterations) + 2L) * 8L
-        If iterationBytes > MaximumIterationWorkspaceBytes Then
-            Throw Refusal("negative-binomial-2.iteration-budget", "options.maximumIterations",
-                "Reduce the iteration limit so the conditional fit workspace uses at most 8 MiB.")
-        End If
+        RequireDimensions(n, p, options.MaximumIterations)
         If (design.Offsets IsNot Nothing AndAlso design.Offsets.Length <> n) OrElse
            (design.Weights IsNot Nothing AndAlso design.Weights.Length <> n) Then
             Throw Refusal("regression.payload.invalid", "design", "Match each offset and prior weight to its response row.")
@@ -288,6 +309,18 @@ Public NotInheritable Class NegativeBinomial2ApplicationService
                     model.SourceRows(witness))
             End If
         Next
+    End Sub
+
+    Friend Shared Sub RequireDimensions(n As Integer, p As Integer, maximumIterations As Integer)
+        If n < 2 OrElse n > 1024 OrElse p < 1 OrElse p > 16 OrElse n <= p Then
+            Throw Refusal("regression.dimensions", "primary.data", "Use 2 to 1,024 complete rows, 1 to 16 mean parameters and more rows than parameters for NB2.")
+        End If
+        ' The native conditional fit allocates its iteration matrix even with history display disabled.
+        Dim iterationBytes As Long = (CLng(p) + 2L) * (CLng(maximumIterations) + 2L) * 8L
+        If iterationBytes > MaximumIterationWorkspaceBytes Then
+            Throw Refusal("negative-binomial-2.iteration-budget", "options.maximumIterations",
+                "Reduce the iteration limit so the conditional fit workspace uses at most 8 MiB.")
+        End If
     End Sub
 
     Private Shared Sub RequireOptions(options As NegativeBinomial2AnalysisOptions)

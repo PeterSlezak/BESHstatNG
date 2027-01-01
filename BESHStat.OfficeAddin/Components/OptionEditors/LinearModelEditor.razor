@@ -68,6 +68,8 @@
     <FormulaBuilder Draft="Spec" Columns="Draft.Columns" />
 }
 
+<StepwiseEditor Draft="Draft" />
+
 @code {
     [Parameter, EditorRequired] public LinearModelOptionDraft Draft { get; set; } = default!;
     private IReadOnlyList<SpecificationColumn> WeightColumns => Draft.Columns.Where(column => column.Index != Spec.Response).ToArray();

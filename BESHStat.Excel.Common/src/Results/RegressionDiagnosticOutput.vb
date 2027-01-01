@@ -33,6 +33,28 @@ Public MustInherit Class RegressionSpreadsheetAnalysisOptions
 
     Private _diagnostics As RegressionDiagnosticOptions = RegressionDiagnosticOptions.None
     Private _prediction As RegressionPredictionRequest
+    Private _selection As BESHStatNG.Core.regression.StepwiseOptions
+    Private _selectionProgress As Action(Of Integer)
+
+    Friend ReadOnly Property SelectionProgress As Action(Of Integer)
+        Get
+            Return _selectionProgress
+        End Get
+    End Property
+
+    Public ReadOnly Property Selection As BESHStatNG.Core.regression.StepwiseOptions
+        Get
+            Return _selection
+        End Get
+    End Property
+
+    Public Function WithSelection(options As BESHStatNG.Core.regression.StepwiseOptions,
+                                  Optional progress As Action(Of Integer) = Nothing) As RegressionSpreadsheetAnalysisOptions
+        Dim copy = DirectCast(MemberwiseClone(), RegressionSpreadsheetAnalysisOptions)
+        copy._selection = options
+        copy._selectionProgress = progress
+        Return copy
+    End Function
     Public ReadOnly Property Diagnostics As RegressionDiagnosticOptions
         Get
             Return _diagnostics

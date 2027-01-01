@@ -205,7 +205,7 @@ Public Class GLM_NB
 
     Private Sub FitPrivateWorkerCandidate(intercept As Integer,
                              Optional bStartParams As Boolean = False,
-                             Optional progress As IProgressReporter = Nothing)
+                             Optional progress As IProgressReporter = Nothing, Optional evaluationOnly As Boolean = False)
         InvalidateTerminalStateCandidate()
         Me.strError = String.Empty
         Try
@@ -218,6 +218,7 @@ Public Class GLM_NB
         Dim selected As NegativeBinomialProfilePoint = NegativeBinomialSelect(intercept, bStartParams, progress)
         Me.pNBglm = selected.Mean
         Me.pbConverged = True
+        If evaluationOnly Then Return
         Me.pIRLSiterations = pNb9Evaluations
         Me.pLastIterDispersionChange = pNb9MaximumJointScore
         ReDim pItInfo(p + 2, 0)
@@ -570,6 +571,32 @@ Public Class GLM_NB
             Return CloneMatrixCandidate(ReadTerminalCandidate().Covariance)
     End Function
 
+    Public Shadows Function FitForEvaluation(includeIntercept As Boolean) As RegressionFitEvaluation
+        Dim worker = CreateWorkerCandidate()
+        Dim observations = worker.pData.GetLength(0)
+        If worker.pWeights.Any(Function(value) value <> 1.0R) Then
+            Return RegressionFitEvaluation.Unavailable(observations, "NB2 selection requires unit weights.")
+        End If
+        worker.profileEvaluationOnly = True
+        worker.FitPrivateWorkerCandidate(If(includeIntercept, 1, 0), evaluationOnly:=True)
+        CoreServices.Regression.ThrowIfCancellationRequested()
+        If Not worker.pbConverged OrElse Not NumericGuards.IsFinite(worker.pNb9WeightedLogLikelihood) Then
+            Return RegressionFitEvaluation.Unavailable(observations, "The NB2 joint profile is unavailable.")
+        End If
+        Return New RegressionFitEvaluation(observations, worker.p, worker.p + 1, worker.pNb9WeightedLogLikelihood)
+    End Function
+
+    Public Function GetSelectionEvaluation() As RegressionFitEvaluation
+        If Not Converged Then Return RegressionFitEvaluation.Unavailable(0, FitAvailabilityCandidate)
+        Dim state = ReadTerminalCandidate()
+        Dim observations = If(state.Means Is Nothing, 0, state.Means.Length)
+        If Not Converged OrElse Not NumericGuards.IsFinite(state.IcA) OrElse Not NumericGuards.IsFinite(state.LL) Then
+            Return RegressionFitEvaluation.Unavailable(observations, "NB2 requires a qualified interior joint fit and unit weights. " & FitAvailabilityCandidate)
+        End If
+        Dim rank = observations - state.Degrees
+        Return New RegressionFitEvaluation(observations, rank, rank + 1, state.LL)
+    End Function
+
     Public Shadows ReadOnly Property LogLikelihood As Double
         Get
             Return ReadLogLikelihoodCore()
@@ -673,6 +700,7 @@ Public Class GLM_NB
     Private Const NegativeBinomialAlphaScoreTolerance As Double = 0.000000000001
     Private Const NegativeBinomialPhysicalAlphaScoreTolerance As Double = 0.000000001
     Private Const NegativeBinomialMaximumEvaluations As Integer = 256
+    Private profileEvaluationOnly As Boolean
     Private pNb9TotalWeight As Double
     Private pNb9WeightedLogLikelihood As Double
     Private pNb9PhysicalAlphaScore As Double
@@ -805,7 +833,11 @@ Public Class GLM_NB
         If Not NegativeBinomialFinite(innerTolerance) OrElse innerTolerance <= 0.0 Then Throw New InvalidOperationException("NB9 scaled inner tolerance unavailable.")
         model.startParams = CloneVectorCandidate(starts)
         model.settingInputs(pAlpha, pMaxiter, innerTolerance)
-        model.Fit(intercept, starts IsNot Nothing)
+        If profileEvaluationOnly Then
+            model.Estimate(intercept, starts IsNot Nothing)
+        Else
+            model.Fit(intercept, starts IsNot Nothing)
+        End If
         If Not model.Converged OrElse model.results Is Nothing OrElse model.mu Is Nothing Then Throw New InvalidOperationException("NB9 initial conditional mean fit failed; grid incomplete at alpha=" & alpha.ToString("R", System.Globalization.CultureInfo.InvariantCulture))
         NegativeBinomialPolishMean(model, alpha)
         Dim betaScore As Double = NegativeBinomialBetaScore(model, alpha)
@@ -984,6 +1016,7 @@ Public Class GLM_NB
         For i As Integer = 0 To n - 1
             model.pFinalWeights(i) = model.pWeights(i) / (model.pLink.deriv(model.mu(i)) ^ 2 * family.Variance(model.mu(i)))
         Next
+        If profileEvaluationOnly Then Return
         Dim covariance As Double(,) = model.computeVarCovar(True)
         For j As Integer = 0 To p - 1
             model.results.Coeffs_SEs(j) = Math.Sqrt(covariance(j, j) * model.CoefficientInferenceScale())

@@ -1,3 +1,4 @@
+using System.Globalization;
 using BESHStatNG.Excel.Common;
 using BESHStatNG.Core;
 
@@ -6,6 +7,190 @@ namespace BESHStat.OfficeAddin.Services;
 /// <summary>Reusable presentation preparation using Common's existing immutable preference snapshot.</summary>
 internal static class OutputPlanPresentation
 {
+    private static readonly IReadOnlyDictionary<string, string> StepwiseReportKeys = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["Direction"] = "StepwiseReportDirection",
+        ["Criterion"] = "StepwiseReportCriterion",
+        ["Convention"] = "StepwiseReportConvention",
+        ["Observations"] = "StepwiseReportObservations",
+        ["Excluded rows"] = "StepwiseReportExcludedRows",
+        ["Final parameters"] = "StepwiseReportFinalParameters",
+        ["Upper terms"] = "StepwiseReportUpperTerms",
+        ["Protected terms"] = "StepwiseReportProtectedTerms",
+        ["Initial terms"] = "StepwiseReportInitialTerms",
+        ["Final formula"] = "StepwiseReportFinalFormula",
+        ["Fit attempts"] = "StepwiseReportFitAttempts",
+        ["Cache hits"] = "StepwiseReportCacheHits",
+        ["Accepted moves"] = "StepwiseReportAcceptedMoves",
+        ["Stopped"] = "StepwiseReportStopped",
+        ["Working sample"] = "StepwiseReportWorkingSample",
+        ["Fixed inflation formula"] = "StepwiseReportInflationFormula",
+        ["Fixed NB dispersion"] = "StepwiseReportFixedDispersion",
+        ["Fixed Power exponent"] = "StepwiseReportFixedPower",
+        ["Omitted trace entries"] = "StepwiseReportOmittedTrace",
+        ["Step"] = "StepwiseReportStep",
+        ["Action"] = "StepwiseReportAction",
+        ["Term"] = "StepwiseReportTerm",
+        ["Term IDs"] = "StepwiseReportTermIds",
+        ["Model"] = "StepwiseReportModel",
+        ["df change"] = "StepwiseReportDegrees",
+        ["Score"] = "StepwiseReportScore",
+        ["Score change"] = "StepwiseReportScoreChange",
+        ["Statistic"] = "StepwiseReportStatistic",
+        ["Status"] = "StepwiseReportStatus",
+        ["Start"] = "StepwiseReportStart",
+        ["Stay"] = "StepwiseReportStay",
+        ["Add"] = "StepwiseReportAdd",
+        ["Drop"] = "StepwiseReportDrop",
+        ["Available"] = "StepwiseReportAvailable",
+        ["Protected term."] = "StepwiseReportProtected",
+        ["Required by a retained term."] = "StepwiseReportHierarchy",
+        ["NoImprovement"] = "StepwiseReportNoImprovement",
+        ["NoLegalMoves"] = "StepwiseReportNoLegalMoves",
+        ["Every compared model uses the same ordered rows and roles."] = "StepwiseReportSameRows",
+        ["Adjusted R-squared"] = "StepwiseAdjustedRSquared",
+        ["Whole-term partial F or likelihood-ratio test"] = "StepwiseReportPartialTest",
+        ["Maximize adjusted R-squared"] = "StepwiseReportMaxAdjusted",
+        ["Minimize negative twice the fitted log likelihood plus penalty. Count all estimable free parameters. NB2 and ZIP comparisons are local."] = "StepwiseReportIcs",
+        ["AICc requires n > K + 1."] = "StepwiseReportAiccSize",
+        ["The criterion is undefined, including zero RSS or unavailable likelihood."] = "StepwiseReportCriterionUndefined",
+        ["A regular finite fit is required for a nested test."] = "StepwiseReportFiniteNested",
+        ["The estimation cohort changed."] = "StepwiseReportCohortChanged",
+        ["The move did not change rank in the expected direction."] = "StepwiseReportRankUnchanged",
+        ["The larger fit is worse than its nested reduced fit."] = "StepwiseReportNestedReversal",
+        ["The nested test is undefined."] = "StepwiseReportNestedUndefined",
+    };
+
+    internal static OutputDocument LocalizeStepwise(OutputDocument document, OfficeStrings? strings)
+    {
+        if (strings?.Culture.TwoLetterISOLanguageName != "sk" ||
+            !document.Artifacts.Any(item => item.Id == "regression-selection-warning")) return document;
+        return new OutputDocument(document.Artifacts.Select(item =>
+        {
+            if (item is OutputDiagnosticArtifact { Code: "regression.selection.exploratory" } warning)
+                return new OutputDiagnosticArtifact(warning.Id, warning.Severity, warning.Code, strings["StepwiseWarning"], warning.FieldPath);
+            if (item is not OutputTableArtifact table) return item;
+            var captionKey = table.Id switch
+            {
+                "table-regression-selection" => "StepwiseTitle",
+                "table-regression-selection-path" => "StepwiseReportPathTitle",
+                "table-regression-selection-trace" => "StepwiseReportTraceTitle",
+                _ => null
+            };
+            if (captionKey is null) return item;
+            var summary = table.Id == "table-regression-selection";
+            var model = table.Model;
+            var cells = (object?[,])model.Values.Clone();
+            var omittedEntries = 0;
+            var caption = strings[captionKey];
+            cells[0, 0] = caption;
+            for (var row = model.TitleRows; row < table.RowCount - model.FooterRows; row++)
+            {
+                if (summary)
+                {
+                    if (cells[row, 0] is string label)
+                    {
+                        cells[row, 0] = TranslateStepwiseLabel(label, strings);
+                        if (label == "Direction" && cells[row, 1] is string direction) cells[row, 1] = strings["Stepwise" + direction];
+                        if (label == "Criterion" && cells[row, 1] is string criterion) cells[row, 1] = LocalizeCriterion(criterion, strings);
+                        if (label is "Convention" or "Stopped" or "Working sample") cells[row, 1] = TranslateStepwiseLabel(cells[row, 1], strings);
+                        if (label == "Omitted trace entries" && cells[row, 1] is int count) omittedEntries = count;
+                    }
+                }
+                else if (row < model.TitleRows + model.HeaderTopRows)
+                {
+                    for (var col = 0; col < table.ColumnCount; col++) cells[row, col] = TranslateStepwiseLabel(cells[row, col], strings);
+                }
+                else
+                {
+                    cells[row, 1] = TranslateStepwiseLabel(cells[row, 1], strings);
+                    cells[row, 12] = cells[row, 12] is string reason && reason.StartsWith("Requires ", StringComparison.Ordinal)
+                        ? strings.Format("StepwiseReportRequires", reason["Requires ".Length..])
+                        : TranslateStepwiseLabel(cells[row, 12], strings);
+                }
+            }
+            for (var row = table.RowCount - model.FooterRows; row < table.RowCount; row++)
+            {
+                for (var col = 0; col < table.ColumnCount; col++)
+                {
+                    if (Equals(cells[row, col], RegressionSelection.InferenceWarning)) cells[row, col] = strings["StepwiseWarning"];
+                    else if (omittedEntries > 0 && cells[row, col] is string text &&
+                        text.StartsWith(omittedEntries.ToString(CultureInfo.InvariantCulture) + " further trace entries ", StringComparison.Ordinal))
+                        cells[row, col] = strings.Format("StepwiseReportOmittedDetail", omittedEntries);
+                }
+            }
+            var localized = new ResultTableOutputModel(cells, model.HeaderTopRows, model.HeaderLeftColumns, model.FooterRows,
+                model.PvalueColumns, model.TitleRows, model.IsResultTable, model.PvalueCells);
+            return new OutputTableArtifact(table.Id, localized, caption);
+        }));
+    }
+
+    internal static string LocalizeStepwiseFailure(string message, IReadOnlyList<AnalysisFault> faults, OfficeStrings strings)
+    {
+        if (strings.Culture.TwoLetterISOLanguageName != "sk") return message;
+
+        const string stopPrefix = "regression.selection.stop.";
+        const string reasonPrefix = "regression.selection.reason.";
+        var stop = faults.FirstOrDefault(fault => fault.Code.StartsWith(stopPrefix, StringComparison.Ordinal));
+        var stopCode = stop?.Code[stopPrefix.Length..];
+        if (stopCode is null)
+        {
+            // Previous worker payloads carry only the technical message.
+            const string legacy = "Stepwise comparison incomplete (";
+            var end = message.StartsWith(legacy, StringComparison.Ordinal)
+                ? message.IndexOf(").", legacy.Length, StringComparison.Ordinal) : -1;
+            if (end < 0) return message;
+            stopCode = message[legacy.Length..end];
+        }
+        var key = stopCode switch
+        {
+            "InvalidStart" => "StepwiseReportInvalidStart",
+            "IncompleteNeighborhood" => "StepwiseReportIncompleteNeighborhood",
+            "FitBudget" => "StepwiseReportFitBudget",
+            "StepLimit" => "StepwiseReportStepLimit",
+            "Cycle" => "StepwiseReportCycle",
+            _ => "StepwiseFailureIncomplete"
+        };
+        var parts = new List<string> { strings[key] };
+        if (stopCode is "FitBudget" or "StepLimit" &&
+            int.TryParse(stop?.Message, NumberStyles.None, CultureInfo.InvariantCulture, out var limit))
+            parts.Add(strings.Format("StepwiseFailureLimit", limit));
+
+        foreach (var reason in faults.Where(fault => fault.Code.StartsWith(reasonPrefix, StringComparison.Ordinal)))
+        {
+            var label = reason.FieldPath == "options.selection.start" ? strings["StepwiseReportStart"] : reason.Message;
+            var reasonKey = "StepwiseFailure." + reason.Code[reasonPrefix.Length..];
+            var detail = strings[reasonKey];
+            parts.Add(strings.Format("StepwiseFailureCandidate", label,
+                detail == reasonKey ? strings["StepwiseFailure.fit.unavailable"] : detail));
+        }
+        return string.Join(" ", parts);
+    }
+
+    // The Debug and production WASM globalization payload can lack Slovak numeric conventions.
+    private static readonly NumberFormatInfo SlovakStepwiseNumbers = new() { NumberDecimalSeparator = "," };
+
+    private static object LocalizeCriterion(string criterion, OfficeStrings strings)
+    {
+        const string custom = "Custom k = ", threshold = "Entry ", removal = ", removal ";
+        if (criterion.StartsWith(custom, StringComparison.Ordinal) &&
+            double.TryParse(criterion.AsSpan(custom.Length), NumberStyles.Float, CultureInfo.InvariantCulture, out var penalty))
+            return strings.Format("StepwiseReportCustomValue", penalty.ToString("R", SlovakStepwiseNumbers));
+        if (criterion.StartsWith(threshold, StringComparison.Ordinal))
+        {
+            var separator = criterion.IndexOf(removal, StringComparison.Ordinal);
+            if (separator > threshold.Length &&
+                double.TryParse(criterion.AsSpan(threshold.Length, separator - threshold.Length), NumberStyles.Float, CultureInfo.InvariantCulture, out var enter) &&
+                double.TryParse(criterion.AsSpan(separator + removal.Length), NumberStyles.Float, CultureInfo.InvariantCulture, out var remove))
+                return strings.Format("StepwiseReportThresholdValues",
+                    enter.ToString("R", SlovakStepwiseNumbers), remove.ToString("R", SlovakStepwiseNumbers));
+        }
+        return TranslateStepwiseLabel(criterion, strings) ?? criterion;
+    }
+
+    private static object? TranslateStepwiseLabel(object? value, OfficeStrings strings) =>
+        value is string text && StepwiseReportKeys.TryGetValue(text, out var key) ? strings[key] : value;
+
     internal static OutputDocument LocalizeZipWarning(OutputDocument document, string message)
     {
         return new OutputDocument(document.Artifacts.Select(item =>

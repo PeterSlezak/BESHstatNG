@@ -13,7 +13,30 @@ internal sealed record BasicRegressionWorkerRequest(int Version, GeeWorkerShape 
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BasicGlmOptions? NegativeBinomial2 = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BinomialWorkerOptions? Binomial = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GammaWorkerOptions? Gamma = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ZipWorkerOptions? Zip = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ZipWorkerOptions? Zip = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] StepwiseWorkerOptions? Selection = null);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+internal sealed record StepwiseWorkerOptions(
+    [property: JsonRequired] StepwiseDirection Direction,
+    [property: JsonRequired] StepwiseCriterion Criterion,
+    [property: JsonRequired] string[] Forced, string[]? Start, double Penalty, double Entry, double Removal,
+    [property: JsonRequired] int MaximumSteps, [property: JsonRequired] int FitBudget, bool FullTrace)
+{
+    internal static StepwiseWorkerOptions? Capture(StepwiseOptions? options) => options is null ? null :
+        new(options.Direction, options.Criterion, options.Forced.ToArray(), options.Start?.ToArray(), options.Penalty,
+            options.Entry, options.Removal, options.MaximumSteps, options.FitBudget, options.FullTrace);
+
+    internal StepwiseOptions Bind()
+    {
+        if (Forced is null || InvalidScope(Forced) || Start is not null && InvalidScope(Start))
+            throw new JsonException("Invalid stepwise term identities.");
+        try { return new(Direction, Criterion, Forced, Start, Penalty, Entry, Removal, MaximumSteps, FitBudget, FullTrace); }
+        catch (ArgumentException ex) { throw new JsonException("Invalid stepwise selection options.", ex); }
+    }
+
+    private static bool InvalidScope(string[] ids) => ids.Length > 2048 || ids.Any(id => string.IsNullOrEmpty(id) || id.Length > 2048);
+}
 
 internal sealed record BasicLinearOptions(double Alpha, LinearModelSumOfSquares SumOfSquares, bool Residuals, bool Covariance,
     bool FittedOutput, bool Plots,
@@ -49,7 +72,7 @@ internal static class RegressionWorkerPrediction
     internal static OutputDocument Faults(string id, SpreadsheetValidationReport report) =>
         OutputDocument.FromPreparedAnalysis(new AnalysisResultDocument(id, [], [], null, faults:
             report.Issues.Where(i => i.Severity == SpreadsheetValidationSeverity.Error)
-                .Select(i => new AnalysisFault(i.Code, FaultMessage(id, i), i.FieldPath))));
+                .Select(i => new AnalysisFault(i.Code, FaultMessage(id, i), i.FieldPath)).Concat(report.RelatedFaults)));
 
     private static string FaultMessage(string id, SpreadsheetValidationIssue issue)
     {
@@ -75,6 +98,7 @@ internal static class BasicRegressionWorkerContract
     {
         GeeWorkerContract.ValidateRange(source);
         var shape = model is null ? GeeWorkerShape.Range : GeeWorkerShape.Prepared;
+        if (options.Selection is not null && model is null) throw new JsonException("Stepwise selection requires prepared model roles.");
         var presentation = options.Diagnostics;
         var prediction = options.Prediction?.CopySource();
         var request = options switch
@@ -118,7 +142,9 @@ internal static class BasicRegressionWorkerContract
                             presentation.Fitted, presentation.Plots), gamma.Link)),
             _ => throw new JsonException()
         };
-        return WorksheetWorkerRequest.Create("basic-regression", request, Json.BasicRegressionWorkerRequest);
+        return WorksheetWorkerRequest.Create("basic-regression", request with {
+            Selection = StepwiseWorkerOptions.Capture(options.Selection)
+        }, Json.BasicRegressionWorkerRequest);
     }
 
     internal static BasicRegressionWorkerRequest Decode(string wire)
@@ -133,6 +159,9 @@ internal static class BasicRegressionWorkerContract
     private static BasicRegressionWorkerRequest DecodeRequest(BasicRegressionWorkerRequest? request)
     {
         if (request is not { Version: 1, Source: not null }) throw new JsonException();
+        request.Selection?.Bind();
+        if (request.Selection is not null && request.Kind != BasicRegressionKind.ZeroInflatedPoisson && request.Model is null)
+            throw new JsonException("Stepwise selection requires prepared model roles.");
         if (request.Kind == BasicRegressionKind.ZeroInflatedPoisson)
         {
             if (request.Zip is null || request.Model is not null || request.Linear is not null || request.Count is not null ||
@@ -199,11 +228,11 @@ internal static class BasicRegressionWorkerContract
         zip.ValidateEnvelope();
         if (!Enum.IsDefined(shape)) throw new JsonException();
         var request = new BasicRegressionWorkerRequest(1, shape, BasicRegressionKind.ZeroInflatedPoisson, source, null,
-            prediction, null, null, -1, -1, Zip: zip);
+            prediction, null, null, -1, -1, Zip: zip, Selection: StepwiseWorkerOptions.Capture(options.Selection));
         return WorksheetWorkerRequest.Create("basic-regression", request, Json.BasicRegressionWorkerRequest);
     }
 
-    internal static OutputDocument Compute(BasicRegressionWorkerRequest request)
+    internal static OutputDocument Compute(BasicRegressionWorkerRequest request, Action<int>? progress = null)
     {
         var id = request.Kind switch
         {
@@ -219,8 +248,10 @@ internal static class BasicRegressionWorkerContract
         try
         {
             var prediction = RegressionWorkerPrediction.Bind(request.Prediction);
+            var selection = request.Selection?.Bind();
             if (request.Kind == BasicRegressionKind.ZeroInflatedPoisson)
-                return request.Zip!.Compute(request.Source, request.Shape, prediction);
+                return request.Zip!.Compute(request.Source, request.Shape, prediction, selection, progress);
+            if (request.Model is not null) request.Model.SetSelectionScope(selection is not null);
             RegressionSpreadsheetAnalysisOptions options;
             if (request.Linear is { } linear)
                 options = new LinearModelAnalysisOptions(linear.Alpha, linear.SumOfSquares, linear.Residuals, linear.Covariance,
@@ -260,6 +291,7 @@ internal static class BasicRegressionWorkerContract
             }
             if (request.Model is null)
                 return OutputDocument.FromPreparedAnalysis(SharedAnalysisApplicationService.RunDocument(id, request.Source, options));
+            options = options.WithSelection(selection, progress);
             if (request.Kind == BasicRegressionKind.Linear)
             {
                 var prepared = LinearModelApplicationService.Prepare(request.Source, request.Model, request.Weight, ((LinearModelAnalysisOptions)options).Weighting);

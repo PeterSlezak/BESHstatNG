@@ -3,6 +3,7 @@ Option Strict On
 Imports System
 Imports System.Linq
 Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core.regression
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass, DoNotParallelize>
@@ -54,6 +55,37 @@ Public Class GammaGlmApplicationServiceTests
             Near(2.0R, Table(fit, "mean-ratios")(1, 1))
         End If
         Assert.IsTrue(Table(fit, "iterations").GetLength(0) > 1)
+    End Sub
+
+    <DataTestMethod>
+    <DataRow(1.0R)>
+    <DataRow(1.0E12R)>
+    Public Sub SW7ScaledInverseForecastUsesTheNewRowsActualOffset(scale As Double)
+        Dim offsets = {-0.04R, -0.01R, 0.01R, 0.04R}
+        Dim differences = {-0.02R, 0.01R, 0.02R, -0.01R}
+        Dim training(8, 2) As Object
+        training(0, 0) = "Y" : training(0, 1) = "X" : training(0, 2) = "Offset"
+        For row As Integer = 0 To 7
+            Dim x = If(row < 4, -1.0R, 1.0R), offset = offsets(row Mod 4)
+            training(row + 1, 0) = scale * (1.0R / (0.85R - 0.10R * x + offset) + differences(row Mod 4))
+            training(row + 1, 1) = x
+            training(row + 1, 2) = offset / scale
+        Next
+        Dim forecast = New RegressionPredictionRequest(Range(New Object(,) {{"X", "Offset"}, {0.5R, 0.03R / scale}}, 50))
+        Dim input = Prepare(Range(training), New SpreadsheetModelParseOptions With {.SelectionScope = True}, offsetColumn:=2)
+        Dim options = DirectCast(New GammaGlmAnalysisOptions(covariance:=True, residuals:=True, link:=RegressionLink.Inverse).
+            WithPrediction(forecast).WithSelection(New StepwiseOptions(StepwiseDirection.Forward)), GammaGlmAnalysisOptions)
+        Dim selected = Run(input, options)
+        Assert.AreEqual("1 + X", selected.Input.Model.NormalizedFormula)
+        Assert.AreEqual(0.85R, selected.Coefficients(0) * scale, 1.0E-8R)
+        Assert.AreEqual(-0.10R, selected.Coefficients(1) * scale, 1.0E-8R)
+        Dim predictions = Artifact(selected, "table-regression-new-predictions")
+        Assert.AreEqual(1.0R / 0.83R, CDbl(predictions(1, 3)) / scale, 1.0E-8R)
+        Assert.AreEqual(51, CInt(predictions(1, 1)))
+        Dim ordinary = Run(Prepare(Range(training), New SpreadsheetModelParseOptions(), offsetColumn:=2),
+            DirectCast(options.WithSelection(Nothing), GammaGlmAnalysisOptions))
+        CollectionAssert.AreEqual(ordinary.Fitted.ToArray(), selected.Fitted.ToArray())
+        Assert.AreEqual(CDbl(Artifact(ordinary, "table-regression-new-predictions")(1, 3)), CDbl(predictions(1, 3)))
     End Sub
 
     <TestMethod>

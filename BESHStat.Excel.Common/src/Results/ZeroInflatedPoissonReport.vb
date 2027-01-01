@@ -78,30 +78,15 @@ Friend NotInheritable Class ZeroInflatedPoissonReport
             status = If(fit.HasObservedLikelihood, "finalization-failed", If(fit.EMiterations = 0, "initialization-or-first-step-failed", "em-step-failed"))
             hold = "The native ZIP calculation ended with a component or numerical failure. Review the data, starts and iteration controls."
             warnings.Add(New AnalysisWarning("zero-inflated-poisson.native-error", failure.Message, "output"))
+        ElseIf fit.FitStatus = ZipFitStatus.Boundary Then
+            status = If(fit.FitDiagnostic.StartsWith("ZIP Poisson boundary:", StringComparison.Ordinal), "poisson-boundary", "component-boundary")
+            hold = fit.FitDiagnostic
+        ElseIf Not fit.Converged Then
+            status = If(fit.EMiterations >= options.EmIterations, "em-limit", "em-stopped")
+            hold = If(fit.FitDiagnostic, "The ZIP fit did not establish a stationary interior estimate.")
         ElseIf Not likelihood.HasValue OrElse count Is Nothing OrElse zero Is Nothing Then
             status = "nonfinite"
             hold = "The native ZIP calculation did not return finite coefficients and an observed log likelihood."
-        ElseIf componentWarnings.Length > 0 Then
-            status = "component-warning"
-            hold = "An inner component fit reported a warning. The ZIP estimate and inference are unqualified."
-        ElseIf Not fit.Converged Then
-            status = If(fit.EMiterations > options.EmIterations, "em-limit", "em-stopped")
-            hold = If(status = "em-limit", "The native ZIP fit reached its outer EM iteration limit.",
-                "The native ZIP fit stopped before satisfying its strict observed log-likelihood tolerance.")
-        End If
-        If hold Is Nothing AndAlso InterceptOnlyPoissonBoundary(input) Then
-            status = "poisson-boundary"
-            hold = "For this intercept-only design the observed likelihood is maximized at zero structural-zero probability. The zero logit has no finite estimate."
-        End If
-        If hold Is Nothing Then
-            Dim countDirection = ZeroOnlyDirection(input.CountModel), zeroDirection = ZeroOnlyDirection(input.ZeroModel)
-            If countDirection IsNot Nothing OrElse zeroDirection IsNot Nothing Then
-                status = If(countDirection IsNot Nothing, "count-separation", "zero-separation")
-                hold = If(countDirection IsNot Nothing,
-                    $"A direction through count term '{countDirection}' decreases the count-state means only on observed zeros.",
-                    $"A direction through zero term '{zeroDirection}' increases structural-zero probabilities only on observed zeros.")
-                hold &= " The likelihood increases along that direction without a finite optimum."
-            End If
         End If
         Dim fittedValues As List(Of Object()) = Nothing
         Dim fitted As Double() = Nothing
@@ -390,39 +375,6 @@ Friend NotInheritable Class ZeroInflatedPoissonReport
     Private Shared Function ValidTrainingPrediction(row As Object()) As Boolean
         Return row.All(Function(value) value IsNot Nothing) AndAlso Math.Abs(CDbl(row(3))) <= 700.0R AndAlso
             CDbl(row(2)) > 0.0R AndAlso CDbl(row(2)) < 1.0R
-    End Function
-
-    Private Shared Function InterceptOnlyPoissonBoundary(input As PreparedZeroInflatedPoissonInput) As Boolean
-        If input.CountModel.DesignColumnCount <> 1 OrElse input.ZeroModel.DesignColumnCount <> 1 OrElse
-           Not input.CountModel.IncludesIntercept OrElse Not input.ZeroModel.IncludesIntercept Then Return False
-        Dim offsets = input.Offsets
-        If offsets IsNot Nothing AndAlso offsets.Any(Function(value) value <> offsets(0)) Then Return False
-        Dim y = input.CountModel.Response
-        ' If the observed zero fraction is below the zero probability at the
-        ' ordinary Poisson intercept MLE, the ZIP profile maximizes on pi=0.
-        Return CDbl(y.Count(Function(value) value = 0.0R)) / y.Length <= Math.Exp(-y.Average())
-    End Function
-
-    Private Shared Function ZeroOnlyDirection(model As SpreadsheetModelInput) As String
-        Dim y = model.Response, x = model.DesignMatrix
-        Dim firstPositive = Array.FindIndex(y, Function(value) value > 0.0R)
-        For column As Integer = If(model.IncludesIntercept, 1, 0) To model.DesignColumnCount - 1
-            Dim baseline = If(model.IncludesIntercept, x(firstPositive, column), 0.0R)
-            Dim lower = False, upper = False, touchesPositive = False
-            For row As Integer = 0 To y.Length - 1
-                If x(row, column) = baseline Then Continue For
-                If y(row) > 0.0R Then
-                    touchesPositive = True
-                    Exit For
-                End If
-                lower = lower OrElse x(row, column) < baseline
-                upper = upper OrElse x(row, column) > baseline
-            Next
-            ' With an intercept, change it in the opposite direction so positive rows
-            ' are fixed. All changed rows are zeros and move in the same direction.
-            If Not touchesPositive AndAlso (lower Xor upper) Then Return model.PredictorNames(column)
-        Next
-        Return Nothing
     End Function
 
     Private Shared Function AvailableCoefficients(values As Double(), expected As Integer) As Double()

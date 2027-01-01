@@ -1,6 +1,7 @@
-﻿Option Explicit On
+Option Explicit On
 Option Strict On
 Imports BESHStatNG.Core.WorksheetCompatibility
+Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
@@ -21,6 +22,912 @@ Public Class LinearBinomialRegressionAdapterTests
             Blocks.Add(block)
         End Sub
     End Class
+
+    <DataTestMethod>
+    <DataRow(False)><DataRow(True)>
+    Public Sub WindowsStepwiseFormPublishesSelectedLmThroughDeferredWriter(supplied As Boolean)
+        Dim failure As Exception = Nothing
+        Dim runner As New Threading.Thread(Sub()
+            Try
+                Using form As New UiGLM("Linear Model", CInt(HelpTopic.MultipleLinearRegressionLM))
+                    Dim names = If(supplied, {"Y", "A", "B", "C", "D", "Weight"}, {"Y", "A", "B", "C", "D"})
+                    form.lbY.Items.Add("Y")
+                    If supplied Then
+                        form.lbWeights.Items.Add("Weight")
+                        form.cbLmWeightMethod.SelectedIndex = CInt(LinearModelWeightMethod.Supplied) - 1
+                        form.cbLmWeightScaling.SelectedItem = "Mean = 1"
+                        form.ckLmOutputWeights.Checked = True
+                    End If
+                    For i As Integer = 1 To 4
+                        form.lbSelectedVariables.Items.Add(names(i))
+                        form.lbSelectedVariables.SetSelected(i - 1, True)
+                    Next
+                    Dim add = GetType(UiGLM).GetMethod("btAddEffect_Click", Reflection.BindingFlags.Instance Or Reflection.BindingFlags.NonPublic)
+                    add.Invoke(form, {form.btAddEffect, Global.System.EventArgs.Empty})
+                    Assert.AreEqual(4, form.lbSelectedEffectsList.Items.Count)
+                    Dim cells(16, names.Length - 1) As Object
+                    For col As Integer = 0 To names.Length - 1
+                        cells(0, col) = names(col)
+                    Next
+                    For i As Integer = 0 To 15
+                        Dim a = If((i And 1) = 0, -1, 1), b = If((i And 2) = 0, -1, 1)
+                        Dim c = If((i And 4) = 0, -1, 1), d = If((i And 8) = 0, -1, 1)
+                        cells(i + 1, 0) = 100 + 15 * a + 5 * b + 2 * c + 5 * a * b
+                        cells(i + 1, 1) = a : cells(i + 1, 2) = b : cells(i + 1, 3) = c : cells(i + 1, 4) = d
+                        If supplied Then cells(i + 1, 5) = If(i < 8, 1.0R, 3.0R)
+                    Next
+                    Dim importer As New WindowsImportOperation(1, Function(index) CoreDataTable.FromObjectMatrix(cells, names), Nothing)
+                    Dim data As New glmData With {.bWeights = supplied}
+                    importer.ImportInto(0, data)
+                    Assert.IsFalse(form.ckModelSelection.Checked)
+                    form.ckModelSelection.Checked = True
+                    Dim weights = Array.Empty(Of String)()
+                    Dim render = form.FitLmWorkbook(data, form.CaptureLmOptions(weights), Array.Empty(Of Integer)(), weights)
+                    Dim workbook = render(supplied, supplied)
+                    Dim selected = workbook.ReportSheets.Single(Function(sheet) sheet.Name = "LM")
+                    Dim budget As Long?, required As Long, retained As Long, firstOmitted As String = Nothing
+                    Dim blocks = DeferredWorksheetWorkbook.PlanSheetValues(selected, budget, required, retained, firstOmitted)
+                    Dim published = blocks.Where(Function(block) TypeOf block.Artifact Is OutputTableArtifact).
+                        SelectMany(Function(block) DirectCast(block.Artifact, OutputTableArtifact).Model.Values.Cast(Of Object)()).ToArray()
+                    CollectionAssert.Contains(published, "Model selection")
+                    CollectionAssert.Contains(published, "1 + A + B + C")
+                    CollectionAssert.Contains(published, "Accepted selection path")
+                    Assert.IsNull(firstOmitted)
+                    form.ckModelSelection.Checked = False
+                    form.lbSelectedEffectsList.Items.RemoveAt(3)
+                    Dim ordinaryNames = If(supplied, {"Y", "A", "B", "C", "Weight"}, {"Y", "A", "B", "C"})
+                    Dim ordinaryCells(16, ordinaryNames.Length - 1) As Object
+                    For row As Integer = 0 To 16
+                        For col As Integer = 0 To 3
+                            ordinaryCells(row, col) = cells(row, col)
+                        Next
+                        If supplied Then ordinaryCells(row, 4) = cells(row, 5)
+                    Next
+                    Dim ordinaryData As New glmData With {.bWeights = supplied}
+                    Dim ordinaryImporter As New WindowsImportOperation(1,
+                        Function(index) CoreDataTable.FromObjectMatrix(ordinaryCells, ordinaryNames), Nothing)
+                    ordinaryImporter.ImportInto(0, ordinaryData)
+                    Dim ordinary = form.FitLmWorkbook(ordinaryData, form.CaptureLmOptions(weights),
+                        Array.Empty(Of Integer)(), weights)(supplied, supplied)
+                    AssertNativeNumericParity(NativeSelectionValues(workbook, "LM", omitSelectionTables:=True),
+                        NativeSelectionValues(ordinary, "LM", False))
+                    AssertNativeNumericParity(NativeSelectionValues(workbook, "Data"), NativeSelectionValues(ordinary, "Data", False))
+                    If supplied Then
+                        Dim weightedPlot = workbook.ReportSheets.Single(Function(sheet) sheet.Name = "Weighted residual plot")
+                        Assert.AreEqual(1, weightedPlot.Drawings.Count)
+                        AssertRegressionChartBindings(workbook, ordinary)
+                        Dim dataSheet = workbook.ReportSheets.Single(Function(sheet) sheet.Name = "Data")
+                        Dim dataBlocks = DeferredWorksheetWorkbook.PlanSheetValues(dataSheet, budget, required, retained, firstOmitted)
+                        Dim export = dataBlocks.Select(Function(block) DirectCast(block.Artifact, OutputTableArtifact).Model.Values).
+                            Single(Function(values) Equals(values(0, 0), "Initial fitted response"))
+                        For row As Integer = 1 To 16
+                            Assert.AreEqual(If(row <= 8, 0.5R, 1.5R), CDbl(export(row, 5)), 1.0E-12R)
+                        Next
+                    End If
+                End Using
+            Catch ex As Exception
+                failure = ex
+            End Try
+        End Sub)
+        runner.SetApartmentState(Threading.ApartmentState.STA)
+        runner.Start()
+        Assert.IsTrue(runner.Join(TimeSpan.FromSeconds(30)))
+        If failure IsNot Nothing Then Throw failure
+    End Sub
+
+
+    <DataTestMethod>
+    <DataRow(3)>
+    <DataRow(2)>
+    Public Sub SW7NativeThresholdDeletesBeforeAdditionsAtExactBudget(fitBudget As Integer)
+        RunNativeSelectionOnSta(Sub()
+            Using form As New UiGLM("Linear Model", CInt(HelpTopic.MultipleLinearRegressionLM))
+                Dim names = {"Y", "A", "B", "C", "D"}
+                form.lbY.Items.Add(names(0))
+                For col As Integer = 1 To 4
+                    form.lbSelectedVariables.Items.Add(names(col))
+                    form.lbSelectedVariables.SetSelected(col - 1, True)
+                Next
+                GetType(UiGLM).GetMethod("btAddEffect_Click", Reflection.BindingFlags.Instance Or Reflection.BindingFlags.NonPublic).
+                    Invoke(form, {form.btAddEffect, Global.System.EventArgs.Empty})
+                Dim cells(16, 4) As Object
+                For col As Integer = 0 To 4
+                    cells(0, col) = names(col)
+                Next
+                For row As Integer = 0 To 15
+                    Dim a = If((row And 1) = 0, -1, 1), b = If((row And 2) = 0, -1, 1)
+                    Dim c = If((row And 4) = 0, -1, 1), d = If((row And 8) = 0, -1, 1)
+                    cells(row + 1, 0) = 100 + 15 * a + 5 * b + 2 * c + 5 * a * b
+                    cells(row + 1, 1) = a : cells(row + 1, 2) = b : cells(row + 1, 3) = c : cells(row + 1, 4) = d
+                Next
+                Dim data As New glmData
+                Dim importer As New WindowsImportOperation(1, Function(index) CoreDataTable.FromObjectMatrix(cells, names), Nothing)
+                importer.ImportInto(0, data)
+                form.TabControl1.SelectedTab = form.TabPageSelection
+                form.ckModelSelection.Checked = True
+                GetType(UiGLM).GetMethod("SynchronizeSelectionScope", Reflection.BindingFlags.Instance Or Reflection.BindingFlags.NonPublic).
+                    Invoke(form, Nothing)
+                Assert.AreEqual(4, form.gridSelection.Rows.Count)
+                form.cbSelectionDirection.SelectedIndex = CInt(StepwiseDirection.Both)
+                form.cbSelectionCriterion.SelectedItem = "Significance thresholds"
+                form.ckSelectionCustomStart.Checked = True
+                form.ckSelectionTrace.Checked = True
+                form.numSelectionBudget.Value = fitBudget
+                form.gridSelection.Rows(0).Cells(1).Value = True
+                form.gridSelection.Rows(1).Cells(1).Value = True
+                form.gridSelection.Rows(2).Cells(2).Value = True
+                Dim weights = Array.Empty(Of String)()
+                If fitBudget = 2 Then
+                    Dim refusal = Assert.ThrowsException(Of SpreadsheetInputValidationException)(
+                        Sub() form.FitLmWorkbook(data, form.CaptureLmOptions(weights), Array.Empty(Of Integer)(), weights))
+                    StringAssert.Contains(refusal.Message.ToLowerInvariant(), "budget")
+                    Return
+                End If
+                Dim report = form.FitLmWorkbook(data, form.CaptureLmOptions(weights), Array.Empty(Of Integer)(), weights)(False, False)
+                Dim values = NativeSelectionValues(report, "LM")
+                CollectionAssert.Contains(values, "1 + A + B")
+                Assert.IsFalse(values.Contains("1 + A + B + C + D"))
+                Assert.IsTrue(values.OfType(Of Double)().Any(Function(value) Math.Abs(value - 0.191069649230084R) < 1.0E-10R))
+                Dim summary = report.ReportSheets.Single(Function(sheet) sheet.Name = "LM")
+                Dim budget As Long?, required As Long, retained As Long, omitted As String = Nothing
+                Dim blocks = DeferredWorksheetWorkbook.PlanSheetValues(summary, budget, required, retained, omitted)
+                Dim model = blocks.Select(Function(block) TryCast(block.Artifact, OutputTableArtifact)).
+                    First(Function(table) table IsNot Nothing AndAlso Equals(table.Model.Values(0, 0), "Model selection")).Model.Values
+                Dim metric As Func(Of String, Object) =
+                    Function(label) model(Enumerable.Range(0, model.GetLength(0)).
+                        Single(Function(row) Equals(model(row, 0), label)), 1)
+                Assert.AreEqual(3, CInt(metric("Fit attempts")))
+                Assert.AreEqual(1, CInt(metric("Cache hits")))
+                Assert.AreEqual(1, CInt(metric("Accepted moves")))
+            End Using
+        End Sub)
+    End Sub
+
+    <DataTestMethod>
+    <DataRow("Log", 1.0R, "1 + X", -4.733232740785411R)>
+    <DataRow("Log", 10.0R, "1", 1.1886903962505073R)>
+    <DataRow("Identity", 1.0R, "1 + X", -4.733232740785411R)>
+    <DataRow("Power", 1.0R, "1 + X", -4.733232740785411R)>
+    Public Sub SW4NativeFixedNbPublishesTheQualifiedSelection(link As String, alpha As Double, formula As String, aicDelta As Double)
+        Dim failure As Exception = Nothing
+        Dim runner As New Threading.Thread(Sub()
+            Try
+                Using form As New UiGLM("Generalized Linear Models", CInt(HelpTopic.GeneralizedLinearModelsGLM))
+                    form.cbFamily.SelectedItem = "Negative Binomial"
+                    form.cbLink.SelectedItem = link
+                    If link = "Power" Then form.tbPower.Text = (0.5R).ToString(CultureInfo.CurrentCulture)
+                    form.tbDispersionParameterNB2.Text = alpha.ToString(CultureInfo.CurrentCulture)
+                    form.lbY.Items.Add("Y")
+                    form.lbSelectedVariables.Items.Add("X")
+                    form.lbSelectedVariables.SetSelected(0, True)
+                    Dim add = GetType(UiGLM).GetMethod("btAddEffect_Click", Reflection.BindingFlags.Instance Or Reflection.BindingFlags.NonPublic)
+                    add.Invoke(form, {form.btAddEffect, Global.System.EventArgs.Empty})
+                    Assert.AreEqual(1, form.lbSelectedEffectsList.Items.Count)
+                    Dim cells(16, 1) As Object
+                    Dim counts = {1, 2, 2, 3, 6, 8, 9, 13}
+                    cells(0, 0) = "Y" : cells(0, 1) = "X"
+                    For i As Integer = 0 To 15
+                        cells(i + 1, 0) = counts(i \ 2)
+                        cells(i + 1, 1) = If(i < 8, -1.0R, 1.0R)
+                    Next
+                    Dim importer As New WindowsImportOperation(1,
+                        Function(index) CoreDataTable.FromObjectMatrix(cells, {"Y", "X"}), Nothing)
+                    Dim data As New glmData
+                    importer.ImportInto(0, data)
+                    form.ckModelSelection.Checked = True
+                    form.ckSelectionTrace.Checked = True
+                    form.ckResiduals.Checked = True
+                    form.ckCovarMatrix.Checked = True
+                    Dim workbook = form.PrepareGlmWorkbook(data, False)
+                    Dim report = workbook.ReportSheets.Single(Function(sheet) sheet.Name = "GLM")
+                    Dim budget As Long?, required As Long, retained As Long, omitted As String = Nothing
+                    Dim blocks = DeferredWorksheetWorkbook.PlanSheetValues(report, budget, required, retained, omitted)
+                    Dim published = blocks.Where(Function(block) TypeOf block.Artifact Is OutputTableArtifact).
+                        SelectMany(Function(block) DirectCast(block.Artifact, OutputTableArtifact).Model.Values.Cast(Of Object)()).ToArray()
+                    CollectionAssert.Contains(published, "Fixed NB dispersion")
+                    CollectionAssert.Contains(published, formula)
+                    Assert.IsTrue(published.OfType(Of Double)().Any(Function(value) Math.Abs(value - aicDelta) < 1.0E-8R))
+                    Assert.IsNull(omitted)
+                    form.ckModelSelection.Checked = False
+                    If formula = "1" Then form.lbSelectedEffectsList.Items.Clear()
+                    Dim ordinary = form.PrepareGlmWorkbook(data, False)
+                    AssertNativeNumericParity(NativeSelectionValues(workbook, "GLM", omitSelectionTables:=True),
+                        NativeSelectionValues(ordinary, "GLM", False))
+                    AssertNativeNumericParity(NativeSelectionValues(workbook, "Data"), NativeSelectionValues(ordinary, "Data", False))
+                End Using
+            Catch ex As Exception
+                failure = ex
+            End Try
+        End Sub)
+        runner.SetApartmentState(Threading.ApartmentState.STA)
+        runner.Start()
+        Assert.IsTrue(runner.Join(TimeSpan.FromSeconds(30)))
+        If failure IsNot Nothing Then Throw failure
+    End Sub
+
+    <DataTestMethod>
+    <DataRow("Gaussian", "Identity")>
+    <DataRow("Gaussian", "Log")>
+    <DataRow("Gaussian", "Sqrt")>
+    <DataRow("Gaussian", "Inverse")>
+    <DataRow("Gaussian", "Power")>
+    <DataRow("Gamma", "Inverse")>
+    <DataRow("Gamma", "Log")>
+    <DataRow("Gamma", "Identity")>
+    <DataRow("Gamma", "Sqrt")>
+    <DataRow("Gamma", "Power")>
+    <DataRow("Binomial", "Logit")>
+    <DataRow("Binomial", "Probit")>
+    <DataRow("Binomial", "Log")>
+    <DataRow("Binomial", "Identity")>
+    <DataRow("Poisson", "Log")>
+    <DataRow("Poisson", "Identity")>
+    <DataRow("Poisson", "Sqrt")>
+    <DataRow("Poisson", "Power")>
+    Public Sub SW7NativeGlmSelectionRecordsOrdinaryFinalModels(family As String, link As String)
+        RunNativeSelectionOnSta(Sub()
+            Using form As New UiGLM("Generalized Linear Models", CInt(HelpTopic.GeneralizedLinearModelsGLM))
+                form.cbFamily.SelectedItem = family
+                form.cbLink.SelectedItem = link
+                Assert.AreEqual(link, form.cbLink.SelectedItem)
+                If link = "Power" Then form.tbPower.Text = (0.5R).ToString(CultureInfo.CurrentCulture)
+                AuthorNumericEffect(form)
+                Dim response As Double()
+                Select Case family
+                    Case "Binomial"
+                        response = Enumerable.Range(0, 40).Select(Function(i) If(i Mod 20 < If(i < 20, 5, 15), 1.0R, 0.0R)).ToArray()
+                    Case "Poisson"
+                        response = {0, 1, 1, 2, 2, 3, 0, 4, 5, 6, 8, 9}
+                    Case "Gamma"
+                        response = {1.01R, 1.03R, 1.05R, 1.07R, 1.31R, 1.33R, 1.35R, 1.37R}
+                        If link = "Inverse" Then response = response.Select(Function(value) value * 1.0E12R).ToArray()
+                    Case Else
+                        response = {1, 2, 2, 3, 6, 8, 9, 13}
+                End Select
+                Dim offset = family = "Poisson" AndAlso link = "Log"
+                Dim cells(response.Length, If(offset, 2, 1)) As Object
+                Dim names = If(offset, {"Y", "X", "Offset"}, {"Y", "X"})
+                For col As Integer = 0 To names.Length - 1
+                    cells(0, col) = names(col)
+                Next
+                For row As Integer = 0 To response.Length - 1
+                    cells(row + 1, 0) = response(row)
+                    cells(row + 1, 1) = If(row < response.Length \ 2, -1.0R, 1.0R)
+                    If offset Then cells(row + 1, 2) = If(row Mod 2 = 0, -0.15R, 0.15R)
+                Next
+                Dim importer As New WindowsImportOperation(1, Function(index) CoreDataTable.FromObjectMatrix(cells, names), Nothing)
+                Dim data As New glmData With {.bOffset = offset}
+                importer.ImportInto(0, data)
+                form.ckResiduals.Checked = True
+                form.ckCovarMatrix.Checked = True
+                If family = "Binomial" Then
+                    form.cbPerformClasification.Checked = True
+                    form.cbOutputTresholdTable.Checked = True
+                    form.cbOutputCalibrationTable.Checked = True
+                    form.cbBrierScore.Checked = True
+                End If
+                form.ckModelSelection.Checked = True
+                Dim book = form.PrepareGlmWorkbook(data, False)
+                Dim report = NativeSelectionValues(book, "GLM")
+                CollectionAssert.Contains(report, "1 + X")
+                If family = "Gamma" AndAlso link = "Inverse" Then
+                    Assert.IsTrue(report.OfType(Of Double)().Any(Function(value) Math.Abs(value - 410.2464855944R) < 1.0E-7R))
+                End If
+                Dim fitted = NativeSelectionValues(book, "Data")
+                CollectionAssert.Contains(fitted, "Prediction")
+                If family = "Gamma" AndAlso link = "Inverse" Then
+                    Assert.IsTrue(fitted.OfType(Of Double)().Any(Function(value) Math.Abs(value / 1.0E12R - 1.34R) < 1.0E-8R))
+                End If
+                If offset Then CollectionAssert.Contains(fitted, "Offset")
+                form.ckModelSelection.Checked = False
+                Dim ordinary = form.PrepareGlmWorkbook(data, False)
+                AssertNativeNumericParity(fitted, NativeSelectionValues(ordinary, "Data", False))
+                AssertNativeNumericParity(NativeSelectionValues(book, "GLM", omitSelectionTables:=True),
+                    NativeSelectionValues(ordinary, "GLM", False))
+                If family = "Binomial" Then
+                    AssertNativeNumericParity(NativeSelectionValues(book, "GLM Classification"),
+                        NativeSelectionValues(ordinary, "GLM Classification", False))
+                    Dim drawings = book.ReportSheets.Single(Function(sheet) sheet.Name = "GLM Classification").Drawings
+                    CollectionAssert.AreEqual({"ROC curve", "Calibration plot"}, drawings.Select(Function(chart) chart.Name).ToArray())
+                    AssertRegressionChartBindings(book, ordinary)
+                End If
+            End Using
+        End Sub)
+    End Sub
+
+    <TestMethod>
+    Public Sub SW7NativeNb2RecordsAnInterceptOnlyWinner()
+        RunNativeSelectionOnSta(Sub()
+            Using form As New UiGLM("Negative Binomial Regression", CInt(HelpTopic.NegativeBinomialRegressionNB2))
+                AuthorNumericEffect(form)
+                Dim counts = {0, 0, 1, 3, 6, 0, 1, 2, 7, 10}
+                Dim cells(10, 1) As Object
+                cells(0, 0) = "Y" : cells(0, 1) = "X"
+                For row As Integer = 0 To counts.Length - 1
+                    cells(row + 1, 0) = counts(row)
+                    cells(row + 1, 1) = If(row < 5, -1.0R, 1.0R)
+                Next
+                Dim importer As New WindowsImportOperation(1, Function(index) CoreDataTable.FromObjectMatrix(cells, {"Y", "X"}), Nothing)
+                Dim data As New glmData
+                importer.ImportInto(0, data)
+                form.ckModelSelection.Checked = True
+                form.ckResiduals.Checked = True
+                Dim book = form.PrepareNb2Workbook(data, False)
+                Dim report = NativeSelectionValues(book, "GLM NB2")
+                CollectionAssert.Contains(report, "1")
+                Dim fitted = NativeSelectionValues(book, "Data")
+                CollectionAssert.DoesNotContain(fitted, "X")
+                CollectionAssert.Contains(fitted, "Prediction")
+                Assert.IsTrue(fitted.OfType(Of Double)().Any(Function(value) Math.Abs(value - 3.0R) < 1.0E-8R))
+                form.ckModelSelection.Checked = False
+                form.lbSelectedEffectsList.Items.Clear()
+                Dim ordinary = form.PrepareNb2Workbook(data, False)
+                AssertNativeNumericParity(fitted, NativeSelectionValues(ordinary, "Data", False))
+                AssertNativeNumericParity(NativeSelectionValues(book, "GLM NB2", omitSelectionTables:=True),
+                    NativeSelectionValues(ordinary, "GLM NB2", False))
+            End Using
+        End Sub)
+    End Sub
+
+    <TestMethod>
+    Public Sub SW7NativeZipRecordsTheFixedInflationFormulaAndJointLikelihood()
+        RunNativeSelectionOnSta(Sub()
+            Using form As New UiGLM("Zero-Inflated Poisson Regression", CInt(HelpTopic.ZeroInflatedPoissonRegression))
+                AuthorNumericEffect(form)
+                form.lbSelectedVariablesLogistic.Items.Add("Z")
+                form.lbSelectedVariablesLogistic.SetSelected(0, True)
+                GetType(UiGLM).GetMethod("btAddEffectLogistic_Click", Reflection.BindingFlags.Instance Or Reflection.BindingFlags.NonPublic).
+                    Invoke(form, {form.btAddEffectLogistic, Global.System.EventArgs.Empty})
+                Dim source As Integer()() = {
+                    New Integer() {0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 4},
+                    New Integer() {0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 3},
+                    New Integer() {0, 0, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6},
+                    New Integer() {0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6}}
+                Dim countCells(48, 2) As Object, zeroCells(48, 1) As Object
+                countCells(0, 0) = "Y" : countCells(0, 1) = "X" : countCells(0, 2) = "Offset"
+                zeroCells(0, 0) = "Y" : zeroCells(0, 1) = "Z"
+                For row As Integer = 0 To 47
+                    Dim group = row \ 12
+                    countCells(row + 1, 0) = source(group)(row Mod 12)
+                    zeroCells(row + 1, 0) = countCells(row + 1, 0)
+                    countCells(row + 1, 1) = If(group < 2, -1.0R, 1.0R)
+                    countCells(row + 1, 2) = If(row Mod 2 = 0, -0.15R, 0.15R)
+                    zeroCells(row + 1, 1) = If(group Mod 2 = 0, -1.0R, 1.0R)
+                Next
+                Dim importer As New WindowsImportOperation(2, Function(index)
+                    Return If(index = 0, CoreDataTable.FromObjectMatrix(countCells, {"Y", "X", "Offset"}),
+                           CoreDataTable.FromObjectMatrix(zeroCells, {"Y", "Z"}))
+                End Function, Nothing)
+                Dim count As New glmData With {.bOffset = True}, zero As New glmData
+                importer.ImportInto(0, count)
+                importer.ImportInto(1, zero)
+                form.tbEps.Text = (1.0E-9R).ToString("R", CultureInfo.CurrentCulture)
+                form.tbEMiterations.Text = "300"
+                form.ckModelSelection.Checked = True
+                form.ckResiduals.Checked = True
+                Dim book = form.PrepareZipWorkbook(count, False, zero, False)
+                Dim report = NativeSelectionValues(book, "Zero-Inflated Poisson")
+                CollectionAssert.Contains(report, "1 + X")
+                CollectionAssert.Contains(report, "1 + Z")
+                Assert.IsTrue(report.OfType(Of Double)().Any(Function(value) Math.Abs(value + 74.6780205138694R) < 2.0E-8R))
+                form.ckModelSelection.Checked = False
+                Dim ordinary = form.PrepareZipWorkbook(count, False, zero, False)
+                AssertNativeNumericParity(NativeSelectionValues(book, "Data"), NativeSelectionValues(ordinary, "Data", False))
+                AssertNativeNumericParity(NativeSelectionValues(book, "Zero-Inflated Poisson", omitSelectionTables:=True),
+                    NativeSelectionValues(ordinary, "Zero-Inflated Poisson", False))
+            End Using
+        End Sub)
+    End Sub
+
+    <DataTestMethod>
+    <DataRow(False)><DataRow(True)>
+    Public Sub SW7NativeOwnerQueueCancelsOrClosesWithoutACompletedReport(closeForm As Boolean)
+        RunNativeSelectionOnSta(Sub()
+            Using form As New UiGLM("Generalized Linear Models", CInt(HelpTopic.GeneralizedLinearModelsGLM))
+                form.cbFamily.SelectedItem = "Gaussian"
+                form.cbLink.SelectedItem = "Identity"
+                AuthorNumericEffect(form)
+                Dim cells As Object(,) = {{"Y", "X"}, {1, -1}, {2, -1}, {2, -1}, {3, -1},
+                                          {6, 1}, {8, 1}, {9, 1}, {13, 1}}
+                Dim importer As New WindowsImportOperation(1,
+                    Function(index) CoreDataTable.FromObjectMatrix(cells, {"Y", "X"}), Nothing)
+                Dim data As New glmData
+                importer.ImportInto(0, data)
+                form.ckModelSelection.Checked = True
+                Dim handle = form.Handle
+                Assert.AreNotEqual(IntPtr.Zero, handle)
+                Dim flags = Reflection.BindingFlags.Instance Or Reflection.BindingFlags.NonPublic
+                Dim begin = GetType(UiGLM).GetMethod("BeginRegressionComputation", flags)
+                Dim finish = GetType(UiGLM).GetMethod("EndRegressionComputation", flags)
+                Dim interrupt = GetType(UiGLM).GetMethod("btInterrupt_Click", flags)
+                Dim ownerThread = Threading.Thread.CurrentThread.ManagedThreadId
+                Dim callbackThread = 0
+                begin.Invoke(form, Nothing)
+                Try
+                    form.BeginInvoke(New Action(Sub()
+                        callbackThread = Threading.Thread.CurrentThread.ManagedThreadId
+                        If closeForm Then
+                            form.Close()
+                        Else
+                            interrupt.Invoke(form, {form.btInterrupt, Global.System.EventArgs.Empty})
+                        End If
+                    End Sub))
+                    Assert.ThrowsException(Of OperationCanceledException)(Sub() form.PrepareGlmWorkbook(data, False))
+                    Assert.AreEqual(ownerThread, callbackThread)
+                    Assert.IsFalse(form.IsDisposed)
+                Finally
+                    finish.Invoke(form, Nothing)
+                End Try
+                If closeForm Then
+                    Assert.IsTrue(form.IsDisposed)
+                Else
+                    Dim book = form.PrepareGlmWorkbook(data, False)
+                    CollectionAssert.Contains(NativeSelectionValues(book, "GLM"), "1 + X")
+                    Using retained As New WorksheetReportSession()
+                        Dim stale As Boolean = False
+                        retained.BeginDetachedWorkbook(Sub()
+                            If stale Then Throw New DocumentLifecycleException(DocumentInvalidationReason.SelectionChanged)
+                        End Sub)
+                        retained.CompleteWorkbook(book, Sub() importer.Verify(), Nothing)
+                        Assert.IsTrue(retained.CanReplay())
+                        stale = True
+                        Assert.IsFalse(retained.CanReplay())
+                    End Using
+                End If
+            End Using
+        End Sub)
+    End Sub
+
+    <DataTestMethod>
+    <DataRow("Poisson")>
+    <DataRow("Negative Binomial")>
+    Public Sub SW7NativeCombinedCountBoundaryRefusesInferenceAndSelection(family As String)
+        RunNativeSelectionOnSta(Sub()
+            Using form As New UiGLM("Generalized Linear Models", CInt(HelpTopic.GeneralizedLinearModelsGLM))
+                form.cbFamily.SelectedItem = family
+                form.cbLink.SelectedItem = "Log"
+                form.lbY.Items.Add("Y")
+                For Each term In {"A", "B"}
+                    form.lbSelectedVariables.Items.Add(term)
+                    form.lbSelectedVariables.SetSelected(form.lbSelectedVariables.Items.Count - 1, True)
+                Next
+                GetType(UiGLM).GetMethod("btAddEffect_Click", Reflection.BindingFlags.Instance Or Reflection.BindingFlags.NonPublic).
+                    Invoke(form, {form.btAddEffect, Global.System.EventArgs.Empty})
+                Dim values(8, 3) As Object
+                Dim names = {"Y", "A", "B", "Offset"}
+                Dim counts = {0, 0, 0, 0, 2, 3, 4, 5}
+                For col As Integer = 0 To names.Length - 1
+                    values(0, col) = names(col)
+                Next
+                For row As Integer = 0 To 7
+                    Dim x = If(row < 4, -1, 1)
+                    values(row + 1, 0) = counts(row)
+                    values(row + 1, 1) = row Mod 4
+                    values(row + 1, 2) = row Mod 4 + (x - 1) / 2.0R
+                    values(row + 1, 3) = If(row Mod 2 = 0, -0.15R, 0.15R)
+                Next
+                Dim importer As New WindowsImportOperation(1, Function(index) CoreDataTable.FromObjectMatrix(values, names), Nothing)
+                Dim data As New glmData With {.bOffset = True}
+                importer.ImportInto(0, data)
+                Dim ordinary = NativeSelectionValues(form.PrepareGlmWorkbook(data, False), "GLM", False)
+                Assert.IsTrue(ordinary.OfType(Of String)().Any(Function(value) value.Contains("boundary")))
+                CollectionAssert.DoesNotContain(ordinary, "AIC")
+                form.ckModelSelection.Checked = True
+                form.cbSelectionDirection.SelectedIndex = CInt(StepwiseDirection.Backward)
+                Dim refusal = Assert.ThrowsException(Of SpreadsheetInputValidationException)(Sub() form.PrepareGlmWorkbook(data, False))
+                StringAssert.Contains(refusal.Report.Issues(0).Message, "InvalidStart")
+                StringAssert.Contains(refusal.Report.Issues(0).Message, "finite maximum")
+            End Using
+        End Sub)
+    End Sub
+
+    <DataTestMethod>
+    <DataRow(True)>
+    <DataRow(False)>
+    Public Sub SW8SW9NativeZipRefusesBoundaryAndPublishesInterior(boundary As Boolean)
+        RunNativeSelectionOnSta(Sub()
+            Using form As New UiGLM("Zero-Inflated Poisson Regression", CInt(HelpTopic.ZeroInflatedPoissonRegression))
+                AuthorNumericEffect(form)
+                Dim n = If(boundary, 20, 26)
+                If boundary Then
+                    form.lbSelectedVariablesLogistic.Items.Add("Z")
+                    form.lbSelectedVariablesLogistic.SetSelected(0, True)
+                    GetType(UiGLM).GetMethod("btAddEffectLogistic_Click", Reflection.BindingFlags.Instance Or Reflection.BindingFlags.NonPublic).
+                        Invoke(form, {form.btAddEffectLogistic, Global.System.EventArgs.Empty})
+                End If
+                Dim countCells(n, 1) As Object, zeroCells(n, If(boundary, 1, 0)) As Object
+                countCells(0, 0) = "Y" : countCells(0, 1) = "X"
+                zeroCells(0, 0) = "Y"
+                If boundary Then zeroCells(0, 1) = "Z"
+                For row As Integer = 0 To n - 1
+                    countCells(row + 1, 0) = If(boundary,
+                        If(row = 0 OrElse (row >= 10 AndAlso row < 18), 0, If(row < 10, 1, 2)),
+                        If(row < 12, 0, If(row < 16, 2, If(row < 20, 4, 9))))
+                    countCells(row + 1, 1) = If(boundary, row Mod 2, If(row < 20, 0, 1))
+                    zeroCells(row + 1, 0) = countCells(row + 1, 0)
+                    If boundary Then zeroCells(row + 1, 1) = If(row < 10, -1, 1)
+                Next
+                Dim importer As New WindowsImportOperation(2, Function(index)
+                    Return If(index = 0, CoreDataTable.FromObjectMatrix(countCells, {"Y", "X"}),
+                           CoreDataTable.FromObjectMatrix(zeroCells, If(boundary, {"Y", "Z"}, {"Y"})))
+                End Function, Nothing)
+                Dim count As New glmData(), zero As New glmData()
+                importer.ImportInto(0, count)
+                importer.ImportInto(1, zero)
+                form.ckModelSelection.Checked = True
+                If boundary Then
+                    Dim failure = Assert.ThrowsException(Of SpreadsheetInputValidationException)(
+                        Sub() form.PrepareZipWorkbook(count, False, zero, False))
+                    StringAssert.Contains(failure.Report.Issues(0).Message, "ZIP inflation boundary")
+                Else
+                    Dim book = form.PrepareZipWorkbook(count, False, zero, False)
+                    Dim report = NativeSelectionValues(book, "Zero-Inflated Poisson")
+                    CollectionAssert.Contains(report, "1 + X")
+                    Assert.IsTrue(report.OfType(Of Double)().Any(Function(value) Math.Abs(value - 90.750457116629R) < 2.0E-6R))
+                    form.ckModelSelection.Checked = False
+                    Dim ordinary = form.PrepareZipWorkbook(count, False, zero, False)
+                    AssertNativeNumericParity(NativeSelectionValues(book, "Data"), NativeSelectionValues(ordinary, "Data", False))
+                End If
+            End Using
+        End Sub)
+    End Sub
+
+    <DataTestMethod>
+    <DataRow(True)><DataRow(False)>
+    Public Sub SW12NativeOrderedInflationContrast(boundary As Boolean)
+        RunNativeSelectionOnSta(Sub()
+            Using form As New UiGLM("Zero-Inflated Poisson Regression", CInt(HelpTopic.ZeroInflatedPoissonRegression))
+                AuthorNumericEffect(form)
+                form.lbSelectedVariablesLogistic.Items.Add("Z")
+                form.lbSelectedVariablesLogistic.SetSelected(0, True)
+                GetType(UiGLM).GetMethod("btAddEffectLogistic_Click", Reflection.BindingFlags.Instance Or Reflection.BindingFlags.NonPublic).
+                    Invoke(form, {form.btAddEffectLogistic, Global.System.EventArgs.Empty})
+                Dim values = If(boundary, New Integer() {0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0},
+                    New Integer() {0, 0, 0, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 3, 3, 4, 5, 0})
+                Dim countCells(21, 1) As Object, zeroCells(21, 1) As Object
+                countCells(0, 0) = "Y" : countCells(0, 1) = "X"
+                zeroCells(0, 0) = "Y" : zeroCells(0, 1) = "Z"
+                For row = 0 To 20
+                    countCells(row + 1, 0) = values(row)
+                    countCells(row + 1, 1) = If(row Mod 2 = 0, -1, 1)
+                    zeroCells(row + 1, 0) = values(row)
+                    zeroCells(row + 1, 1) = If(row < 6, -1, If(row < 20, 0, 1))
+                Next
+                Dim importer As New WindowsImportOperation(2, Function(role) If(role = 0,
+                    CoreDataTable.FromObjectMatrix(countCells, {"Y", "X"}), CoreDataTable.FromObjectMatrix(zeroCells, {"Y", "Z"})), Nothing)
+                Dim count As New glmData(), zero As New glmData()
+                importer.ImportInto(0, count)
+                importer.ImportInto(1, zero)
+                form.tbEMiterations.Text = "500"
+                form.ckResiduals.Checked = True
+                form.ckModelSelection.Checked = True
+                If boundary Then
+                    Dim refusal = Assert.ThrowsException(Of SpreadsheetInputValidationException)(
+                        Sub() form.PrepareZipWorkbook(count, False, zero, False))
+                    StringAssert.Contains(refusal.Message, "ordered inflation contrast")
+                Else
+                    Dim selected = form.PrepareZipWorkbook(count, False, zero, False)
+                    Dim valuesWritten As New List(Of Object)
+                    selected.Publish(Nothing, AddressOf importer.Verify, Nothing, recording:=New DeferredRegressionPublication With {
+                        .Confirm = Function(notice) True,
+                        .CurrentOutputLimit = Function() AppGlobals.GetCurrentSettings().WorksheetOutputCells,
+                        .Write = Sub(sheet, entry) valuesWritten.AddRange(DirectCast(entry.Artifact, OutputTableArtifact).Model.Values.Cast(Of Object)())})
+                    Assert.IsTrue(valuesWritten.OfType(Of Double)().Any(Function(value) Math.Abs(value - 66.986656251827R) < 2.0E-7R))
+                End If
+                form.ckModelSelection.Checked = False
+                form.lbSelectedEffectsList.Items.Clear()
+                Dim ordinary = form.PrepareZipWorkbook(count, False, zero, False)
+                Dim report = NativeSelectionValues(ordinary, "Zero-Inflated Poisson", False)
+                If boundary Then
+                    Assert.IsTrue(report.OfType(Of String)().Any(Function(message) message.Contains("ordered inflation contrast")))
+                    Dim writes = 0
+                    Dim refusal = Assert.ThrowsException(Of ArgumentException)(Sub() ordinary.Publish(form, AddressOf importer.Verify, Nothing,
+                        recording:=New DeferredRegressionPublication With {.Write = Sub(sheet, entry) writes += 1}))
+                    StringAssert.Contains(refusal.Message, "ordered inflation contrast")
+                    Assert.AreEqual(0, writes)
+                Else
+                    Assert.IsTrue(report.OfType(Of Double)().Any(Function(value) Math.Abs(value + 30.493328125913R) < 1.0E-7R))
+                End If
+            End Using
+        End Sub)
+    End Sub
+
+    <DataTestMethod, DoNotParallelize>
+    <DataRow("dropped")><DataRow("permuted")><DataRow("omission")><DataRow("role")><DataRow("destination")><DataRow("consent")>
+    Public Sub SW14NativeFreshnessRejectsStalePublicationAndReusesFreshFit(change As String)
+        RunNativeSelectionOnSta(Sub()
+            Dim saved = AppGlobals.gSettings
+            Try
+                AppGlobals.gSettings = New BeshStatNgSettings With {.WorksheetInputCells = 65, .WorksheetOutputCells = 100}
+                Using form As New UiGLM("Linear Model", CInt(HelpTopic.MultipleLinearRegressionLM))
+                    Dim names = {"Y", "A", "B", "C", "D"}
+                    form.lbY.Items.Add("Y")
+                    For col = 1 To 4
+                        form.lbSelectedVariables.Items.Add(names(col))
+                        form.lbSelectedVariables.SetSelected(col - 1, True)
+                    Next
+                    GetType(UiGLM).GetMethod("btAddEffect_Click", Reflection.BindingFlags.Instance Or Reflection.BindingFlags.NonPublic).
+                        Invoke(form, {form.btAddEffect, Global.System.EventArgs.Empty})
+                    Dim contents(16, 4) As Object
+                    For col = 0 To 4
+                        contents(0, col) = names(col)
+                    Next
+                    For row = 0 To 15
+                        Dim a = 2 * (row And 1) - 1, b = 2 * ((row >> 1) And 1) - 1
+                        Dim c = 2 * ((row >> 2) And 1) - 1, d = 2 * ((row >> 3) And 1) - 1
+                        contents(row + 1, 0) = 100 + 15 * a + 5 * b + 2 * c + 5 * a * b
+                        contents(row + 1, 1) = a : contents(row + 1, 2) = b
+                        contents(row + 1, 3) = c : contents(row + 1, 4) = d
+                    Next
+                    If change = "omission" Then contents(4, 4) = Nothing
+                    Dim raw As New RetainedRegressionValues()
+                    Dim read As Func(Of Integer, Integer, Integer, Object) = Function(role, col, row) contents(row - 1, col)
+                    Dim attempts = 0, acquisitions = 0, consentChecks = 0
+                    Dim importerWarning As String = Nothing
+                    Dim writes As New List(Of OutputBlockPlacement)
+                    Using scope = WindowsWorksheetIo.BeginCommand(Function(notice)
+                                                                      StringAssert.Contains(notice, "truncated")
+                                                                      consentChecks += 1
+                                                                      Return change <> "consent"
+                                                                  End Function)
+                        Dim importer As New WindowsImportOperation(1, Function(role)
+                            acquisitions += 1
+                            Dim prefix As WorksheetCellPrefix = Nothing
+                            Dim captured = ExcelDnaDataImporter.ImportLegacySelection("Input!A1:E17",
+                                {"A1:A17", "B1:B17", "C1:C17", "D1:D17", "E1:E17"}, "Input",
+                                Function(col, row) raw.Capture(role, col, row, read(role, col, row)), extract:=prefix)
+                            importerWarning = prefix.Describe("Input!A1:E17")
+                            Return captured
+                        End Function, Nothing, verifyRetainedValues:=Sub() raw.Verify(read))
+                        Dim data As New glmData
+                        importer.ImportInto(0, data)
+                        importer.InputWarning = importerWarning
+                        If change = "consent" Then
+                            Assert.ThrowsException(Of OperationCanceledException)(Sub() importer.ConfirmInput())
+                            Assert.AreEqual(1, consentChecks)
+                            Assert.AreEqual(0, attempts)
+                            Assert.AreEqual(0, writes.Count)
+                            Return
+                        End If
+                        importer.ConfirmInput()
+                        form.ckModelSelection.Checked = True
+                        Dim flags = Array.Empty(Of String)()
+                        attempts += 1
+                        Dim fit = form.FitLmWorkbook(data, form.CaptureLmOptions(flags), Array.Empty(Of Integer)(), flags)
+                        Dim report = fit(False, False)
+                        Dim recorder As New DeferredRegressionPublication With {
+                            .Confirm = Function(notice)
+                                           StringAssert.Contains(notice, RegressionSelection.InferenceWarning)
+                                           Return True
+                                       End Function,
+                            .CurrentOutputLimit = Function() If(change = "destination", 101L, 100L),
+                            .Write = Sub(sheet, entry) writes.Add(entry)}
+                        Using session As New WorksheetReportSession()
+                            Dim rolesChanged As Boolean = False
+                            session.BeginDetachedWorkbook(Sub()
+                                If rolesChanged Then Throw New DocumentLifecycleException(DocumentInvalidationReason.SelectionChanged)
+                            End Sub)
+                            session.CompleteWorkbook(report, importer)
+                            Select Case change
+                                Case "dropped" : contents(2, 4) = 99
+                                Case "permuted"
+                                    For column = 0 To 4
+                                        Dim first = contents(1, column)
+                                        contents(1, column) = contents(2, column)
+                                        contents(2, column) = first
+                                    Next
+                                Case "omission" : contents(4, 4) = -1
+                                Case "role" : rolesChanged = True
+                            End Select
+                            Assert.ThrowsException(Of DocumentLifecycleException)(Sub() session.PublishWorkbook(form, recorder))
+                            Assert.AreEqual(0, writes.Count)
+                            If change = "destination" Then
+                                recorder.CurrentOutputLimit = Function() 100L
+                                session.ProjectWorkbook(fit(False, False))
+                                session.PublishWorkbook(form, recorder)
+                                Assert.IsTrue(writes.Count > 0)
+                                Assert.AreEqual(100L, writes.Sum(Function(block) CLng(block.RowCount) * block.ColumnCount))
+                            End If
+                            Assert.AreEqual(1, acquisitions)
+                            Assert.AreEqual(1, attempts)
+                        End Using
+                    End Using
+                End Using
+            Finally
+                AppGlobals.gSettings = saved
+            End Try
+        End Sub)
+    End Sub
+
+    <TestMethod>
+    Public Sub SW14NativeEditedOffsetRejectsRetainedPoissonPublication()
+        RunNativeSelectionOnSta(Sub()
+            Using form As New UiGLM("Generalized Linear Models", CInt(HelpTopic.GeneralizedLinearModelsGLM))
+                form.cbFamily.SelectedItem = "Poisson"
+                form.cbLink.SelectedItem = "Log"
+                AuthorNumericEffect(form)
+                Dim cells As Object(,) = {{"Y", "X", "Offset"}, {0, -1, -0.15}, {1, -1, 0.15}, {1, -1, -0.15}, {2, -1, 0.15},
+                    {0, 1, -0.15}, {3, 1, 0.15}, {5, 1, -0.15}, {7, 1, 0.15}}
+                Dim values As New RetainedRegressionValues()
+                Dim read As Func(Of Integer, Integer, Integer, Object) = Function(role, column, row) cells(row - 1, column)
+                Dim acquisitions = 0
+                Dim operation As New WindowsImportOperation(1, Function(role)
+                    acquisitions += 1
+                    Return ExcelDnaDataImporter.ImportLegacySelection("Input!A1:C9", {"A1:A9", "B1:B9", "C1:C9"},
+                        "Input", Function(column, row) values.Capture(role, column, row, read(role, column, row)))
+                End Function, Nothing, verifyRetainedValues:=Sub() values.Verify(read))
+                Dim data As New glmData With {.bOffset = True}
+                operation.ImportInto(0, data)
+                form.ckModelSelection.Checked = True
+                Dim report = form.PrepareGlmWorkbook(data, False)
+                Dim writes = 0
+                Dim recorder As New DeferredRegressionPublication With {
+                    .Confirm = Function(notice) True,
+                    .CurrentOutputLimit = Function() AppGlobals.GetCurrentSettings().WorksheetOutputCells,
+                    .Write = Sub(sheet, entry) writes += 1}
+                Using session As New WorksheetReportSession()
+                    session.BeginDetachedWorkbook(AddressOf operation.Verify)
+                    session.CompleteWorkbook(report, operation)
+                    cells(2, 2) = 0.22R
+                    Assert.ThrowsException(Of DocumentLifecycleException)(Sub() session.PublishWorkbook(form, recorder))
+                    Assert.AreEqual(0, writes)
+                    Assert.AreEqual(1, acquisitions)
+                End Using
+            End Using
+        End Sub)
+    End Sub
+
+    Private Shared Sub AssertRegressionChartBindings(selected As DeferredWorksheetWorkbook, ordinary As DeferredWorksheetWorkbook)
+        Dim record = Function(book As DeferredWorksheetWorkbook, mode As String) As String()
+                         Dim lines As New List(Of String)
+                         book.Publish(Nothing, Sub()
+                                              End Sub, Nothing, recording:=New DeferredRegressionPublication With {
+                             .Confirm = Function(notice) True,
+                             .CurrentOutputLimit = Function() AppGlobals.GetCurrentSettings().WorksheetOutputCells,
+                             .Write = Sub(sheet, entry) RecordNativeWorksheetBlock(sheet, mode & "-published", entry),
+                             .Draw = Sub(sheet, drawing)
+                                         drawing.ReplaySeries?.Invoke(Sub(index, kind, name, x, y)
+                                             Assert.AreEqual(x.Length, y.Length)
+                                             Assert.IsTrue(x.All(Function(value) Not Double.IsNaN(value) AndAlso Not Double.IsInfinity(value)))
+                                             Assert.IsTrue(y.All(Function(value) Not Double.IsNaN(value) AndAlso Not Double.IsInfinity(value)))
+                                             Dim key = String.Join("|", sheet, drawing.Name, index.ToString(), kind.ToString(), name)
+                                             Dim full As Func(Of Double, String) = Function(value) value.ToString("R", CultureInfo.InvariantCulture)
+                                             Console.WriteLine(String.Join("|", "SW14 chart", mode, key, String.Join(",", x.Select(full)), String.Join(",", y.Select(full))))
+                                             Dim format As Func(Of Double, String) = Function(value) value.ToString("G10", CultureInfo.InvariantCulture)
+                                             lines.Add(String.Join("|", key, String.Join(",", x.Select(format)), String.Join(",", y.Select(format))))
+                                         End Sub)
+                                     End Sub})
+                         Return lines.ToArray()
+                     End Function
+        Dim actual = record(selected, "selected")
+        Assert.IsTrue(actual.Length > 0)
+        CollectionAssert.AreEqual(record(ordinary, "ordinary"), actual)
+    End Sub
+
+    Private Shared Sub AuthorNumericEffect(form As UiGLM)
+        form.lbY.Items.Add("Y")
+        form.lbSelectedVariables.Items.Add("X")
+        form.lbSelectedVariables.SetSelected(0, True)
+        GetType(UiGLM).GetMethod("btAddEffect_Click", Reflection.BindingFlags.Instance Or Reflection.BindingFlags.NonPublic).
+            Invoke(form, {form.btAddEffect, Global.System.EventArgs.Empty})
+        Assert.AreEqual(1, form.lbSelectedEffectsList.Items.Count)
+    End Sub
+
+    Private Shared Function NativeSelectionValues(book As DeferredWorksheetWorkbook, caption As String,
+                                                  Optional selection As Boolean = True,
+                                                  Optional omitSelectionTables As Boolean = False) As Object()
+        Assert.AreEqual(If(selection, RegressionSelection.InferenceWarning, Nothing), book.TruncatedOutputNotice)
+        Dim sheet = book.ReportSheets.Single(Function(item) item.Name = caption)
+        Dim budget As Long?, required As Long, retained As Long, omitted As String = Nothing
+        Dim blocks = DeferredWorksheetWorkbook.PlanSheetValues(sheet, budget, required, retained, omitted)
+        Assert.IsNull(omitted)
+        Dim mode = If(selection, "selected-planned", "ordinary-planned")
+        For Each block In blocks
+            RecordNativeWorksheetBlock(caption, mode, block)
+        Next
+        Dim tables = blocks.Select(Function(block) TryCast(block.Artifact, OutputTableArtifact)).Where(Function(table) table IsNot Nothing)
+        If omitSelectionTables Then
+            tables = tables.Where(Function(table)
+                Dim heading = TryCast(table.Model.Values(0, 0), String)
+                Return heading <> "Model selection" AndAlso heading <> "Accepted selection path" AndAlso heading <> "Considered moves"
+            End Function)
+        End If
+        Return tables.SelectMany(Function(table) table.Model.Values.Cast(Of Object)()).ToArray()
+    End Function
+
+    Private Shared Sub RecordNativeWorksheetBlock(sheet As String, mode As String, block As OutputBlockPlacement)
+        Dim table = TryCast(block.Artifact, OutputTableArtifact)
+        If table Is Nothing OrElse Not block.IsPlaced Then Return
+        Dim values = table.Model.Values
+        Dim cells As New List(Of String)
+        For row As Integer = 0 To block.RowCount - 1
+            For col As Integer = 0 To block.ColumnCount - 1
+                Dim value = values(row, col)
+                If value Is Nothing Then
+                    cells.Add("Blank:")
+                Else
+                    Dim display = If(TypeOf value Is Double, DirectCast(value, Double).ToString("R", CultureInfo.InvariantCulture), Convert.ToString(value, CultureInfo.InvariantCulture))
+                    cells.Add(value.GetType().Name & ":" & Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(display)))
+                End If
+            Next
+        Next
+        Console.WriteLine(String.Join("|", "SW14 cells", mode, sheet, block.ArtifactId, block.Index.ToString(),
+            block.Bounds.StartRow.ToString(), block.Bounds.StartColumn.ToString(), block.RowCount.ToString(), block.ColumnCount.ToString(),
+            String.Join(",", cells)))
+    End Sub
+
+    Private Shared Sub AssertNativeNumericParity(selected As Object(), ordinary As Object())
+        Assert.AreEqual(ordinary.Length, selected.Length)
+        For i As Integer = 0 To selected.Length - 1
+            If TypeOf ordinary(i) Is Double AndAlso TypeOf selected(i) Is Double Then
+                Dim expected = CDbl(ordinary(i)), actual = CDbl(selected(i))
+                If Double.IsNaN(expected) Then
+                    Assert.IsTrue(Double.IsNaN(actual))
+                ElseIf Not Double.IsInfinity(expected) Then
+                    Assert.AreEqual(expected, actual, 1.0E-8R * Math.Max(1.0R, Math.Abs(expected)), $"cell {i}")
+                Else
+                    Assert.AreEqual(expected, actual)
+                End If
+            ElseIf TypeOf ordinary(i) Is String AndAlso CStr(ordinary(i)).StartsWith("Computational time", StringComparison.Ordinal) Then
+                Assert.IsTrue(TypeOf selected(i) Is String AndAlso CStr(selected(i)).StartsWith("Computational time", StringComparison.Ordinal))
+            Else
+                Assert.AreEqual(ordinary(i), selected(i), $"cell {i}")
+            End If
+        Next
+    End Sub
+
+    Private Shared Sub RunNativeSelectionOnSta(check As Action)
+        Dim failure As Exception = Nothing
+        Dim runner As New Threading.Thread(Sub()
+            Try
+                check()
+            Catch ex As Exception
+                failure = ex
+            End Try
+        End Sub)
+        runner.SetApartmentState(Threading.ApartmentState.STA)
+        runner.Start()
+        Assert.IsTrue(runner.Join(TimeSpan.FromSeconds(30)))
+        If failure IsNot Nothing Then System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw()
+    End Sub
+
+    <TestMethod>
+    Public Sub SW4NativeFixedDispersionControlsValidateOnSta()
+        Dim failure As Exception = Nothing
+        Dim runner As New Threading.Thread(Sub()
+            Try
+                Threading.Thread.CurrentThread.CurrentCulture = CultureInfo.GetCultureInfo("sk-SK")
+                Using form As New UiGLM("Generalized Linear Models", CInt(HelpTopic.GeneralizedLinearModelsGLM))
+                    form.cbFamily.SelectedItem = "Negative Binomial"
+                    form.cbLink.SelectedItem = "Log"
+                    Assert.AreEqual("Negative Binomial", form.cbFamily.SelectedItem)
+                    Dim reader = GetType(UiGLM).GetMethod("ReadRegressionSettings", Reflection.BindingFlags.Instance Or Reflection.BindingFlags.NonPublic)
+                    Dim capture As Func(Of RegressionOptions) =
+                        Function() DirectCast(reader.Invoke(form, {RegressionAnalysisKind.GeneralizedLinearModel}), RegressionOptions)
+                    form.tbDispersionParameterNB2.Text = ""
+                    Assert.AreEqual(1.0R, capture().Dispersion.Value)
+                    form.tbDispersionParameterNB2.Text = "2,5"
+                    Assert.AreEqual(2.5R, capture().Dispersion.Value)
+                    For Each invalid In {"-1", "0", "NaN", "infinity", "invalid"}
+                        form.tbDispersionParameterNB2.Text = invalid
+                        Dim fault = Assert.ThrowsException(Of Reflection.TargetInvocationException)(Sub() capture())
+                        StringAssert.Contains(fault.InnerException.Message.ToLowerInvariant(), "dispersion")
+                    Next
+                    form.tbDispersionParameterNB2.Text = "1"
+                    form.cbLink.SelectedItem = "Power"
+                    form.tbPower.Text = "0"
+                    Dim powerFault = Assert.ThrowsException(Of Reflection.TargetInvocationException)(Sub() capture())
+                    StringAssert.Contains(powerFault.InnerException.Message, "Power exponent")
+                End Using
+            Catch ex As Exception
+                failure = ex
+            End Try
+        End Sub)
+        runner.SetApartmentState(Threading.ApartmentState.STA)
+        runner.Start()
+        Assert.IsTrue(runner.Join(TimeSpan.FromSeconds(30)))
+        If failure IsNot Nothing Then Throw failure
+    End Sub
 
     <DataTestMethod>
     <DataRow(False)><DataRow(True)>

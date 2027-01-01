@@ -136,7 +136,7 @@ Public NotInheritable Class ZeroInflatedPoissonApplicationService
             If Not countParsed.Success OrElse Not zeroParsed.Success Then Return Parsed(Nothing, issues)
             Dim prepared As New PreparedZeroInflatedPoissonInput(countParsed.Data, zeroParsed.Data,
                 count.ResponseColumnIndex, offsetColumn, omissions)
-            Bind(prepared, New ZeroInflatedPoissonAnalysisOptions(), cancellation)
+            If Not count.SelectionScope Then Bind(prepared, New ZeroInflatedPoissonAnalysisOptions(), cancellation)
             Return Parsed(prepared, issues)
         Catch ex As SpreadsheetInputValidationException
             Return New SpreadsheetTypedParseResult(Of PreparedZeroInflatedPoissonInput)(Nothing, ex.Report)
@@ -147,12 +147,32 @@ Public NotInheritable Class ZeroInflatedPoissonApplicationService
                                     Optional cancellation As CancellationToken = Nothing) As SpreadsheetValidationReport
         Try
             options = If(options, New ZeroInflatedPoissonAnalysisOptions())
+            If options.Selection IsNot Nothing Then
+                Try
+                    SelectionDesign(input, options, cancellation).Validate(options.Selection, zero:=input.ZeroModel)
+                Catch ex As ArgumentException When Not TypeOf ex Is SpreadsheetInputValidationException
+                    Return RegressionPredictionDesign.Report("regression.selection.scope", ex.Message, "options.selection")
+                End Try
+                Return New SpreadsheetValidationReport(Array.Empty(Of SpreadsheetValidationIssue)())
+            End If
             Bind(input, options, cancellation)
             ZipPredictionDesign.Prepare(input, options.Prediction, cancellation)
             Return New SpreadsheetValidationReport(Array.Empty(Of SpreadsheetValidationIssue)())
         Catch ex As SpreadsheetInputValidationException
             Return ex.Report
         End Try
+    End Function
+
+    Private Shared Function SelectionDesign(input As PreparedZeroInflatedPoissonInput, options As ZeroInflatedPoissonAnalysisOptions,
+                                            cancellation As CancellationToken) As RegressionSelectionDesign
+        ValidateCohort(input, options, cancellation)
+        RegressionSelectionPolicy.RejectStartingCoefficients(options.CountInitialValues IsNot Nothing OrElse options.ZeroInitialValues IsNot Nothing)
+        If input?.CountModel?.CountDesign Is Nothing Then
+            Throw Refusal("regression.payload.invalid", "design", "Prepare the upper-scope worksheet design before selecting terms.")
+        End If
+        Return New RegressionSelectionDesign(input.CountModel, RegressionAnalysisKind.ZeroInflatedPoisson,
+            New RegressionOptions With {.Alpha = options.Alpha, .MaximumIterations = options.MaximumIterations,
+                    .EmIterations = options.EmIterations, .Epsilon = options.Epsilon}, cancellation)
     End Function
 
     Friend Shared Function RunRange(input As SpreadsheetRangeData, options As ZeroInflatedPoissonAnalysisOptions,
@@ -168,6 +188,11 @@ Public NotInheritable Class ZeroInflatedPoissonApplicationService
     Public Shared Function Run(input As PreparedZeroInflatedPoissonInput, options As ZeroInflatedPoissonAnalysisOptions,
                                Optional cancellation As CancellationToken = Nothing) As ZeroInflatedPoissonResult
         options = If(options, New ZeroInflatedPoissonAnalysisOptions())
+        If options.Selection IsNot Nothing Then
+            Dim search = SelectionDesign(input, options, cancellation)
+            input = New PreparedZeroInflatedPoissonInput(search.SelectModel(options.Selection, zero:=input.ZeroModel, progress:=options.SelectionProgress),
+                input.ZeroModel, input.ResponseColumn, input.OffsetColumn, input.Omissions)
+        End If
         Dim request = Bind(input, options, cancellation)
         Dim prediction = ZipPredictionDesign.Prepare(input, options.Prediction, cancellation)
         Dim fit As New ZeroInflatedPoisson With {
@@ -192,12 +217,15 @@ Public NotInheritable Class ZeroInflatedPoissonApplicationService
                 CoreServices.Logger.Debug("ZIP Office fit finished.")
             End Try
             cancellation.ThrowIfCancellationRequested()
+            If input.CountModel.Selection IsNot Nothing Then
+                RegressionSelectionPolicy.VerifyFinal(input.CountModel.Selection, If(failure Is Nothing, fit.GetSelectionEvaluation(), Nothing))
+            End If
             Return ZeroInflatedPoissonReport.Prepare(input, options, fit, prediction, failure)
         End Using
     End Function
 
-    Private Shared Function Bind(input As PreparedZeroInflatedPoissonInput, options As ZeroInflatedPoissonAnalysisOptions,
-                                 cancellation As CancellationToken) As RegressionRequest
+    Private Shared Sub ValidateCohort(input As PreparedZeroInflatedPoissonInput, options As ZeroInflatedPoissonAnalysisOptions,
+                                 cancellation As CancellationToken)
         cancellation.ThrowIfCancellationRequested()
         RequireOptions(options)
         Dim count = input?.CountModel, zero = input?.ZeroModel
@@ -210,12 +238,7 @@ Public NotInheritable Class ZeroInflatedPoissonApplicationService
             Throw Refusal("zero-inflated-poisson.design", "design",
                 "Validate both designs against one response and source, using an offset only for the count component.")
         End If
-        Dim n = count.ObservationCount, p = count.DesignColumnCount, q = zero.DesignColumnCount
-        Dim workspace = 56.0R * n * n + 32.0R * n * (p + q) + 32.0R * (p + q) * (p + q) +
-            8.0R * ((p + q + 2.0R) * (options.EmIterations + 1.0R) +
-                    (Math.Max(p, q) + 2.0R) * (options.MaximumIterations + 2.0R))
-        If workspace > MaximumWorkspaceBytes Then Throw Refusal("zero-inflated-poisson.workspace", "design",
-            "Reduce the rows, expanded predictors or iteration limits to fit the ZIP workspace.")
+        Dim n = count.ObservationCount
         Dim y = count.Response, z = zero.Response, offsets = input.Offsets
         If (input.OffsetColumn < -1) OrElse ((input.OffsetColumn < 0) <> (offsets Is Nothing)) OrElse
            ((offsets Is Nothing) <> (input.OffsetName Is Nothing)) OrElse
@@ -239,6 +262,25 @@ Public NotInheritable Class ZeroInflatedPoissonApplicationService
         Next
         If Not hasZero OrElse Not hasPositive Then Throw Refusal("zero-inflated-poisson.response-support", "response",
             "ZIP requires both zero and positive counts among the retained observations.")
+        If zero.DesignColumnCount < 1 OrElse zero.DesignColumnCount >= n OrElse zero.MatrixRank <> zero.DesignColumnCount Then
+            Throw Refusal("zero-inflated-poisson.design", "zero.design", "Use an estimable fixed inflation design with positive residual degrees of freedom.")
+        End If
+    End Sub
+
+    Friend Shared Sub RequireWorkspace(n As Integer, p As Integer, q As Integer, inner As Integer, outer As Integer)
+        Dim joint = CDbl(p) + q
+        Dim workspace = 56.0R * n * n + 32.0R * n * joint + 32.0R * joint * joint +
+            8.0R * ((joint + 2.0R) * (outer + 1.0R) + (Math.Max(p, q) + 2.0R) * (inner + 2.0R))
+        If workspace > MaximumWorkspaceBytes Then Throw Refusal("zero-inflated-poisson.workspace", "design",
+            "Reduce the rows, expanded predictors or iteration limits to fit the 64 MiB ZIP workspace.")
+    End Sub
+
+    Private Shared Function Bind(input As PreparedZeroInflatedPoissonInput, options As ZeroInflatedPoissonAnalysisOptions,
+                                 cancellation As CancellationToken) As RegressionRequest
+        ValidateCohort(input, options, cancellation)
+        Dim count = input.CountModel, zero = input.ZeroModel
+        RequireWorkspace(count.ObservationCount, count.DesignColumnCount, zero.DesignColumnCount, options.MaximumIterations, options.EmIterations)
+        Dim y = count.Response, z = zero.Response, offsets = input.Offsets
         Dim countComponent = Component(count, y, options.CountInitialValues, "count")
         Dim zeroComponent = Component(zero, z, options.ZeroInitialValues, "zero")
         Dim vector = If(offsets Is Nothing, Nothing, New RegressionVector(input.OffsetName, offsets, countComponent.RowIds))
@@ -308,7 +350,7 @@ Public NotInheritable Class ZeroInflatedPoissonApplicationService
             .Header = model.Header, .ResponseColumnIndex = model.ResponseColumnIndex,
             .PredictorColumnIndices = model.PredictorColumnIndices?.ToArray(),
             .CategoricalColumnIndices = model.CategoricalColumnIndices?.ToArray(),
-            .FormulaText = model.FormulaText, .IncludeIntercept = model.IncludeIntercept, .Missing = model.Missing,
+            .FormulaText = model.FormulaText, .IncludeIntercept = model.IncludeIntercept, .Missing = model.Missing, .SelectionScope = model.SelectionScope,
             .IgnoreCategoryCase = model.IgnoreCategoryCase, .MinimumCompleteRows = model.MinimumCompleteRows,
             .MaximumExpandedColumns = model.MaximumExpandedColumns,
             .AllowRelativeColumnLetters = model.AllowRelativeColumnLetters,
@@ -333,7 +375,7 @@ Public NotInheritable Class ZeroInflatedPoissonApplicationService
             Enumerable.Range(0, width).Where(Function(i) i <> config.ResponseColumnIndex AndAlso i <> excludedOffset).ToArray()
         config.ZeroInflatedPoissonDesign = True
         config.OffsetColumnIndex = appliedOffset
-        config.RejectRankDeficiency = True
+        config.RejectRankDeficiency = Not config.SelectionScope
         config.MaximumExpandedColumns = Math.Min(2048, config.MaximumExpandedColumns)
         config.Cancellation = cancellation
     End Sub

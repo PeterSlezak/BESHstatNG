@@ -60,7 +60,8 @@ Public Class ExcelDnaDataImporter
                                          Optional collectivePositionalRoles As Boolean = False,
                                          Optional preserveLegacyTypedCells As Boolean = False,
                                          Optional unformattedLegacyRole As Integer = -1,
-                                         Optional preservedLegacyColumns As IReadOnlyCollection(Of Integer) = Nothing) As WindowsImportOperation
+                                         Optional preservedLegacyColumns As IReadOnlyCollection(Of Integer) = Nothing,
+                                         Optional retainRegressionValues As Boolean = False) As WindowsImportOperation
         Try
         Dim allowance = If(runInput, WindowsWorksheetIo.Capture().Input)
         Dim maximum = allowance.Maximum
@@ -127,6 +128,32 @@ Public Class ExcelDnaDataImporter
                 ValidatePhysicalMergeState(area.MergeCells)
             Next
         Next
+        Dim sourceValues = If(retainRegressionValues, New RetainedRegressionValues(), Nothing)
+        Dim readLegacy As Func(Of Integer, Integer, Integer, Object) =
+            Function(role, column, row)
+                Dim cell = ranges(role)(column).Cells.Item(row, 1)
+                If role = unformattedLegacyRole Then
+                    Dim raw = cell.Value2
+                    Return If(ExcelDnaSharedApplicationAdapter.ToSnapshotCell(raw, Nothing, 0, 0).Kind = SpreadsheetCellKind.CellError,
+                              Nothing, raw)
+                End If
+                Return If(preserveLegacyTypedCells, cell.Value2, cell.Value)
+            End Function
+        Dim readCaptured = If(sourceValues Is Nothing, readLegacy,
+            Function(role As Integer, column As Integer, row As Integer) sourceValues.Capture(role, column, row, readLegacy(role, column, row)))
+        Dim verifyRetained As System.Action = Nothing
+        If sourceValues IsNot Nothing Then
+            verifyRetained = Sub()
+                                 verify()
+                                 For role = 0 To ranges.Length - 1
+                                     For column = 0 To ranges(role).Length - 1
+                                         ExcelDnaSharedApplicationAdapter.VerifyReference(identities(role)(column),
+                                             ExcelDnaSharedApplicationAdapter.ToRangeReference(ranges(role)(column)))
+                                     Next
+                                 Next
+                                 sourceValues.Verify(readLegacy, checkpoint)
+                             End Sub
+        End If
         Dim operation As WindowsImportOperation = Nothing
         Dim samples As SpreadsheetRangeData() = Nothing
         Dim admitted As SpreadsheetRangeSetData = Nothing
@@ -158,11 +185,11 @@ Public Class ExcelDnaDataImporter
                         sheets.Any(Function(sheet) Not Object.ReferenceEquals(sheet, sheets(0))) Then
                         Throw New ArgumentException("Select positional model roles on one worksheet.")
                     End If
-                    Dim combined = ranges.SelectMany(Function(role) role).ToArray()
+                    Dim sourceColumns = ranges.SelectMany(Function(role, roleIndex) role.Select(Function(area, column) Tuple.Create(roleIndex, column))).ToArray()
                     Dim extract As WorksheetCellPrefix = Nothing
                     admittedPositional = ImportLegacySelection(String.Join(", ", references),
                         planned.SelectMany(Function(role) role).ToArray(), sheets(0).Name,
-                        Function(column, row) combined(column).Cells.Item(row, 1).Value, verify, elapsed, limits,
+                        Function(column, row) readCaptured(sourceColumns(column).Item1, sourceColumns(column).Item2, row), verify, elapsed, limits,
                         allowance, extract, WindowsWorksheetIo.Identity(book), WindowsWorksheetIo.Identity(sheets(0)))
                     If extract.WasTruncated Then operation.InputWarning = extract.Describe(String.Join(", ", references))
                 End If
@@ -221,15 +248,7 @@ Public Class ExcelDnaDataImporter
             Else
                 Dim prefix As WorksheetCellPrefix = Nothing
                 table = ImportLegacySelection(references(index), planned(index), sheets(index).Name,
-                    Function(column, row)
-                        Dim cell = ranges(index)(column).Cells.Item(row, 1)
-                        If index = unformattedLegacyRole Then
-                            Dim raw = cell.Value2
-                            Return If(ExcelDnaSharedApplicationAdapter.ToSnapshotCell(raw, Nothing, 0, 0).Kind = SpreadsheetCellKind.CellError,
-                                      Nothing, raw)
-                        End If
-                        Return If(preserveLegacyTypedCells, cell.Value2, cell.Value)
-                    End Function, verify, elapsed, limits, allowance, prefix,
+                    Function(column, row) readCaptured(index, column, row), verify, elapsed, limits, allowance, prefix,
                     If(maximum.HasValue, WindowsWorksheetIo.Identity(book), Nothing),
                     If(maximum.HasValue, WindowsWorksheetIo.Identity(sheets(index)), Nothing),
                     preserveLegacyTypedCells, preservedLegacyColumns)
@@ -240,7 +259,7 @@ Public Class ExcelDnaDataImporter
                 ExcelDnaSharedApplicationAdapter.VerifyReference(identities(index)(col), ExcelDnaSharedApplicationAdapter.ToRangeReference(ranges(index)(col)))
             Next
             Return table
-        End Function, verify, planned, elapsed, limits)
+        End Function, verify, planned, elapsed, limits, verifyRetained)
         Return operation
         Catch ex As Runtime.InteropServices.COMException
             Throw New ArgumentException("The selected input workbook or worksheet could not be verified; select the ranges again.", ex)
@@ -575,9 +594,40 @@ End Module
 
 ''' <summary>A single preflighted acquisition. Roles are read at most once; a failure
 ''' or cancellation closes the operation so no later role can expose partial data.</summary>
+Friend NotInheritable Class RetainedRegressionValues
+    Private ReadOnly columns As New Dictionary(Of Tuple(Of Integer, Integer), List(Of Object))
+
+    Friend Function Capture(role As Integer, column As Integer, row As Integer, value As Object) As Object
+        Dim key = Tuple.Create(role, column)
+        Dim values As List(Of Object) = Nothing
+        If Not columns.TryGetValue(key, values) Then
+            values = New List(Of Object)
+            columns.Add(key, values)
+        End If
+        If row <> values.Count + 1 Then Throw New InvalidOperationException("Regression cells must be acquired once in worksheet order.")
+        values.Add(value)
+        Return value
+    End Function
+
+    Friend Sub Verify(read As Func(Of Integer, Integer, Integer, Object), Optional checkpoint As System.Action = Nothing)
+        For Each column In columns
+            For row = 1 To column.Value.Count
+                checkpoint?.Invoke()
+                Dim expected = column.Value(row - 1), actual = read(column.Key.Item1, column.Key.Item2, row)
+                Dim expectedError = TryCast(expected, System.Runtime.InteropServices.ErrorWrapper)
+                Dim actualError = TryCast(actual, System.Runtime.InteropServices.ErrorWrapper)
+                Dim same = If(expectedError IsNot Nothing AndAlso actualError IsNot Nothing,
+                              expectedError.ErrorCode = actualError.ErrorCode, Object.Equals(expected, actual))
+                If Not same Then Throw New DocumentLifecycleException(DocumentInvalidationReason.DocumentChanged)
+            Next
+        Next
+    End Sub
+End Class
+
 Friend NotInheritable Class WindowsImportOperation
     Private ReadOnly acquireTable As Func(Of Integer, CoreDataTable)
     Private ReadOnly checkpoint As System.Action
+    Friend ReadOnly VerifyRetainedValues As System.Action
     Private ReadOnly consumed As Boolean()
     Private ReadOnly plannedSelections As String()()
     Private ReadOnly importedRoles As ImportedRole()
@@ -608,11 +658,13 @@ Friend NotInheritable Class WindowsImportOperation
     End Class
 
     Friend Sub New(count As Integer, acquireTable As Func(Of Integer, CoreDataTable), checkpoint As System.Action,
-                   Optional plannedSelections As String()() = Nothing, Optional elapsedMilliseconds As Func(Of Double) = Nothing, Optional limits As InputSizeLimits = Nothing)
+                   Optional plannedSelections As String()() = Nothing, Optional elapsedMilliseconds As Func(Of Double) = Nothing,
+                   Optional limits As InputSizeLimits = Nothing, Optional verifyRetainedValues As System.Action = Nothing)
         If count < 1 Then Throw New ArgumentOutOfRangeException(NameOf(count))
         If acquireTable Is Nothing Then Throw New ArgumentNullException(NameOf(acquireTable))
         Me.acquireTable = acquireTable
         Me.checkpoint = checkpoint
+        Me.VerifyRetainedValues = verifyRetainedValues
         budget = New InputAcquisitionBudget(limits, elapsedMilliseconds:=elapsedMilliseconds)
         consumed = New Boolean(count - 1) {}
         importedRoles = New ImportedRole(count - 1) {}

@@ -1,5 +1,7 @@
 # Negative Binomial Regression (NB2) in Office
 
+[Stepwise model selection](multiple-linear-regression-lm.md#stepwise-model-selection) compares authored terms on one retained sample. It is off by default. With selection enabled, the estimator checks the actual expanded starting model and each proposed neighbor before fitting. With the intercept off, count the full factor coding. An oversized upper model can still supply a valid reduced start, provided any later candidate also meets the dimension and workspace limits.
+
 Use **Regression → Negative Binomial Regression (NB2, log link)** to model nonnegative integer counts and estimate overdispersion. The workflow fits the log of the expected count and uses the NB2 variance model:
 
 \[

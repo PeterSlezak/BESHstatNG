@@ -51,6 +51,7 @@ Imports System.Linq
     ''' <summary>Immutable snapshot of diagnostic issues returned by a parser.</summary>
     Public NotInheritable Class SpreadsheetValidationReport
         Private ReadOnly _issues As ReadOnlyCollection(Of SpreadsheetValidationIssue)
+        Friend Property RelatedFaults As IReadOnlyList(Of AnalysisFault) = Array.Empty(Of AnalysisFault)()
 
         Public Sub New(issues As IEnumerable(Of SpreadsheetValidationIssue))
             If issues Is Nothing Then Throw New ArgumentNullException(NameOf(issues))

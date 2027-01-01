@@ -1,5 +1,6 @@
 using System.Text.Json;
 using BESHStatNG.Excel.Common;
+using BESHStatNG.Core.regression;
 
 namespace BESHStat.OfficeAddin.Services;
 
@@ -22,11 +23,12 @@ internal sealed record ZipWorkerOptions(SpreadsheetModelParseOptions CountDesign
     private static bool ValidDesign(SpreadsheetModelParseOptions design) =>
         Enum.IsDefined(design.Header) && Enum.IsDefined(design.Missing);
 
-    internal OutputDocument Compute(SpreadsheetRangeData source, GeeWorkerShape shape, RegressionPredictionRequest? prediction)
+    internal OutputDocument Compute(SpreadsheetRangeData source, GeeWorkerShape shape, RegressionPredictionRequest? prediction, StepwiseOptions? selection = null, Action<int>? progress = null)
     {
         var options = new ZeroInflatedPoissonAnalysisOptions(Alpha, Iterations, EmIterations, Tolerance,
             Residuals, Covariance, IterationDetails, CountStarts, ZeroStarts);
-        var execution = options.WithDiagnostics(new(FittedOutput, Plots)).WithPrediction(prediction);
+        CountDesign.SetSelectionScope(selection is not null);
+        var execution = options.WithDiagnostics(new(FittedOutput, Plots)).WithPrediction(prediction).WithSelection(selection, progress);
         if (shape == GeeWorkerShape.Range)
         {
             var rangeOptions = ((ZeroInflatedPoissonAnalysisOptions)execution).WithDesigns(CountDesign, ZeroDesign, CountOffset);

@@ -445,11 +445,12 @@ for (const [label, change] of [
     assertClosed(worker);
 });
 
-test("multivariate fit progress advances only on increasing work and a stalled fit still times out", async t => {
+for (const [workflow, description] of [["multivariate", "multivariate"], ["basic-regression", "stepwise"]]) {
+test(`${description} fit progress advances only on increasing work and a stalled fit still times out`, async t => {
     t.mock.timers.enable({ apis: ["setTimeout"] });
     const f = fixture(30);
     async function fit(id) {
-        const opening = f.beginGeeInput(id, build, "multivariate");
+        const opening = f.beginGeeInput(id, build, workflow);
         const worker = f.workers.at(-1);
         worker.send("ready", { build });
         assert.equal((await opening).code, "gee.worker.ready");
@@ -477,3 +478,4 @@ test("multivariate fit progress advances only on increasing work and a stalled f
     assert.equal((await malformed.pending).code, "gee.worker.protocol");
     assertClosed(malformed.worker);
 });
+}

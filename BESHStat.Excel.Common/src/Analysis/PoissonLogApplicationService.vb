@@ -137,7 +137,7 @@ Public NotInheritable Class PoissonLogApplicationService
             .IncludeIntercept = model.IncludeIntercept, .Missing = model.Missing, .IgnoreCategoryCase = model.IgnoreCategoryCase,
             .AllowRelativeColumnLetters = model.AllowRelativeColumnLetters, .AllowAbsoluteColumnLetters = model.AllowAbsoluteColumnLetters,
             .AllowQuotedVariableNames = model.AllowQuotedVariableNames, .MaximumExpandedColumns = Math.Min(128, model.MaximumExpandedColumns),
-            .MinimumCompleteRows = Math.Max(2, model.MinimumCompleteRows), .RejectRankDeficiency = True,
+            .MinimumCompleteRows = Math.Max(2, model.MinimumCompleteRows), .RejectRankDeficiency = Not model.SelectionScope, .SelectionScope = model.SelectionScope,
             .PoissonLogDesign = True, .WeightColumnIndex = weightColumn, .OffsetColumnIndex = offsetColumn,
             .CellPolicy = New SpreadsheetCellPolicyOptions With {
                 .MissingText = SpreadsheetMissingTextPolicy.BlankOrWhitespaceText, .NumericText = SpreadsheetNumericTextPolicy.Invariant}
@@ -156,7 +156,7 @@ Public NotInheritable Class PoissonLogApplicationService
         Dim design = fittedDesign.CountDesign
         Dim y = fittedDesign.Response
         Dim w = If(design.Weights, Enumerable.Repeat(1.0R, y.Length).ToArray())
-        If y.Length <= fittedDesign.DesignColumnCount + If(fittedDesign.IncludesIntercept, 0, 1) Then
+        If Not model.SelectionScope AndAlso y.Length <= fittedDesign.DesignColumnCount Then
             AddError(issues, "poisson-log.residual-df", "Add complete observations or reduce the design. Core requires more rows than the expanded response and predictor columns.", "design")
         End If
         If Not LinearModelApplicationService.Finite(w.Sum()) OrElse Not LinearModelApplicationService.Finite(y.Zip(w, Function(response, weight) response * weight).Sum()) Then
@@ -167,8 +167,13 @@ Public NotInheritable Class PoissonLogApplicationService
         If design.Offsets IsNot Nothing AndAlso design.Offsets.Any(Function(o) Math.Exp(o) = 0 OrElse Double.IsInfinity(Math.Exp(o))) Then
             AddError(issues, "poisson-log.offset-scale", "The log offset is outside the numeric range supported by the native fit.", "offset")
         End If
-        If HasZeroCountDirection(fittedDesign.DesignMatrix, y, w) Then
-            AddError(issues, "poisson-log.boundary", "A predictor direction affects only zero counts. Its finite Poisson estimate does not exist.", "design")
+        If Not model.SelectionScope AndAlso Not issues.Any(Function(issue) issue.Severity = SpreadsheetValidationSeverity.Error) Then
+            Select Case GLM.QualifyLogCountDesign(fittedDesign.DesignMatrix, y, w, cancellation)
+                Case LogCountFitStatus.Boundary
+                    AddError(issues, "poisson-log.boundary", "A predictor direction affects only zero counts. Its finite Poisson estimate does not exist.", "design")
+                Case LogCountFitStatus.Unresolved
+                    AddError(issues, "poisson-log.unresolved", "The existence of a finite Poisson estimate could not be resolved. Check scale and predictors.", "design")
+            End Select
         End If
         Dim report As New SpreadsheetValidationReport(issues)
         Return New SpreadsheetTypedParseResult(Of PreparedPoissonLogInput)(
@@ -179,7 +184,7 @@ Public NotInheritable Class PoissonLogApplicationService
                                     cancellation As CancellationToken) As GeneralizedLinearModelResult
         options = If(options, New PoissonLogAnalysisOptions())
         RequirePoissonLog(options)
-        Dim parsed = Prepare(input, New SpreadsheetModelParseOptions With {.Missing = SpreadsheetIncompleteObservationPolicy.Skip},
+        Dim parsed = Prepare(input, New SpreadsheetModelParseOptions With {.Missing = SpreadsheetIncompleteObservationPolicy.Skip, .SelectionScope = options.Selection IsNot Nothing},
                              cancellation:=cancellation)
         If Not parsed.Success Then Throw New SpreadsheetInputValidationException(parsed.Validation)
         Return Run(parsed.Data, options, cancellation)
@@ -194,6 +199,13 @@ Public NotInheritable Class PoissonLogApplicationService
             Throw New ArgumentException("Enter an iteration limit from 1 to 10,000.")
         End If
         cancellation.ThrowIfCancellationRequested()
+        If options.Selection IsNot Nothing Then
+            RegressionSelectionPolicy.RejectStartingCoefficients(options.InitialValues IsNot Nothing)
+            Dim search As New RegressionSelectionDesign(input.Model, RegressionAnalysisKind.GeneralizedLinearModel,
+                New RegressionOptions With {.Family = options.Family, .Link = options.Link, .Alpha = options.Alpha,
+                .MaximumIterations = options.MaximumIterations, .Epsilon = options.Epsilon}, cancellation)
+            input = New PreparedPoissonLogInput(search.SelectModel(options.Selection, progress:=options.SelectionProgress), input.Address)
+        End If
         Dim model = input.Model, design = model?.CountDesign
         If design Is Nothing OrElse design.Effects Is Nothing OrElse design.Effects.IncludeIntercept <> model.IncludesIntercept Then
             Throw New ArgumentException("Prepare the Poisson/log design again before running the model.")
@@ -233,6 +245,7 @@ Public NotInheritable Class PoissonLogApplicationService
         Try
             fit.Fit(intercept, starts IsNot Nothing, New GlmCancellationProgress(cancellation))
             cancellation.ThrowIfCancellationRequested()
+            If input.Model.Selection IsNot Nothing Then RegressionSelectionPolicy.VerifyFinal(input.Model.Selection, fit.GetFitEvaluation())
             Return PoissonLogReport.Prepare(input, options, request, fit, prediction)
         Catch ex As OperationCanceledException
             Throw
@@ -250,18 +263,6 @@ Public NotInheritable Class PoissonLogApplicationService
             Throw New ArgumentException("This workflow accepts only the Poisson family with a log link.")
         End If
     End Sub
-
-    ' An individual signed column can certify a recession direction without another fit.
-    ' This check does not claim to diagnose every separation involving combinations of columns.
-    Private Shared Function HasZeroCountDirection(x(,) As Double, y() As Double, w() As Double) As Boolean
-        For j As Integer = 0 To x.GetLength(1) - 1
-            Dim column = j
-            Dim active = Enumerable.Range(0, y.Length).Where(Function(i) w(i) > 0 AndAlso x(i, column) <> 0).ToArray()
-            If active.Length > 0 AndAlso active.All(Function(i) y(i) = 0) AndAlso
-                (active.All(Function(i) x(i, column) > 0) OrElse active.All(Function(i) x(i, column) < 0)) Then Return True
-        Next
-        Return False
-    End Function
 
     Private Shared Sub AddError(issues As List(Of SpreadsheetValidationIssue), code As String, message As String, field As String)
         issues.Add(New SpreadsheetValidationIssue(code, SpreadsheetValidationSeverity.Error, message, field))

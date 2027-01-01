@@ -27,6 +27,59 @@ This add-in fits the model using **OLS** (all weights \(w_i=1\)) or **WLS** (pos
 
 ---
 
+## Stepwise model selection
+
+Stepwise selection is off when you open a regression workflow. In Windows, open **Model Selection** after defining the effects on **Build Model**. In the Office task pane, use **Model selection** below the formula builder. Enable the search and run the analysis through the usual **Calculate** or **Run analysis** button. Review the selection and fitted model before confirming worksheet output.
+
+**Stepwise selection is exploratory. The chosen model can change with the sample or starting model. Ordinary p-values and intervals ignore the selection process. Validate predictions on independent data and retain scientifically required variables.**
+
+- The authored effects form the upper model. **Protect** marks effects that must stay in the model. Forward starts with the protected effects. Backward starts with the whole upper model and considers deletions. Both directions start with the upper model and can add or drop terms at every step. **Use a custom starting model** allows a different starting subset containing all protected effects.
+- A factor or interaction moves as a whole, with all associated design columns. Include the immediate parent effects of every interaction. For example, \(A:B:C\) requires \(A:B\), \(A:C\) and \(B:C\), which in turn require their main effects. For a separate power, include the preceding power. Add missing parents to the authored effects or remove the dependent term. With the intercept off, protect an estimable nonempty lower model.
+- The intercept setting stays fixed. The Windows Power link uses the same finite nonzero exponent for all models. Choose Log for a logarithmic link. An intercept with zero selected effects is a real fitted model. The same observations are used throughout, after applying the selected missing-data policy to all upper effects and fixed roles. A row absent because of a missing upper-model predictor stays absent even if that predictor is dropped.
+- The path reports the starting model, accepted moves, degrees of freedom, scores or tests, and why the search stopped. The optional trace retains up to 5,000 entries, including the unchanged model and considered moves. The summary gives the omitted count. Trace truncation does not interrupt the search. Information criteria and adjusted R² evaluate the full neighborhood before committing a step. An IC difference within \(10^{-8}\) retains the current model, and equally improving moves follow the original effect order.
+- The default limits are 1,000 accepted moves and 1,000 distinct candidate fits. A budget cutoff, an unresolved candidate, an invalid start or a cycle stops the search. Use the diagnostic to revise the model before writing results. Clear supplied coefficient starting values when enabling selection.
+
+### Criteria
+
+For information criteria, the search minimizes \(-2\ell + kK\). AIC uses \(k=2\), BIC uses \(k=\log(n)\), and a custom penalty must be finite and positive. Here \(n\) counts retained independent observations, and \(K\) counts free fitted coefficients and fitted likelihood nuisance parameters. Fixed offsets, known dispersion, fixed link parameters and the covariance display option add no parameters.
+
+For OLS and supplied precision WLS, let \(r\) be the fitted design rank, \(w_i\) the fixed relative precision weights and \(RSS=\sum_i w_i(y_i-\widehat y_i)^2\). The likelihood term is
+
+\[
+-2\ell = n\{\log(2\pi)+1+\log(RSS/n)\}-\sum_i \log(w_i),
+\qquad K=r+1 .
+\]
+
+An arbitrary common rescaling of the weights leaves the score unchanged. A zero residual sum has no finite normal ML fit. R's `extractAIC.lm` uses \(n\log(RSS/n)+kr\); its additive constant is fixed across all candidates in the search. Selection uses the precision likelihood above. The ordinary LM summary retains its historical coefficient-only penalty, and the ordinary GLM fit can report fixed-scale diagnostics.
+
+For linear models, AICc adds \(2K(K+1)/(n-K-1)\) to AIC and requires \(n>K+1\). With an intercept, adjusted \(R^2\) uses \(1-[RSS/(n-r)]/[TSS/(n-1)]\), with centered weighted \(TSS\) for supplied WLS. Gaussian GLMs compare the normal likelihood with the residual variance estimated on the response scale.
+
+**Significance thresholds** use a partial F test for classical LM and fixed precision WLS. For two nested models with rank difference \(q\), it uses \(((RSS_0-RSS_1)/q)/(RSS_1/(n-r_1))\). In supported discrete GLMs it compares \(2(\ell_1-\ell_0)\) to the upper chi-square tail with \(q\) degrees of freedom. The default entry and removal probabilities are 0.05 and 0.10. Moves at a threshold are retained as-is. For bidirectional thresholds, compare all eligible deletions first. Drop the whole term with the largest p-value strictly above the removal cutoff and restart. If no deletion qualifies, compare additions and add the term with the smallest p-value strictly below the entry cutoff. A failed candidate in a required pass makes the search incomplete. HC0–HC3 are available for the final fit under IC or adjusted \(R^2\). The classical F threshold requires model-based covariance.
+
+### GLM selection and weights
+
+| Workflow | Search basis |
+| --- | --- |
+| Gaussian | Normal ML on the response scale. Positive relative precision weights are supported. |
+| Binomial | Individual 0/1 responses. Use the Office logit or probit link, or a supported Windows link. Proportions, arbitrary case weights and grouped trials are unavailable for selection. |
+| Poisson | Full count likelihood with fixed offsets. Office uses log. Windows can use its available links when a fit is identifiable and in-domain. Nonunit prior weights are excluded from selection. A log-link design with a direction that drives zero-count means toward zero while leaving positive-count means fixed has no finite estimate. |
+| Gamma | Unweighted positive responses. Shape \(a\) solves \(\log a-\psi(a)=\operatorname{mean}\{y/\mu-1-\log(y/\mu)\}\) and counts as one parameter. The score uses the full Gamma likelihood with scale \(\mu/a\). It may differ from software reporting criteria at a scale estimate other than ML. Office offers inverse and log. |
+| Negative binomial | The fixed-dispersion Windows workflow uses α = 1 when the dispersion box is blank. Enter a finite positive α to use another value. Every candidate and the final fit use the same α, which is listed in the selection summary and does not add a parameter. For estimated-dispersion NB2 with log link in either host, the dispersion is estimated again per model and counts as one parameter. A finite interior fit is required. |
+| Zero-inflated Poisson | Only count effects can move. Both coefficient blocks are re-estimated jointly under the fixed inflation formula. The two components require intercepts and the fit must have resolved interior likelihood and joint information. The start and every candidate must fit within the ZIP workspace limit. A boundary, unresolved joint score, or singular joint information prevents likelihood comparison. Scores describe the fitted local solution. |
+
+Generated feasible WLS weights are excluded from automatic selection. To analyze them conditionally, fit an ordinary feasible WLS model, export the applied observation weights, then select that column as **Supplied weights** in a new run over the same rows. The comparison and final inference treat the weights as fixed. They omit the uncertainty from estimating weights.
+
+### Reproduce the selection
+
+Download the [linear example](../assets/data/stepwise-linear.csv) or [Bernoulli example](../assets/data/stepwise-binomial.csv). Open the CSV in a disposable workbook. Choose **Y** as the response and **A**, **B**, **C** and **D** as continuous main effects, with the intercept enabled. In the Bernoulli example choose logit. Set **Forward** and leave the protected effects empty.
+
+| Example | AIC path | BIC result |
+| --- | --- | --- |
+| LM, 16 observations | Start, add **A**, add **B**, add **C**. Final coefficients are 100, 15, 5 and 2. | **A+B**. AICc also stops at **A+B**. |
+| Bernoulli logit, 320 observations | Start, add **A**, add **B**. Final AIC is approximately 393.13017. | **A**. BIC is approximately 402.48980. |
+
+The [R reference](../assets/data/stepwise-reference.R) uses explicit scope and `na.fail` across all three directions. The [Python reference](../assets/data/stepwise-reference.py) independently fits and enumerates one-effect moves with NumPy and SciPy. Compare score differences when using R's LM path. At a tie, R may choose a different equally improving move.
+
 ## User interface
 
 ### Office worksheet workflow

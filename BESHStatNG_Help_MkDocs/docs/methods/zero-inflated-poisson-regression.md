@@ -1,5 +1,7 @@
 # Zero-Inflated Poisson Regression
 
+[Stepwise model selection](multiple-linear-regression-lm.md#stepwise-model-selection) compares authored terms on one retained sample. It is off by default. Windows uses the same joint score and information checks as Office. A boundary affecting an inflation group or a diverging contrast can make ordinary standard errors and selection scores unavailable. When qualification is unresolved, the fit likewise withholds regular inference. See the [boundary and interior examples](zero-inflated-poisson-office.md#boundary-and-interior-examples).
+
 **Includes:** ZIP model (Poisson count + logistic inflation part), separate authored effects for the Poisson and Logistic components, categorical factors, polynomial terms, continuous and categorical-factor interactions, EM-style fitting (with iterations/ε), optional starting values for both parts.  
 **Purpose:** Model count data with excess zeros by combining a Poisson model with a separate zero-inflation process.
 

@@ -1,9 +1,16 @@
-﻿Option Explicit On
+Option Explicit On
 Option Strict On
 
 Imports System.Diagnostics
 Imports BESHStatNG.Core.AppInfrastructure
 Imports BESHStatNG.Core.regression
+
+Public Enum ZipFitStatus
+    NotFitted
+    Interior
+    Boundary
+    Unresolved
+End Enum
 
 ''' <summary>
 ''' Zero-Inflated Poisson (ZIP) regression fitted by an EM algorithm combining a Poisson count model and a logistic zero model.
@@ -200,6 +207,14 @@ Public Class ZeroInflatedPoisson
     End Function
 
     ''' <summary>Native Cholesky status for the final joint observed information.</summary>
+    Public Function GetSelectionEvaluation() As RegressionFitEvaluation
+        If Not Converged OrElse Not HasObservedLikelihood OrElse ObservedInformationStatus <> 0 OrElse
+            Not NumericGuards.IsFinite(LogLikelihood) Then
+            Return RegressionFitEvaluation.Unavailable(n, If(FitDiagnostic, "ZIP requires converged interior coefficients and positive definite joint information."))
+        End If
+        Return New RegressionFitEvaluation(n, p_count + p_zero, p_count + p_zero, LogLikelihood)
+    End Function
+
     Public ReadOnly Property ObservedInformationStatus As Integer
         Get
             Return observedInformationStatusCode
@@ -207,6 +222,55 @@ Public Class ZeroInflatedPoisson
     End Property
 
     Private observedInformationStatusCode As Integer
+    Private qualification As ZipFitStatus
+    Private diagnostic As String
+
+    Public ReadOnly Property FitStatus As ZipFitStatus
+        Get
+            Return qualification
+        End Get
+    End Property
+
+    Public ReadOnly Property FitDiagnostic As String
+        Get
+            Return diagnostic
+        End Get
+    End Property
+
+    Private Sub RecordFailure(status As ZipFitStatus, reason As String)
+        qualification = status
+        diagnostic = reason
+        pConverged = False
+        AddComponentWarning(reason)
+    End Sub
+
+    Private Sub ResetFitOutputs()
+        componentWarnings.Clear()
+        observedLikelihoodAvailable = False
+        observedInformationStatusCode = -1
+        qualification = ZipFitStatus.NotFitted
+        diagnostic = Nothing
+        pConverged = False
+        pEMiterations = 0
+        CompTime = 0.0R
+        pLastIterLLchange = Double.NaN
+        pLogLikelihood = Double.NaN
+        pFinalDeviance = Double.NaN
+        pPredicted = Nothing
+        pPredicted_Count = Nothing
+        pPredicted_Zero = Nothing
+        pLinPred_Count = Nothing
+        pLinPred_Zero = Nothing
+        pHessianMat = Nothing
+        pItInfo = Nothing
+        pRaw_res = Nothing
+        pPearsChisq_res = Nothing
+        pFinalZeroModel = Nothing
+        ZIPmodelInfo = Nothing
+        pY0count = Nothing
+        resultsPoisson = New LMresult()
+        resultsLogistic = New LMresult()
+    End Sub
 
     ''' <summary>Rows are zero coefficients, count coefficients, likelihood and absolute likelihood change.</summary>
     Public Function CopyIterationHistory() As Double(,)
@@ -321,6 +385,22 @@ Public Class ZeroInflatedPoisson
                            Optional Offset() As Double = Nothing,
                            Optional strOffsetVarName As String = Nothing)
 
+        ResetFitOutputs()
+        Data_count = Nothing
+        Data_zero = Nothing
+        n = 0
+        If arPoisData Is Nothing OrElse arLogisticData Is Nothing OrElse arPoisData.GetLength(1) < 1 OrElse
+            arLogisticData.GetLength(1) < 1 OrElse arPoisData.GetLength(0) = 0 OrElse
+            arPoisData.GetLength(0) <> arLogisticData.GetLength(0) Then
+            Throw New ArgumentException("ZIP requires aligned nonempty count and inflation matrices.")
+        End If
+        If RowNums IsNot Nothing AndAlso RowNums.Length <> arPoisData.GetLength(0) Then
+            Throw New ArgumentException("ZIP row IDs must align with the fitted observations.", NameOf(RowNums))
+        End If
+        If Offset IsNot Nothing AndAlso (Offset.Length <> arPoisData.GetLength(0) OrElse
+            Offset.Any(Function(value) Not NumericGuards.IsFinite(value))) Then
+            Throw New ArgumentException("ZIP offsets must be finite and aligned with the fitted observations.", NameOf(Offset))
+        End If
         Me.Data_count = arPoisData
         Me.Data_zero = arLogisticData
         Me.pVarNames_count = strPoisVarNames
@@ -328,11 +408,11 @@ Public Class ZeroInflatedPoisson
 
         If RowNums Is Nothing Then
             ReDim Me.pRowNums(Data_count.GetUpperBound(0))
-            For i = 1 To Data_count.GetUpperBound(0)
-                Me.pRowNums(i) = i
+            For i = 0 To Data_count.GetUpperBound(0)
+                Me.pRowNums(i) = i + 1
             Next
         Else
-            Me.pRowNums = RowNums
+            Me.pRowNums = DirectCast(RowNums.Clone(), Integer())
         End If
 
         Me.pbOffset = False
@@ -341,11 +421,7 @@ Public Class ZeroInflatedPoisson
         If Offset Is Nothing Then
             Me.pOffset = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.ConstantVector(arPoisData.GetUpperBound(0), 0.0)
         Else
-            If Offset.Length <> arPoisData.GetLength(0) Then
-                CoreServices.Errors.LogAndThrow(New ArgumentException("ZIP offset array length does Not match the number of observations."))
-            End If
-
-            Me.pOffset = Offset
+            Me.pOffset = DirectCast(Offset.Clone(), Double())
 
             For i = 0 To Offset.GetUpperBound(0)
                 If Offset(i) <> 0.0 Then
@@ -380,7 +456,7 @@ Public Class ZeroInflatedPoisson
     ''' </remarks>
     Public ReadOnly Property AIC() As Double
         Get
-            Return -2.0 * (pLogLikelihood - (p_count + p_zero))
+            Return If(pConverged, -2.0 * (pLogLikelihood - (p_count + p_zero)), Double.NaN)
         End Get
     End Property
 
@@ -394,7 +470,7 @@ Public Class ZeroInflatedPoisson
     ''' </remarks>
     Public ReadOnly Property BIC() As Double
         Get
-            Return pFinalDeviance + Math.Log(n) * (p_count + p_zero)
+            Return If(pConverged, pFinalDeviance + Math.Log(n) * (p_count + p_zero), Double.NaN)
         End Get
     End Property
 
@@ -408,7 +484,7 @@ Public Class ZeroInflatedPoisson
     ''' </remarks>
     Public ReadOnly Property AICc() As Double
         Get
-            Return pFinalDeviance + 2.0 * (p_count + p_zero) * (n / (n - (p_count + p_zero) - 1))
+            Return If(pConverged, pFinalDeviance + 2.0 * (p_count + p_zero) * (n / (n - (p_count + p_zero) - 1)), Double.NaN)
         End Get
     End Property
 
@@ -469,6 +545,14 @@ Public Class ZeroInflatedPoisson
                                 Optional strWeightsVar As String = Nothing) As List(Of ResultTable)
         Dim out As New List(Of ResultTable)
         Dim t = New ResultTable
+
+        If Not pConverged OrElse ZIPmodelInfo Is Nothing Then
+            t.AddTitle("ZIP inference unavailable")
+            t.SetBody(New Object(,) {{"Details", If(FitDiagnostic, "A qualified interior ZIP fit is unavailable.")},
+                                    {"EM iterations", EMiterations}})
+            out.Add(t)
+            Return out
+        End If
 
         'Poisson Coefficients, SE table
         t = Me.resultsPoisson.CoeffsZ_toPrint()
@@ -551,14 +635,25 @@ Public Class ZeroInflatedPoisson
                    Optional bStartParamsPois As Boolean = False,
                    Optional bStartParamsLog As Boolean = False,
                    Optional progress As IProgressReporter = Nothing)
+        FitCore(interceptPois, interceptLog, bStartParamsPois, bStartParamsLog, progress, evaluationOnly:=False)
+    End Sub
+
+    Public Function FitForEvaluation() As RegressionFitEvaluation
+        FitCore(1, 1, False, False, Nothing, evaluationOnly:=True)
+        Return GetSelectionEvaluation()
+    End Function
+
+    Private Sub FitCore(interceptPois As Integer, interceptLog As Integer, bStartParamsPois As Boolean,
+                        bStartParamsLog As Boolean, progress As IProgressReporter, evaluationOnly As Boolean)
         Dim y0 As Integer, LL_old As Double, LL_new As Double
-        componentWarnings.Clear()
-        observedLikelihoodAvailable = False
-        observedInformationStatusCode = 0
+        ResetFitOutputs()
+        CoreServices.Regression.ThrowIfCancellationRequested("Zero-inflated Poisson calculation cancelled by user.")
+        If Data_count Is Nothing Then Throw New InvalidOperationException("Load aligned ZIP data before fitting.")
+        If pMaxEMIter < 1 OrElse pMaxIRLSIter < 1 OrElse Not NumericGuards.IsFinite(pEps) OrElse pEps <= 0.0R Then
+            Throw New ArgumentException("ZIP needs positive iteration limits and a positive finite convergence tolerance.")
+        End If
         Dim stopwatch As Stopwatch = Stopwatch.StartNew()
-        Me.resultsPoisson = New LMresult
         Me.resultsPoisson.varNames = GLM.SafePredictorNames(Me.pVarNames_count)
-        Me.resultsLogistic = New LMresult
         Me.resultsLogistic.varNames = GLM.SafePredictorNames(Me.pVarNames_zero)
 
         'Set variable number constants for Poisson part
@@ -575,18 +670,17 @@ Public Class ZeroInflatedPoisson
             Exit Sub
         End If
 
-        Dim YX_zero(n - 1, p_zero - interceptLog) As Double
-        ReDim y(n - 1), pItInfo(p_zero + p_count + 1, pMaxEMIter) 'stores params estimates, LL at each iteration
-
-        'prepare Logistic data as required in EM algorithm
-        y = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Data_zero, 0)
-        For i = 0 To n - 1
-            'Response for initial Logisitc model. Swap Zeros and Ones
-            YX_zero(i, 0) = If(y(i) = 0, 1, 0)
-            If y(i) = 0 Then y0 += 1
-            For j = 1 To p_zero - interceptLog
-                YX_zero(i, j) = Data_zero(i, j)
-            Next
+        If p_count < 1 OrElse p_zero < 1 OrElse n <= Math.Max(p_count, p_zero) Then
+            Throw New ArgumentException("Each ZIP component requires at least one parameter and positive residual degrees of freedom.")
+        End If
+        y = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(Data_count, 0)
+        For row As Integer = 0 To n - 1
+            Dim count = y(row)
+            If Not NumericGuards.IsFinite(count) OrElse count < 0.0R OrElse count > Integer.MaxValue OrElse count <> Math.Truncate(count) Then
+                Throw New ArgumentException("ZIP responses must be whole counts between zero and Int32.MaxValue.")
+            End If
+            If count <> Data_zero(row, 0) Then Throw New ArgumentException("ZIP component responses must match in observation order.")
+            If count = 0.0R Then y0 += 1
         Next
         pY0count = $"{y0} ({100.0 * y0 / n:##0.00}%)"
         If y0 = 0 Then
@@ -599,6 +693,24 @@ Public Class ZeroInflatedPoisson
             Exit Sub
         End If
 
+
+        ' For constant means, an interior stationary point must have fitted
+        ' zero mass equal to the observed fraction and (1-pi)*mu equal to
+        ' the sample mean. At fixed sample mean, inflation increases zero mass.
+        If p_count = 1 AndAlso p_zero = 1 AndAlso interceptPois = 1 AndAlso interceptLog = 1 AndAlso
+            Not pbOffset AndAlso CDbl(y0) / n <= Math.Exp(-y.Average()) Then
+            RecordFailure(ZipFitStatus.Boundary, "ZIP Poisson boundary: the zero fraction does not exceed the fitted Poisson zero probability.")
+            Return
+        End If
+
+        Dim YX_zero(n - 1, p_zero - interceptLog) As Double
+        If Not evaluationOnly Then ReDim pItInfo(p_zero + p_count + 1, pMaxEMIter - 1)
+        For row As Integer = 0 To n - 1
+            YX_zero(row, 0) = If(y(row) = 0, 1, 0)
+            For col As Integer = 1 To p_zero - interceptLog
+                YX_zero(row, col) = Data_zero(row, col)
+            Next
+        Next
 
         'Initial Estimates ------------------------------------------
         'Poisson init: weight = 0 For y=0 rows (equivalent To fitting On y>0 only),
@@ -634,11 +746,20 @@ Public Class ZeroInflatedPoisson
             .settingInputs(pAlpha, pMaxIRLSIter, pEps)
             If bStartParamsPois Then .startParams = Me.startParamsPois
             Try
-                .Fit(interceptPois, bStartParamsPois)
+                If evaluationOnly Then
+                    .Estimate(interceptPois, bStartParamsPois)
+                Else
+                    .Fit(interceptPois, bStartParamsPois)
+                End If
             Finally
                 RecordComponentFit(model_count, "Count initialization")
             End Try
         End With
+        If Not model_count.Converged Then
+            RecordFailure(If(model_count.CountLikelihoodStatus = LogCountFitStatus.Boundary, ZipFitStatus.Boundary, ZipFitStatus.Unresolved),
+                "ZIP count initialization failed. " & model_count.strError)
+            Return
+        End If
         Dim countParam = model_count.results.Coeffs_est
 
 
@@ -653,17 +774,55 @@ Public Class ZeroInflatedPoisson
             .settingInputs(pAlpha, pMaxIRLSIter, pEps)
             If bStartParamsLog Then .startParams = Me.startParamsLog
             Try
-                .Fit(interceptLog, bStartParamsLog)
+                If evaluationOnly Then
+                    .Estimate(interceptLog, bStartParamsLog)
+                Else
+                    .Fit(interceptLog, bStartParamsLog)
+                End If
             Finally
                 RecordComponentFit(model_zero, "Zero-component initialization")
             End Try
         End With
+        Dim inflationStatus = GLM.QualifyLogCountDesign(model_zero.Xdata, y, Nothing)
+        If inflationStatus <> LogCountFitStatus.Finite Then
+            RecordFailure(If(inflationStatus = LogCountFitStatus.Boundary, ZipFitStatus.Boundary, ZipFitStatus.Unresolved),
+                If(inflationStatus = LogCountFitStatus.Boundary,
+                   "ZIP inflation boundary: a direction increases structural-zero probabilities only on observed zeros.",
+                   "ZIP could not qualify the existence of finite inflation coefficients."))
+            Return
+        End If
+        If p_count = 1 AndAlso interceptPois = 1 AndAlso Not pbOffset Then
+            If HasProfiledInflationBoundary(model_zero.Xdata) Then
+                RecordFailure(ZipFitStatus.Boundary, "ZIP inflation boundary: a saturated inflation group is maximized at zero structural-zero probability under the common count mean.")
+                Return
+            End If
+            If interceptLog = 1 AndAlso HasEscapingInflationContrast(model_zero.Xdata) Then
+                RecordFailure(ZipFitStatus.Boundary, "ZIP inflation boundary: the ordered inflation contrast has no finite joint stationary point under the common count mean.")
+                Return
+            End If
+        End If
         Dim zeroParam = model_zero.results.Coeffs_est
+        If Not model_zero.Converged Then
+            If bStartParamsLog OrElse model_zero.Xdata Is Nothing Then
+                RecordFailure(ZipFitStatus.Unresolved, "ZIP inflation initialization failed. " & model_zero.strError)
+                Return
+            End If
+            AddComponentWarning("ZIP inflation initialization used an interior constant seed after the preliminary logistic fit failed.")
+            ReDim zeroParam(p_zero - 1)
+            If interceptLog = 1 Then
+                Dim probability = 0.5R * y0 / n
+                zeroParam(0) = Math.Log(probability / (1.0R - probability))
+            End If
+        End If
 
         'E Step
         Dim probi1(n - 1) As Double, probi(n - 1) As Double
-        Dim mui = model_count.PredictedResponses
-        model_zero.PredictedResponses.CopyTo(probi, 0)
+        Dim mui = PredictPoissonLogLink(model_count.Xdata, countParam, pOffset, pbOffset)
+        Dim zeroMeans = PredictLogisticLogitLink(model_zero.Xdata, zeroParam)
+        If mui Is Nothing OrElse zeroMeans Is Nothing OrElse countParam Is Nothing OrElse zeroParam Is Nothing Then
+            Throw New InvalidOperationException("ZIP could not initialize both mean models.")
+        End If
+        zeroMeans.CopyTo(probi, 0)
 
         For i = 0 To n - 1
             probi(i) = If(y(i) = 0.0, probi(i) / (probi(i) + (1.0 - probi(i)) * Global.BESHStatNG.Core.distributions.PoissonPMF(0.0, mui(i))), 0)
@@ -675,7 +834,7 @@ Public Class ZeroInflatedPoisson
         LL_old = 2.0 * LL_new 'multipley by 2 to always run at least 1 iteration
         pLastIterLLchange = Math.Abs(LL_new - LL_old)
         'EM iterations ----------------------------------------------------------------
-        Do While pLastIterLLchange > pEps And pEMiterations <= pMaxEMIter
+        Do While Not pConverged AndAlso pEMiterations < pMaxEMIter
             CoreServices.Regression.ThrowIfCancellationRequested("Zero-inflated Poisson calculation cancelled by user.")
             If pEMiterations > 0 AndAlso CoreServices.Regression.IsInterruptionRequested() Then
                 Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("Zero-inflated Poisson calculation interrupted by user; returning latest accepted EM estimates.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
@@ -693,12 +852,20 @@ Public Class ZeroInflatedPoisson
                 .data(Data_count,, If(Me.pbOffset, Me.pOffset, Nothing), probi1)
                 .startParams = countParam
                 Try
-                    .Fit(interceptPois, True)
+                    If evaluationOnly Then
+                        .Estimate(interceptPois, True)
+                    Else
+                        .Fit(interceptPois, True)
+                    End If
                 Finally
                     RecordComponentFit(model_count, "Count M-step")
                 End Try
             End With
-            countParam = model_count.results.Coeffs_est
+            If Not model_count.Converged Then
+                RecordFailure(If(model_count.CountLikelihoodStatus = LogCountFitStatus.Boundary, ZipFitStatus.Boundary, ZipFitStatus.Unresolved),
+                    "ZIP count M-step failed. " & model_count.strError)
+                Return
+            End If
 
             'M step - Logistic -------------------------------
             For i = 0 To n - 1
@@ -708,12 +875,19 @@ Public Class ZeroInflatedPoisson
                 .data(YX_zero)
                 .startParams = zeroParam
                 Try
-                    .Fit(interceptLog, True)
+                    If evaluationOnly Then
+                        .Estimate(interceptLog, True)
+                    Else
+                        .Fit(interceptLog, True)
+                    End If
                 Finally
                     RecordComponentFit(model_zero, "Zero-component M-step")
                 End Try
             End With
-            zeroParam = model_zero.results.Coeffs_est
+            If Not model_zero.Converged Then
+                RecordFailure(ZipFitStatus.Unresolved, "ZIP inflation M-step failed. " & model_zero.strError)
+                Return
+            End If
 
             ' ---------- Over-relaxation with monotone fallback ----------
             ' These are the plain EM updates produced by the M-step GLMs
@@ -780,7 +954,7 @@ Public Class ZeroInflatedPoisson
             pLastIterLLchange = Math.Abs(LL_new - LL_old)
 
             'save iteration info
-            If bIterationDetails Then
+            If bIterationDetails AndAlso Not evaluationOnly Then
                 For i = 0 To zeroParam.GetUpperBound(0) + countParam.GetLength(0)
                     pItInfo(i, pEMiterations) = If(i <= zeroParam.GetUpperBound(0), zeroParam(i), countParam(i - 1 - zeroParam.GetUpperBound(0)))
                 Next
@@ -793,13 +967,25 @@ Public Class ZeroInflatedPoisson
             End If
 
             pEMiterations += 1
-            If pLastIterLLchange < pEps Then pConverged = True
+            If Not NumericGuards.IsFinite(LL_new) OrElse LL_new < LL_old - 1.0E-12R * Math.Max(1.0R, Math.Abs(LL_old)) Then
+                RecordFailure(ZipFitStatus.Unresolved, "ZIP M-step did not produce a finite nondecreasing observed likelihood.")
+                Return
+            End If
+            If pLastIterLLchange < pEps Then
+                Dim pi = PredictLogisticLogitLink(model_zero.Xdata, zeroParam)
+                Dim countEta = LinearPredictor(model_count.Xdata, countParam)
+                pConverged = Not Enumerable.Range(0, n).Any(Function(row) Math.Abs(countEta(row) + pOffset(row)) > 700.0R) AndAlso
+                    HasJointStationarity(model_count.Xdata, model_zero.Xdata, mui, pi)
+            End If
         Loop
 
         'Finalize results ------------------------------------------------------------------------------
-        ReDim Preserve pItInfo(pItInfo.GetUpperBound(0), pEMiterations - 1)
+        If Not evaluationOnly AndAlso pEMiterations > 0 Then ReDim Preserve pItInfo(pItInfo.GetUpperBound(0), pEMiterations - 1)
         Me.pLogLikelihood = LL_new
-        observedLikelihoodAvailable = True
+        observedLikelihoodAvailable = NumericGuards.IsFinite(LL_new)
+        If Not pConverged Then
+            RecordFailure(ZipFitStatus.Unresolved, "ZIP did not establish joint stationarity within the EM iteration limit.")
+        End If
         Me.pFinalDeviance = -2.0 * LL_new
 
         'Create results
@@ -828,7 +1014,17 @@ Public Class ZeroInflatedPoisson
         Next
 
         'Get hessian matrix and update outputs with correct standard errors
-        Me.pHessianMat = Hess()
+        If pConverged Then
+            Me.pHessianMat = Hess(model_count.Xdata, model_zero.Xdata)
+            If observedInformationStatusCode <> 0 OrElse pHessianMat Is Nothing OrElse
+                pHessianMat.Cast(Of Double)().Any(Function(value) Not NumericGuards.IsFinite(value)) Then
+                pHessianMat = Nothing
+                RecordFailure(ZipFitStatus.Unresolved, "ZIP joint observed information is singular, indefinite or numerically unresolved.")
+            Else
+                qualification = ZipFitStatus.Interior
+            End If
+        End If
+        If evaluationOnly OrElse Not pConverged Then Return
 
         'update userform label
         If progress IsNot Nothing Then
@@ -1189,44 +1385,249 @@ Public Class ZeroInflatedPoisson
     ''' avoiding overflow and underflow in extreme predictor settings.
     ''' </para>
     ''' </remarks>
-    Private Function Hess() As Double(,)
-        Dim Dgg(n - 1, n - 1) As Double, Dbb(n - 1, n - 1) As Double, Dgb(n - 1, n - 1) As Double
-        Dim xx(2 * n - 1, p_zero - 1 + p_count) As Double, dd(2 * n - 1, 2 * n - 1) As Double
+    Private Const MachinePrecision As Double = 2.2204460492503131E-16R
 
-        For i = 0 To n - 1
-            ' Build design matrix rows
-            xx(i, 0) = 1.0
-            xx(i + n, p_count) = 1.0
+    Private NotInheritable Class InflationStratum
+        Friend Sub New(row As Integer)
+            Representative = row
+        End Sub
+        Friend ReadOnly Representative As Integer
+        Friend Observations As Integer
+        Friend Positive As Integer
+        Friend Total As Double
+    End Class
 
-            For j = 1 To p_count - 1
-                xx(i, j) = Data_count(i, j)
+    Private Function HasProfiledInflationBoundary(design As Double(,)) As Boolean
+        ' A common count mean with saturated inflation has a global profile:
+        ' each distinct inflation design row has its own estimable logit.
+        ' For designs imposing any restrictions on those logits this
+        ' certificate does not apply.
+        Dim strata As New List(Of InflationStratum)
+        For row As Integer = 0 To n - 1
+            Dim stratum As InflationStratum = Nothing
+            For Each group In strata
+                Dim same = True
+                For col As Integer = 0 To p_zero - 1
+                    If design(row, col) <> design(group.Representative, col) Then
+                        same = False
+                        Exit For
+                    End If
+                Next
+                If same Then
+                    stratum = group
+                    Exit For
+                End If
+            Next
+            If stratum Is Nothing Then
+                If strata.Count = p_zero Then Return False
+                stratum = New InflationStratum(row)
+                strata.Add(stratum)
+            End If
+            stratum.Observations += 1
+            If y(row) > 0.0R Then stratum.Positive += 1
+            stratum.Total += y(row)
+        Next
+        If strata.Count <> p_zero Then Return False
+        Dim distinct(p_zero - 1, p_zero - 1) As Double
+        For row As Integer = 0 To p_zero - 1
+            For col As Integer = 0 To p_zero - 1
+                distinct(row, col) = design(strata(row).Representative, col)
+            Next
+        Next
+        If EstimableBasis(distinct) Is Nothing Then Return False
+
+        Dim total = strata.Sum(Function(group) group.Total)
+        Dim lower = total / n
+        Dim upper = total / strata.Sum(Function(group) group.Positive)
+        For iteration As Integer = 1 To 64
+            Dim mean = lower + (upper - lower) / 2.0R
+            Dim p0 = Math.Exp(-mean)
+            Dim nonzero = -Global.BESHStatNG.Core.distributions.ExpMinusOne(-mean)
+            ' Profile score in log(mean). Each group's negative term is
+            ' monotone in the mean, including across activation of inflation.
+            Dim fitted = strata.Sum(Function(group) mean *
+                If(group.Observations - group.Positive > group.Observations * p0,
+                   group.Positive / nonzero, group.Observations))
+            If fitted < total Then
+                lower = mean
+            Else
+                upper = mean
+            End If
+        Next
+        ' Use the conservative end of the bracket and leave near equality
+        ' to numerical qualification.
+        Dim poissonZero = Math.Exp(-upper)
+        Return strata.Any(Function(group)
+            Return CDbl(group.Observations - group.Positive) / group.Observations <
+                   poissonZero - 64.0R * MachinePrecision
+        End Function)
+    End Function
+
+    Private Function HasEscapingInflationContrast(design As Double(,)) As Boolean
+        If p_zero <> 2 OrElse y.Any(Function(value) value > 1.0R) Then Return False
+
+        ' In a common-mean model with unit positive counts, the count and
+        ' inflation intercept scores imply mu * sum(1 - pi) = sum(y).
+        ' Let g be the grouped logit score. The logit scores require both
+        ' sum(g) and sum(z * g) to vanish. When positive counts occur at
+        ' at most two adjacent z values, a secant of exp(-a - b*z) through
+        ' those values lies below the curve at every other observed z.
+        ' With just one positive stratum use a tangent instead. The other
+        ' strata contain zeros only, so their grouped scores are positive.
+        ' Thus sum(g * exp(-eta)) >= 0, implying
+        ' (1 - exp(-mu)) * sum(1 - pi) >= sum(y), impossible for finite mu.
+        ' This certificate uses order and equality in the actual design.
+        Dim first As Double? = Nothing, second As Double? = Nothing
+        For row As Integer = 0 To n - 1
+            If y(row) = 0.0R Then Continue For
+            Dim level = design(row, 1)
+            If Not first.HasValue Then
+                first = level
+            ElseIf level <> first.GetValueOrDefault() Then
+                If second.HasValue AndAlso level <> second.GetValueOrDefault() Then Return False
+                second = level
+            End If
+        Next
+        If Not first.HasValue Then Return False
+        Dim other = second.GetValueOrDefault(first.GetValueOrDefault())
+        Dim lower = Math.Min(first.GetValueOrDefault(), other)
+        Dim upper = Math.Max(first.GetValueOrDefault(), other)
+        Dim exterior = False
+        For row As Integer = 0 To n - 1
+            Dim level = design(row, 1)
+            If level > lower AndAlso level < upper Then Return False
+            exterior = exterior OrElse level < lower OrElse level > upper
+        Next
+        Return exterior
+    End Function
+
+    Private Function HasJointStationarity(countDesign As Double(,), zeroDesign As Double(,),
+                                          means As Double(), probabilities As Double()) As Boolean
+        Dim countInformation(n - 1, p_count - 1) As Double
+        Dim inflationInformation(n - 1, p_zero - 1) As Double
+        Dim probabilityTangent(n - 1, p_zero - 1) As Double
+        Dim countResidual(n - 1) As Double, inflationResidual(n - 1) As Double, probabilityScore(n - 1) As Double
+        For row As Integer = 0 To n - 1
+            Dim mean = means(row)
+            Dim probability = probabilities(row)
+            If Not NumericGuards.IsFinite(mean) OrElse mean <= 0.0R OrElse
+                Not NumericGuards.IsFinite(probability) OrElse probability <= 0.0R OrElse probability >= 1.0R Then Return False
+
+            Dim oneMinusPi = 1.0R - probability
+            Dim poissonZero = Math.Exp(-mean)
+            Dim poissonNonzero = -Global.BESHStatNG.Core.distributions.ExpMinusOne(-mean)
+            Dim massZero = probability + oneMinusPi * poissonZero
+            Dim massPositive = oneMinusPi * poissonNonzero
+            Dim isZero = y(row) = 0.0R
+
+            ' Complete-data count information conditional on the responsibilities.
+            ' Its units depend on the means rather than the residual magnitudes.
+            Dim countRootWeight = Math.Sqrt(If(isZero, oneMinusPi * poissonZero / massZero, 1.0R))
+            Dim rootMean = Math.Sqrt(mean)
+            countResidual(row) = countRootWeight * ((y(row) - mean) / rootMean)
+            For col As Integer = 0 To p_count - 1
+                countInformation(row, col) = countDesign(row, col) * (countRootWeight * rootMean)
             Next
 
-            For j = 1 To p_zero - 1
-                xx(n + i, p_count + j) = Data_zero(i, j)
+            ' Conditional on the count means, inflation is identified by the
+            ' zero indicator. Project its probability-scale score onto the
+            ' actual logit tangent space before testing stationarity.
+            Dim deviation = Math.Sqrt(massZero) * Math.Sqrt(massPositive)
+            If deviation <= 0.0R Then Return False
+            inflationResidual(row) = If(isZero, massPositive, -massZero) / deviation
+            Dim rootWeight = probability * (massPositive / deviation)
+            ' The information scaling can still hide a score at a nearly
+            ' deterministic zero-only stratum. Also measure the likelihood
+            ' gradient in the probability tangent before declaring a fit
+            ' regular. Use the actual design Jacobian, not free row logits.
+            probabilityScore(row) = If(isZero, poissonNonzero / massZero, -1.0R / oneMinusPi)
+            For col As Integer = 0 To p_zero - 1
+                inflationInformation(row, col) = zeroDesign(row, col) * rootWeight
+                probabilityTangent(row, col) = zeroDesign(row, col) * (probability * oneMinusPi)
             Next
-
-            ' Shorthands
-            Dim mu As Double = pPredicted_Count(i)
-            Dim pi As Double = pPredicted_Zero(i)
-            Dim etaZero As Double = pLinPred_Zero(i)
-
-            ' Hessian components
-            Dbb(i, i) = HessianCountTerm(y(i), mu, pi)
-            Dgg(i, i) = HessianZeroTerm(y(i), mu, pi)
-            Dgb(i, i) = HessianCrossTerm(y(i), mu, etaZero)
         Next
 
-        ' Assemble block matrix
-        For i = 0 To n - 1
-            dd(i, i) = Dbb(i, i)
-            dd(n + i, i) = Dgb(i, i)
-            dd(i, n + i) = Dgb(i, i)
-            dd(n + i, n + i) = Dgg(i, i)
-        Next
+        ' Use a separate information-scale check, with a bounded tolerance
+        ' proportional to the square root of the EM objective tolerance.
+        Dim tolerance = 0.1R * Math.Min(1.0E-3R, Math.Max(1.0E-6R, Math.Sqrt(pEps)))
+        Return ProjectedScoreWithin(countInformation, countResidual, tolerance) AndAlso
+               ProjectedScoreWithin(inflationInformation, inflationResidual, tolerance) AndAlso
+               ProjectedScoreWithin(probabilityTangent, probabilityScore, tolerance)
+    End Function
 
-        Dim tmp2 = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Transpose(xx), dd), xx)
-        Return Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(tmp2, "CHOL", observedInformationStatusCode)
+    Private Shared Function ProjectedScoreWithin(design As Double(,), residual As Double(), tolerance As Double) As Boolean
+        Dim basis = EstimableBasis(design)
+        If basis Is Nothing Then Return False
+        Dim norm As Double = 0.0R
+        For col As Integer = 0 To basis.GetLength(1) - 1
+            Dim component As Double = 0.0R
+            For row As Integer = 0 To residual.Length - 1
+                component += basis(row, col) * residual(row)
+            Next
+            norm = RegressionFitEvaluation.Hypot(norm, component)
+        Next
+        Return NumericGuards.IsFinite(norm) AndAlso norm <= tolerance
+    End Function
+
+    Private Shared Function EstimableBasis(design As Double(,)) As Double(,)
+        Dim rows = design.GetLength(0), columns = design.GetLength(1)
+        For col As Integer = 0 To columns - 1
+            Dim scale As Double = 0.0R
+            For row As Integer = 0 To rows - 1
+                scale = Math.Max(scale, Math.Abs(design(row, col)))
+            Next
+            If scale <= 0.0R OrElse Not NumericGuards.IsFinite(scale) Then Return Nothing
+            For row As Integer = 0 To rows - 1
+                design(row, col) /= scale
+            Next
+        Next
+        CoreServices.Regression.ThrowIfCancellationRequested()
+        Dim factors As Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.SvdResult
+        Try
+            factors = Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.DecomposeSvd(design)
+        Catch ex As ArithmeticException
+            Return Nothing
+        End Try
+        CoreServices.Regression.ThrowIfCancellationRequested()
+        Dim largest = factors.SingularValues.Max()
+        Dim tolerance = 64.0R * MachinePrecision * Math.Max(rows, columns) * largest
+        If factors.SingularValues.Any(Function(value) Not NumericGuards.IsFinite(value) OrElse value <= tolerance) Then Return Nothing
+        Return factors.U
+    End Function
+
+    Private Function Hess(countDesign As Double(,), zeroDesign As Double(,)) As Double(,)
+        Dim parameters = p_count + p_zero
+        Dim information(parameters - 1, parameters - 1) As Double
+        Dim designRow(parameters - 1) As Double
+        For row As Integer = 0 To n - 1
+            For col As Integer = 0 To p_count - 1
+                designRow(col) = countDesign(row, col)
+            Next
+            For col As Integer = 0 To p_zero - 1
+                designRow(p_count + col) = zeroDesign(row, col)
+            Next
+            Dim mean = pPredicted_Count(row)
+            Dim probability = pPredicted_Zero(row)
+            Dim countTerm = HessianCountTerm(y(row), mean, probability)
+            Dim zeroTerm = HessianZeroTerm(y(row), mean, probability)
+            Dim crossTerm = HessianCrossTerm(y(row), mean, pLinPred_Zero(row))
+            For left As Integer = 0 To parameters - 1
+                For right As Integer = 0 To left
+                    Dim term = If(left < p_count, countTerm, If(right < p_count, crossTerm, zeroTerm))
+                    information(left, right) += designRow(left) * term * designRow(right)
+                Next
+            Next
+        Next
+        For left As Integer = 0 To parameters - 1
+            For right As Integer = 0 To left - 1
+                information(right, left) = information(left, right)
+            Next
+        Next
+        If information.Cast(Of Double)().Any(Function(value) Not NumericGuards.IsFinite(value)) Then Return Nothing
+        observedInformationStatusCode = 0
+        Dim lower = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.Cholesky(information, observedInformationStatusCode, errorRaise:=False)
+        If observedInformationStatusCode <> 0 Then Return Nothing
+        Return Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.CholeskyInverse(lower)
     End Function
 
     Sub Residuals()

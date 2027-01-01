@@ -323,7 +323,7 @@ methods:
   analysisId: regression.poisson-log
   title: Generalized Linear Models (GLM)
   slug: generalized-linear-models-glm
-  short: "**Includes:** GLM families: Gaussian, Binomial, Poisson, Negative Binomial, Gamma, Links per family (selectable), categorical factors, polynomial terms, continuous and categorical-factor interactions, optional starting values, optional weights and offset, IRLS with user-set iterations/ε, optional covariance matrix and residuals.  \nFit generalized linear models to a wide range of outcome types with configurable link functions. Only logit-linked Binomial exponentiated coefficients are odds ratios; other Binomial links use an explicit exponentiated-coefficient label."
+  short: "**Includes:** GLM families: Gaussian, Binomial, Poisson, Negative Binomial, Gamma, Links per family (selectable), categorical factors, polynomial terms, continuous and categorical-factor interactions, optional starting values, optional weights and offset, IRLS with user-set iterations/ε, optional covariance matrix and residuals.  \nFit generalized linear models to a wide range of outcome types with configurable link functions. Only logit-linked Binomial exponentiated coefficients are odds ratios; other Binomial links use an explicit exponentiated-coefficient label. Optional stepwise selection compares whole terms within a qualified family and link. A blank fixed negative binomial dispersion uses α = 1."
   ribbonIds:
   - btm7_2GLM
   onActions:
@@ -604,7 +604,7 @@ methods:
   analysisId: regression.linear-model
   title: Multiple Linear Regression (LM)
   slug: multiple-linear-regression-lm
-  short: "Fit an ordinary linear model or use supplied or estimated precision weights. Choose model-based or HC0–HC3 coefficient inference. Inspect observation weights, ANOVA, residuals and influence diagnostics. Windows supports Type I and Type III term tests. The Office workflow also supports Type II."
+  short: "Fit an ordinary linear model or use supplied or estimated precision weights. Choose model-based or HC0–HC3 coefficient inference. Inspect observation weights, ANOVA, residuals and influence diagnostics. Windows supports Type I and Type III term tests. The Office workflow also supports Type II. Optional stepwise selection compares whole terms on the same retained observations."
   ribbonIds:
   - btm7_1LM
   onActions:
@@ -1161,7 +1161,7 @@ methods:
   title: Zero-Inflated Poisson Regression
   slug: zero-inflated-poisson-regression
   analysisId: regression.zero-inflated-poisson
-  short: "**Includes:** ZIP model (Poisson count + logistic inflation part), separate authored effects for the Poisson and Logistic components, categorical factors, polynomial terms, continuous and categorical-factor interactions, EM-style fitting (with iterations/ε), optional starting values for both parts.  \nModel count data with excess zeros by combining a Poisson model with a separate zero-inflation process."
+  short: "**Includes:** ZIP model (Poisson count + logistic inflation part), separate authored effects for the Poisson and Logistic components, categorical factors, polynomial terms, continuous and categorical-factor interactions, EM-style fitting (with iterations/ε), optional starting values for both parts.  \nModel count data with excess zeros by combining a Poisson model with a separate zero-inflation process. Certified boundaries and unresolved fits withhold joint inference."
   ribbonIds:
   - btm7_6ZIP
   onActions:

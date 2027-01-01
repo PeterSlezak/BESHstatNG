@@ -62,6 +62,11 @@ Friend NotInheritable Class RegressionPredictionDesign
             Function(entry) entry.Key, Function(entry) RegressionAuthoredEffect.CopySpec(entry.Value), StringComparer.Ordinal)
     End Sub
 
+    Friend Function ForEffects(effects As RegressionEffectModel) As RegressionPredictionDesign
+        Return New RegressionPredictionDesign(effects, _keys, _offset, _omitReference, _ignoreCase, _precisionPowers,
+            effects.ToTermSpecs(), _requireNumericCells)
+    End Function
+
     Friend Shared Function Report(code As String, message As String, path As String,
                                  Optional cell As SpreadsheetFrameCell = Nothing) As SpreadsheetValidationReport
         Return New SpreadsheetValidationReport({New SpreadsheetValidationIssue(code, SpreadsheetValidationSeverity.Error, message, path,

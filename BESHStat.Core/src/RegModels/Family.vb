@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 Option Strict On
 
 Imports BESHStatNG.Core.AppInfrastructure
@@ -276,7 +276,8 @@ Namespace regression
             'The log-likelihood function in terms of the fitted mean response.
             'pY: Usually the endogenous response variable.
             'mu: Usually but not always the fitted mean response variable.
-            ' Return LL defined as: ll = \sum(ll_i * freq\_weights_i)
+            ' Each row contributes once. Weighted fitting callers must qualify the weight
+            ' interpretation and compute any weighted objective explicitly.
             Dim ll_obs As Double
 
             For i = 0 To y.Length - 1
@@ -571,8 +572,8 @@ Namespace regression
                 Return Double.PositiveInfinity
             End If
 
-            mu = ClipPositiveMu(mu)
-            Return 2.0 * (-Math.Log(y / mu) + (y - mu) / mu)
+            If Not NumericGuards.IsFinite(y) OrElse Not NumericGuards.IsFinite(mu) OrElse mu <= 0.0R Then Return Double.PositiveInfinity
+            Return 2.0R * GammaProfileLikelihood.UnitDiscrepancy(y, mu)
         End Function
 
 

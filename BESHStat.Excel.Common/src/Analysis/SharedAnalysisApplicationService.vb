@@ -63,6 +63,9 @@ Imports System.Threading
             Catch ex As NotSupportedException
                 Return AnalysisResultDocument.Failure(safeId,
                     New AnalysisFault(AnalysisFaultCodes.UnsupportedAnalysis, "The requested analysis is not supported.", "analysisId"))
+            Catch ex As SpreadsheetInputValidationException When ex.Report.RelatedFaults.Count > 0
+                Dim fault = ex.Report.Issues(0)
+                Return New AnalysisResultDocument(safeId, {}, {}, Nothing, faults:={New AnalysisFault(fault.Code, fault.Message, fault.FieldPath)}.Concat(ex.Report.RelatedFaults))
             Catch ex As SpreadsheetInputValidationException When analysisId = AnalysisIds.Ancova AndAlso ex.Report.HasErrors
                 Return New AnalysisResultDocument(analysisId, {}, {}, Nothing, faults:=AncovaApplicationService.Faults(ex.Report))
             Catch ex As SpreadsheetInputValidationException When (analysisId = AnalysisIds.ControlCharts OrElse

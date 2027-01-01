@@ -28,6 +28,11 @@ Imports System.Collections.ObjectModel
         Public Property AllowRelativeColumnLetters As Boolean = True
         Public Property AllowAbsoluteColumnLetters As Boolean = False
         Public Property AllowQuotedVariableNames As Boolean = True
+        Friend Property SelectionScope As Boolean
+
+        Public Sub SetSelectionScope(enabled As Boolean)
+            SelectionScope = enabled
+        End Sub
         Friend Property UseLinearModelDesign As Boolean
         Friend Property LinearWeightPredictors As Integer() = Array.Empty(Of Integer)()
         Friend Property WeightColumnIndex As Integer = -1
@@ -40,12 +45,13 @@ Imports System.Collections.ObjectModel
         Friend Property ZeroInflatedPoissonDesign As Boolean
         Friend ReadOnly Property AllowsInterceptOnlyGlm As Boolean
             Get
-                Return GaussianIdentityDesign OrElse BinomialGlmDesign OrElse GammaGlmDesign OrElse NegativeBinomial2Design OrElse ZeroInflatedPoissonDesign
+                Return PoissonLogDesign OrElse GaussianIdentityDesign OrElse BinomialGlmDesign OrElse GammaGlmDesign OrElse
+                    NegativeBinomial2Design OrElse ZeroInflatedPoissonDesign
             End Get
         End Property
         Friend ReadOnly Property UsesGlmDesign As Boolean
             Get
-                Return PoissonLogDesign OrElse AllowsInterceptOnlyGlm
+                Return AllowsInterceptOnlyGlm
             End Get
         End Property
         Friend Property GeeRoles As GeeRangeRoles
@@ -110,6 +116,19 @@ Imports System.Collections.ObjectModel
         Private ReadOnly _requiredNames As ReadOnlyCollection(Of String)
         Private ReadOnly _rows As ReadOnlyCollection(Of SpreadsheetModelSourceRow)
         Private ReadOnly _categories As ReadOnlyCollection(Of SpreadsheetModelCategoricalColumn)
+        Friend Property StepwiseKeys As String()
+        Friend Property StepwiseSelection As RegressionSelection
+        Public ReadOnly Property Selection As RegressionSelection
+            Get
+                Return StepwiseSelection
+            End Get
+        End Property
+        Public ReadOnly Property SelectionEffects As IReadOnlyList(Of RegressionAuthoredEffect)
+            Get
+                Return If(LinearDesign?.Effects, CountDesign?.Effects)?.Effects
+            End Get
+        End Property
+
         Friend Property LinearAuxiliary As Double(,)
         Friend Property LinearAuxiliaryNames As String()
         Friend Property LinearDesign As LinearModelDesign

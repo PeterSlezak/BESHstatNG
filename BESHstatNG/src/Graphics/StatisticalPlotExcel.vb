@@ -89,11 +89,23 @@ Public NotInheritable Class StatisticalPlotExcel
             Sub(owned, description) owned.ApplyDescription(description))
     End Function
 
+    Friend Shared Sub ReplaySeries(spec As StatisticalPlotSpec, bind As BindRegressionChartSeries)
+        For index = 0 To spec.Series.Count - 1
+            BindSeriesValues(spec.Series(index), index + 1, bind)
+        Next
+    End Sub
+
+    Private Shared Sub BindSeriesValues(prepared As StatisticalPlotSeries, index As Integer, bind As BindRegressionChartSeries)
+        bind(index, XlChartType.xlXYScatterLinesNoMarkers, prepared.Name, prepared.XValues, prepared.YValues)
+    End Sub
+
     Private Shared Sub BindSeries(series As Series, prepared As StatisticalPlotSeries)
         series.AxisGroup = XlAxisGroup.xlPrimary
-        series.Name = prepared.Name
-        series.XValues = prepared.XValues
-        series.Values = prepared.YValues
+        BindSeriesValues(prepared, 1, Sub(index, kind, name, x, y)
+                                         series.Name = name
+                                         series.XValues = x
+                                         series.Values = y
+                                     End Sub)
         series.Smooth = False
         series.MarkerStyle = If(prepared.Markers,
                                 If(prepared.Emphasis, XlMarkerStyle.xlMarkerStyleDiamond, XlMarkerStyle.xlMarkerStyleCircle),

@@ -648,6 +648,15 @@ Friend NotInheritable Class OwnedWorksheetDrawing
 End Class
 
 Friend Delegate Sub RenderWorksheetDrawing(sheet As Worksheet, bounds As OutputRectangle, notice As String)
+Friend Delegate Sub BindRegressionChartSeries(index As Integer, chartType As XlChartType, name As String, x As Double(), y As Double())
+
+''' <summary>The recording boundary for planning and publishing a new workbook.</summary>
+Friend NotInheritable Class DeferredRegressionPublication
+    Friend Property Confirm As Func(Of String, Boolean)
+    Friend Property CurrentOutputLimit As Func(Of Long?)
+    Friend Property Write As Action(Of String, OutputBlockPlacement)
+    Friend Property Draw As Action(Of String, NativeWorksheetDrawing)
+End Class
 Friend Delegate Function PrepareWorksheetDrawing(sheet As Worksheet, bounds As OutputRectangle) As OwnedWorksheetDrawing
 
 Friend NotInheritable Class NativeWorksheetDrawing
@@ -663,6 +672,7 @@ Friend NotInheritable Class NativeWorksheetDrawing
     Friend ReadOnly PrepareBeforeTables As PrepareWorksheetDrawing
     Friend ReadOnly ResolveDependencies As Func(Of OutputLayoutPlan, RenderWorksheetDrawing)
     Friend ReadOnly MeasureAnchoredFootprint As Boolean
+    Friend ReadOnly ReplaySeries As Action(Of BindRegressionChartSeries)
 
     Friend Sub New(name As String, render As RenderWorksheetDrawing,
                    Optional rows As Integer = 21, Optional columns As Integer = 11,
@@ -672,7 +682,8 @@ Friend NotInheritable Class NativeWorksheetDrawing
                    Optional besideReport As Boolean = False, Optional rowOffset As Integer? = Nothing,
                    Optional prepareBeforeTables As PrepareWorksheetDrawing = Nothing,
                    Optional resolveDependencies As Func(Of OutputLayoutPlan, RenderWorksheetDrawing) = Nothing,
-                   Optional measureAnchoredFootprint As Boolean = False)
+                   Optional measureAnchoredFootprint As Boolean = False,
+                   Optional replaySeries As Action(Of BindRegressionChartSeries) = Nothing)
         Me.Name = name
         Me.Render = render
         Me.Rows = rows
@@ -685,18 +696,20 @@ Friend NotInheritable Class NativeWorksheetDrawing
         Me.PrepareBeforeTables = prepareBeforeTables
         Me.ResolveDependencies = resolveDependencies
         Me.MeasureAnchoredFootprint = measureAnchoredFootprint
+        Me.ReplaySeries = replaySeries
     End Sub
 
     Friend Shared Function AtAnchor(name As String, width As Double, height As Double,
                                     draw As System.Action(Of Worksheet, Range, String),
                                     Optional besideReport As Boolean = False, Optional rowOffset As Integer? = Nothing,
-                                    Optional unavailable As String = Nothing) As NativeWorksheetDrawing
+                                    Optional unavailable As String = Nothing,
+                                    Optional replaySeries As Action(Of BindRegressionChartSeries) = Nothing) As NativeWorksheetDrawing
         Return New NativeWorksheetDrawing(name,
             Sub(sheet, bounds, notice)
                 draw(sheet, DirectCast(sheet.Cells(bounds.StartRow, bounds.StartColumn), Range), notice)
             End Sub, rows:=CInt(Math.Ceiling(height / 12)), columns:=CInt(Math.Ceiling(width / 42)),
             pointSize:=New System.Drawing.SizeF(CSng(width), CSng(height)), unavailableReason:=unavailable,
-            besideReport:=besideReport, rowOffset:=rowOffset)
+            besideReport:=besideReport, rowOffset:=rowOffset, replaySeries:=replaySeries)
     End Function
 End Class
 
@@ -705,6 +718,8 @@ Partial Friend NotInheritable Class DeferredWorksheetWorkbook
     Private ReadOnly sheets As New List(Of WorksheetReportSheet)
     Private ReadOnly charts As New List(Of Tuple(Of String, Action(Of Workbook)))
     Friend Property ActivateSheetName As String
+    Friend Property TruncatedOutputNotice As String
+    Friend Property PublicationRefusal As String
 
     Friend Function Add(name As String, Optional beforeSheet As String = Nothing) As WorksheetReportSheet
         If sheets.Any(Function(sheet) String.Equals(sheet.Name, name, StringComparison.OrdinalIgnoreCase)) Then
@@ -759,11 +774,14 @@ Partial Friend NotInheritable Class DeferredWorksheetWorkbook
     End Function
 
     Friend Sub Publish(owner As System.Windows.Forms.IWin32Window, source As WindowsImportOperation)
-        Publish(owner, AddressOf source.Verify, source.InputWarning)
+        Publish(owner, AddressOf source.Verify, source.InputWarning, source.VerifyRetainedValues)
     End Sub
 
-    Friend Sub Publish(owner As System.Windows.Forms.IWin32Window, verify As System.Action, warningFromSource As String)
+    Friend Sub Publish(owner As System.Windows.Forms.IWin32Window, verify As System.Action, warningFromSource As String,
+                       Optional verifyRetained As System.Action = Nothing, Optional recording As DeferredRegressionPublication = Nothing)
+        If PublicationRefusal IsNot Nothing Then Throw New ArgumentException(PublicationRefusal)
         verify()
+        verifyRetained?.Invoke()
         Dim allowance = WindowsWorksheetIo.Publication()
         Dim maximum = allowance.Maximum, remaining = allowance.Remaining
         Dim requested As Long, retained As Long
@@ -817,19 +835,39 @@ Partial Friend NotInheritable Class DeferredWorksheetWorkbook
         Dim input = If(warningFromSource, WindowsWorksheetIo.InputDisclosure())
         Dim warning = If(firstOmission Is Nothing, Nothing,
             $"Output truncated. This report contains {retained} of {requested} cells and omits {requested - retained}. " &
-            $"The first omission is {firstOmission}. Increase Output in Options to write the full report.")
+            $"The first omission is {firstOmission}. Increase Output in Options to write the full report." &
+            If(String.IsNullOrWhiteSpace(TruncatedOutputNotice), Nothing, Environment.NewLine & TruncatedOutputNotice))
         Dim omittedNotice = If(omittedDrawings.Count = 0, Nothing,
             "Drawings will be omitted because their worksheet or safe placement is unavailable: " & String.Join(", ", omittedDrawings) & ".")
         Dim disclosure = String.Join(Environment.NewLine, {input, warning, omittedNotice, dependentNotice}.Where(Function(line) Not String.IsNullOrWhiteSpace(line)))
         Dim needsProjectionConsent = firstOmission IsNot Nothing OrElse omittedDrawings.Count > 0 OrElse dependentNotice IsNot Nothing
-        If needsProjectionConsent AndAlso System.Windows.Forms.MessageBox.Show(owner, disclosure, "Confirm worksheet output", System.Windows.Forms.MessageBoxButtons.OKCancel,
-                System.Windows.Forms.MessageBoxIcon.Warning) <> System.Windows.Forms.DialogResult.OK Then Return
+        If needsProjectionConsent Then
+            Dim approved = If(recording IsNot Nothing, recording.Confirm.Invoke(disclosure),
+                System.Windows.Forms.MessageBox.Show(owner, disclosure, "Confirm worksheet output", System.Windows.Forms.MessageBoxButtons.OKCancel,
+                    System.Windows.Forms.MessageBoxIcon.Warning) = System.Windows.Forms.DialogResult.OK)
+            If Not approved Then Return
+        End If
         verify()
-        If Not Nullable.Equals(maximum, AppGlobals.GetCurrentSettings().WorksheetOutputCells) OrElse
+        verifyRetained?.Invoke()
+        Dim currentMaximum As Long? = If(recording IsNot Nothing, recording.CurrentOutputLimit.Invoke(), AppGlobals.GetCurrentSettings().WorksheetOutputCells)
+        If Not Nullable.Equals(maximum, currentMaximum) OrElse
             (allowance.Remaining.HasValue AndAlso retained > allowance.Remaining.Value) Then
             Throw New DocumentLifecycleException(DocumentInvalidationReason.SelectionChanged)
         End If
         If plans.Count = 0 AndAlso charts.Count = 0 Then Return
+        If recording IsNot Nothing Then
+            For Each plan In plans
+                For Each entry In plan.Item2
+                    verify()
+                    recording.Write.Invoke(plan.Item1.Name, entry)
+                Next
+                For Each drawing In plan.Item4
+                    verify()
+                    recording.Draw?.Invoke(plan.Item1.Name, drawing)
+                Next
+            Next
+            Return
+        End If
         Dim app = DirectCast(AppGlobals.app, Application)
         Dim workbook = app.Workbooks.Add(XlWBATemplate.xlWBATWorksheet)
         Dim first = True, noteUnavailable = False

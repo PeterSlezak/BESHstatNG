@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 Imports BESHStatNG.Core
 Imports System.Drawing
 Imports Microsoft.Office
@@ -272,8 +272,14 @@ Namespace graphics
             End Try
         End Sub
 
+        Friend Sub ReplaySeries(bind As BindRegressionChartSeries)
+            Dim series = PlotSeries()
+            bind(1, XlChartType.xlXYScatterLines, "ROC curve", series.X, series.Y)
+            bind(2, XlChartType.xlXYScatterLines, "Chance diagonal", series.ReferenceX, series.ReferenceY)
+        End Sub
+
         Friend Sub RenderAllocatedChart(owned As Object)
-            Dim series=PlotSeries()
+            Dim chart As Object = owned.Chart
             With owned
                 With .Chart
                     .ChartType = XlChartType.xlXYScatterLines
@@ -283,11 +289,14 @@ Namespace graphics
                         .SeriesCollection(1).Delete
                     Loop
 
-                    .SeriesCollection.NewSeries
+                    ReplaySeries(Sub(index, kind, name, x, y)
+                                    chart.SeriesCollection.NewSeries()
+                                    Dim target As Object = chart.SeriesCollection(index)
+                                    target.XValues = x
+                                    target.Values = y
+                                    target.Name = name
+                                End Sub)
                     With .SeriesCollection(1)
-                        .XValues = series.X
-                        .Values = series.Y
-                        .Name = "ROC curve"
                         .Format.Line.Weight = 1.5
                         .MarkerStyle = 8
                         .MarkerSize = 5
@@ -323,18 +332,13 @@ Namespace graphics
                         .HasTitle = True
                         .ChartTitle.Text = "ROC curve (diagonal = chance)"
 
-                    'add and plot reference line
-                    .SeriesCollection.NewSeries
                     With .SeriesCollection(2)
-                        .XValues = series.ReferenceX
-                        .Values = series.ReferenceY
                         .MarkerStyle = -4142
                         .Border.Color = RGB(0, 0, 0)
                         With .Format.Line
                             .Visible = True
                             .Weight = 1.25
                         End With
-                        .Name = "Chance diagonal"
                         .Format.Fill.Visible = False
                     End With
                 End With

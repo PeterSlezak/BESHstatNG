@@ -146,7 +146,7 @@ Public NotInheritable Class LinearModelApplicationService
             .IncludeIntercept = model.IncludeIntercept, .Missing = model.Missing, .IgnoreCategoryCase = model.IgnoreCategoryCase,
             .AllowRelativeColumnLetters = model.AllowRelativeColumnLetters, .AllowAbsoluteColumnLetters = model.AllowAbsoluteColumnLetters,
             .AllowQuotedVariableNames = model.AllowQuotedVariableNames, .MaximumExpandedColumns = Math.Min(128, model.MaximumExpandedColumns),
-            .MinimumCompleteRows = Math.Max(2, model.MinimumCompleteRows), .RejectRankDeficiency = True,
+            .MinimumCompleteRows = Math.Max(2, model.MinimumCompleteRows), .RejectRankDeficiency = Not model.SelectionScope, .SelectionScope = model.SelectionScope,
             .UseLinearModelDesign = True, .WeightColumnIndex = weightColumn,
             .LinearWeightPredictors = weighting.Predictors.ToArray(), .Cancellation = cancellation,
             .CellPolicy = New SpreadsheetCellPolicyOptions With {
@@ -155,7 +155,7 @@ Public NotInheritable Class LinearModelApplicationService
         Dim parsed = SpreadsheetModelInputCompiler.Compile(input, config)
         cancellation.ThrowIfCancellationRequested()
         Dim issues = parsed.Validation.Issues.ToList()
-        If parsed.Success AndAlso parsed.Data.ObservationCount <= parsed.Data.MatrixRank Then
+        If parsed.Success AndAlso Not model.SelectionScope AndAlso parsed.Data.ObservationCount <= parsed.Data.MatrixRank Then
             issues.Add(New SpreadsheetValidationIssue("linear-model.residual-df", SpreadsheetValidationSeverity.Error,
                 "The model needs more complete observations than fitted columns. Reduce the design or add observations.", "design"))
         End If
@@ -176,7 +176,8 @@ Public NotInheritable Class LinearModelApplicationService
 
     Friend Shared Function RunRange(input As SpreadsheetRangeData, options As LinearModelAnalysisOptions,
                                     cancellation As CancellationToken) As LinearModelAnalysisResult
-        Dim parsed = Prepare(input, New SpreadsheetModelParseOptions With {.Missing = SpreadsheetIncompleteObservationPolicy.Skip},
+        Dim parsed = Prepare(input, New SpreadsheetModelParseOptions With {.Missing = SpreadsheetIncompleteObservationPolicy.Skip,
+                             .SelectionScope = options?.Selection IsNot Nothing},
                              -1, If(options?.Weighting, New LinearModelWeightOptions()), cancellation)
         If Not parsed.Success Then Throw New SpreadsheetInputValidationException(parsed.Validation)
         Return Run(parsed.Data, options, cancellation)
@@ -197,6 +198,16 @@ Public NotInheritable Class LinearModelApplicationService
         If weightFault IsNot Nothing Then Throw New ArgumentException(weightFault)
         If Not input.Weighting.Predictors.SequenceEqual(chosen.Predictors) Then
             Throw New ArgumentException("Weighting predictor roles changed after input validation.")
+        End If
+        If options.Selection IsNot Nothing Then
+            If chosen.Method >= LinearModelWeightMethod.AbsoluteResidualSd Then
+                Throw New SpreadsheetInputValidationException(RegressionPredictionDesign.Report("regression.selection.weighting",
+                    "Export the feasible WLS weights, then select them as supplied fixed precision weights. Comparisons are conditional on those weights and ignore their estimation uncertainty.",
+                    "options.weighting"))
+            End If
+            Dim applied = input.Model.LinearDesign.Weights
+            Dim search As New RegressionSelectionDesign(input.Model, RegressionAnalysisKind.LinearModel, New RegressionOptions(), cancellation, applied)
+            input = New PreparedLinearModelInput(search.SelectModel(options.Selection, options.CoefficientCovariance, progress:=options.SelectionProgress), input.WeightName, chosen)
         End If
         Dim model = input.Model
         Dim prediction = RegressionPredictionDesign.Prepare(model, options.Prediction, cancellation)
@@ -246,6 +257,7 @@ Public NotInheritable Class LinearModelApplicationService
             End Try
         End Using
         cancellation.ThrowIfCancellationRequested()
+        RegressionSelectionPolicy.VerifyFinal(model.Selection, fit.FitEvaluation)
         Dim nativeTables = fit.wrapResults()
         If options.SumOfSquares = LinearModelSumOfSquares.TypeII Then
             nativeTables.Insert(3, fit.MarginalTermAnova(linear.ContainingColumns))
