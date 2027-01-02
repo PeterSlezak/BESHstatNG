@@ -136,14 +136,14 @@ test('Office registers 22 invariant PK names and starts the cold worksheet worke
     assert.match(manifest, /<AllFormFactors>\s+<ExtensionPoint xsi:type="CustomFunctions">/);
     const runtime = manifest.match(/<Runtime resid="([^"]*)" lifetime="long"/)[1];
     assert.match(manifest, new RegExp('<Page>\\s+<SourceLocation resid="' + runtime.replace('.', '\\.') + '"'));
-    assert.match(manifest, /<bt:String id="Pk.Namespace" DefaultValue="BESH"/);
+    assert.match(manifest, /<bt:String id="Formula.Namespace" DefaultValue="BESH"/);
     assert.match(manifest, /<bt:Set Name="CustomFunctionsRuntime" MinVersion="1.2"/);
     const paneRequirements = manifest.split('<VersionOverrides')[0];
     assert.match(paneRequirements, /<Set Name="ExcelApi" MinVersion="1.1"/);
     assert.doesNotMatch(paneRequirements, /SharedRuntime|CustomFunctionsRuntime/);
-    assert.match(manifest, /<bt:Url id="Pk.Script.Url" DefaultValue="https:\/\/localhost:7141\/js\/pkFunctions\.js"/);
-    assert.match(manifest, /<bt:Override Locale="sk-SK" Value="https:\/\/localhost:7141\/pkFunctions-sk\.json"/);
-    assert.match(read('../wwwroot/index.html'), /<script src="js\/pkFunctions\.js"><\/script>/);
+    assert.match(manifest, /<bt:Url id="Formula.Script.Url" DefaultValue="https:\/\/localhost:7141\/js\/formulaFunctions\.js"/);
+    assert.match(manifest, /<bt:Override Locale="sk-SK" Value="https:\/\/localhost:7141\/formulaFunctions-sk\.json"/);
+    assert.match(read('../wwwroot/index.html'), /<script src="js\/formulaFunctions\.js"><\/script>/);
 
     assert.deepEqual(en.functions.map(fn => 'BESH.' + fn.name), scientificNames.map(name => 'BESH.PK.' + name));
     assert.deepEqual(sk.functions.map(fn => fn.name), en.functions.map(fn => fn.name));
@@ -179,6 +179,85 @@ test('Office registers 22 invariant PK names and starts the cold worksheet worke
     assert.equal(results[20], handle(1));
     assert.deepEqual(plain(results[21]), display(spill('bolus')));
     assert.equal(host.mutations(), 0);
+});
+
+test('Shared Office registration exposes and invokes both formula families exactly once', async () => {
+    const resource = id => manifest.match(new RegExp('<bt:Url id="' + id + '" DefaultValue="([^"]*)"'))[1];
+    const asset = url => read('../wwwroot' + new URL(url).pathname);
+    const script = asset(resource('Formula.Script.Url'));
+    const index = read('../wwwroot/index.html');
+    assert.equal(manifest.match(/xsi:type="CustomFunctions"/g).length, 1);
+    assert.equal(index.split(new URL(resource('Formula.Script.Url')).pathname.slice(1)).length, 2);
+    const pcoa = JSON.parse(read('../wwwroot/pcoa-functions.json')).functions;
+    const en = JSON.parse(asset(resource('Formula.Metadata.Url')));
+    const sk = JSON.parse(asset(manifest.match(/<bt:Override Locale="sk-SK" Value="([^"]*formulaFunctions-sk\.json)"/)[1]));
+    for (const [combined, pk] of [[en, 'pkFunctions.json'], [sk, 'pkFunctions-sk.json']]) {
+        assert.equal(combined.allowErrorForDataTypeAny, true);
+        assert.deepEqual(combined.functions, [...JSON.parse(read('../wwwroot/' + pk)).functions, ...pcoa]);
+    }
+
+    const associations = new Map(), workers = new Map(), timers = new Map();
+    const recordedApi = {
+        associate(id, fn) { assert.ok(!associations.has(id), id); associations.set(id, fn); },
+        Error: ExcelError
+    };
+    let ready;
+    const officeReady = new Promise(resolve => { ready = resolve; });
+    class Worker {
+        constructor(url) {
+            assert.ok(!workers.has(url.pathname), url.pathname);
+            workers.set(url.pathname, this);
+            this.requests = [];
+            this.listeners = new Map();
+        }
+        addEventListener(name, callback) { this.listeners.set(name, callback); }
+        postMessage(message) { this.requests.push(message); }
+        emit(data) { this.listeners.get('message')({ data }); }
+    }
+    const host = createContext({
+        Office: { onReady(callback) { return callback ? officeReady.then(callback) : officeReady; } },
+        // An older script's generic startup flag must not suppress either scoped registration.
+        beshFormulaRegistration: true,
+        Worker, URL, crypto: { randomUUID }, TextEncoder,
+        location: { href: 'https://localhost:7141/' },
+        setTimeout(callback) { const id = Symbol(); timers.set(id, callback); return id; },
+        clearTimeout(id) { timers.delete(id); }
+    });
+
+    runInContext(script, host);
+    runInContext(script, host);
+    assert.equal(associations.size, 0);
+    host.CustomFunctions = recordedApi;
+    ready();
+    await officeReady;
+    runInContext(script, host);
+    assert.equal(associations.size, 30);
+    assert.deepEqual(new Set(associations.keys()), new Set(en.functions.map(fn => fn.id)));
+    assert.equal(workers.size, 0);
+
+    const pkResult = associations.get('PKCMAX')(...profile, {});
+    const pcoaResult = associations.get('MULTI.PCOA')([[0, 1], [1, 0]], {});
+    const pkWorker = workers.get('/js/pkFormulaWorker.mjs');
+    const pcoaWorker = workers.get('/js/pcoaFormulaWorker.mjs');
+    assert.equal(workers.size, 2);
+    assert.equal(pkWorker.requests[0].kind, 'start');
+    pkWorker.emit({ version: 1, kind: 'ready', build });
+    const [pkRequest] = pkWorker.requests.slice(1);
+    const [pcoaRequest] = pcoaWorker.requests;
+    assert.equal(pkWorker.requests.length, 2);
+    assert.equal(pcoaWorker.requests.length, 1);
+    assert.equal(JSON.parse(pkRequest.request).operation, 'PKCMAX');
+    assert.deepEqual(JSON.parse(pcoaRequest.packet), {
+        version: 1, operation: 'scores-direct', args: [[[0, 1], [1, 0]]]
+    });
+    pkWorker.emit({ version: 1, kind: 'reply', build, id: pkRequest.id,
+        response: JSON.stringify({ version: 1, kind: 'number', value: 16 }) });
+    pcoaWorker.emit({ version: 1, generation: pcoaRequest.generation, kind: 'ready' });
+    pcoaWorker.emit({ version: 1, generation: pcoaRequest.generation, id: pcoaRequest.id,
+        reply: JSON.stringify({ version: 1, value: [['Object', 'Axis 1'], [1, 0.5], [2, -0.5]] }) });
+    assert.equal(await pkResult, 16);
+    assert.deepEqual(plain(await pcoaResult), [['Object', 'Axis 1'], [1, 0.5], [2, -0.5]]);
+    assert.equal(timers.size, 0);
 });
 
 test('Office formula transport distinguishes omissions, blank cells, native errors and mixed spills', async () => {

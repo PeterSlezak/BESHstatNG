@@ -11,7 +11,7 @@
             <option value="2">Long format — group/category and numeric value</option>
         </select>
     }
-    @if (!State.IsCategoricalInput || State.CategoricalHeadersAvailable)
+    @if (!State.IsPcoa && (!State.IsCategoricalInput || State.CategoricalHeadersAvailable))
     {
         <label for="group-headers">@Text[State.IsCategoricalInput || State.IsAgreementInput ? "CategoricalColumnHeaders" : "HeaderMode"]</label>
         <select id="group-headers" value="@((int)State.Header)" @onchange="e => Interpret(e, false)">
@@ -35,6 +35,22 @@
         <RangeReferencePicker State="State.FirstPairedReference" Id="hotelling-first" Label="@Text["HotellingFirst"]" PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
         <RangeReferencePicker State="State.SecondPairedReference" Id="hotelling-second" Label="@Text[State.HotellingNullRange ? "HotellingNull" : "HotellingSecond"]" PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
         <p>@Text[State.HotellingNullRange ? "HotellingNullHint" : State.HotellingPaired ? "HotellingPairedHint" : "HotellingIndependentHint"]</p>
+    }
+    else if (State.IsPcoa)
+    {
+        <RangeReferencePicker State="State.InputReference" Id="input-reference" Label="@Text["PcoaInputRange"]"
+            PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
+        <button type="button" disabled="@(!HostAvailable || State.Picking || State.RequiresRecovery)"
+                @onclick="State.AcquireSelectionAsync">@Text["LinearModelUseSelection"]</button>
+        <details>
+            <summary>@Text["PcoaAlignedRanges"]</summary>
+            <RangeReferencePicker State="State.CategoryReference" Id="pcoa-label-range" Label="@Text["PcoaLabelRange"]"
+                PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
+            <RangeReferencePicker State="State.ValueReference" Id="pcoa-weight-range" Label="@Text["PcoaWeightRange"]"
+                PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
+            <RangeReferencePicker State="State.TestSdReference" Id="pcoa-descriptor-range" Label="@Text["PcoaDescriptorRange"]"
+                PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
+        </details>
     }
     else if (State.IsClustering)
     {

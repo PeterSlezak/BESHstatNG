@@ -426,6 +426,12 @@ Imports System.Threading
                     AnalysisIds.NormalPlot, Function(input, options, token) DistributionCurveApplication.RunRange(input, options, SpreadsheetAnalysisKind.NormalPlot, token), AddressOf WrapDistribution),
                 New TypedAnalysisHandler(Of GroupedNumericData, DistributionCurveOptions, DistributionPlotResult)(
                     AnalysisIds.NormalPlot, Function(input, options, token) DistributionCurveApplication.Run(input, options, SpreadsheetAnalysisKind.NormalPlot, token), AddressOf WrapDistribution),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, PcoaAnalysisOptions, OutputDocument)(
+                    AnalysisIds.Pcoa, AddressOf PcoaApplicationService.RunReport,
+                    Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.Pcoa, detail, detail)),
+                New TypedAnalysisHandler(Of PcoaRangeInputs, PcoaAnalysisOptions, OutputDocument)(
+                    AnalysisIds.Pcoa, AddressOf PcoaApplicationService.RunRangeReport,
+                    Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.Pcoa, detail, detail)),
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, PcaAnalysisOptions, PcaAnalysisResult)(
                     AnalysisIds.Pca, AddressOf PcaApplicationService.Run,
                     Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.Pca, detail, detail.Output)),

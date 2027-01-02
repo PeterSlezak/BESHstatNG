@@ -491,6 +491,11 @@ Public Class Ribbon
         mwForm.Show()
     End Sub
 
+    Public Sub OnbtmPCOAPressed(control As IRibbonControl)
+        Dim mwForm As New UiPcoa()
+        mwForm.Show()
+    End Sub
+
     Public Sub OnbtmPCAPressed(control As IRibbonControl)
         Dim sh As Worksheet
         If AppGlobals.app.Workbooks.Count > 0 Then

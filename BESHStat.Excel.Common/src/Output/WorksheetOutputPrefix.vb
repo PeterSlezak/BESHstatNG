@@ -103,6 +103,9 @@ Public NotInheritable Class WorksheetOutputPrefix
             Return New WorksheetOutputPrefix(document, document, OutputLayoutPlanner.Create(document, target, options),
                                              requested, requested, Nothing, 0, 0)
         End If
+        If document.Artifacts.Any(Function(artifact) artifact.Id = PcoaReport.SummaryId) Then
+            Throw New ArgumentException("The selected worksheet allowance cannot hold the complete PCoA report and linked data. Increase the allowance or deselect optional outputs.")
+        End If
         Dim throughSelectionDetails As Long = 0
         For Each table In document.Artifacts.OfType(Of OutputTableArtifact)()
             throughSelectionDetails += CLng(table.RowCount) * table.ColumnCount

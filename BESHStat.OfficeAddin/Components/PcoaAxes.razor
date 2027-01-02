@@ -1,0 +1,25 @@
+﻿@inject OfficeStrings Text
+<fieldset disabled="@State.Busy">
+    <legend>@Text["PcoaMap"]</legend>
+    <label for="pcoa-view-x">@Text["PcaHorizontal"]</label>
+    <select id="pcoa-view-x" value="@State.PcoaAxisX" @onchange="e => Change(e, true)">
+        @for (var index = 1; index <= State.PcoaAxisCount; index++)
+        {
+            <option value="@index" disabled="@(index == State.PcoaAxisY)">@index</option>
+        }
+    </select>
+    <label for="pcoa-view-y">@Text["PcaVertical"]</label>
+    <select id="pcoa-view-y" value="@State.PcoaAxisY" @onchange="e => Change(e, false)">
+        @for (var index = 1; index <= State.PcoaAxisCount; index++)
+        {
+            <option value="@index" disabled="@(index == State.PcoaAxisX)">@index</option>
+        }
+    </select>
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public AnalysisPilotState State { get; set; } = default!;
+    private Task Change(ChangeEventArgs args, bool horizontal) => int.TryParse(args.Value?.ToString(), out var axis)
+        ? State.SetPcoaAxesAsync(horizontal ? axis : State.PcoaAxisX, horizontal ? State.PcoaAxisY : axis)
+        : Task.CompletedTask;
+}

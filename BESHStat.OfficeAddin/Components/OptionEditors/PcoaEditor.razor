@@ -1,0 +1,129 @@
+@using BESHStatNG.Core.Multivariate
+@using BESHStatNG.Excel.Common
+@implements IAnalysisOptionEditor<PcoaOptionDraft>
+@inject OfficeStrings Text
+
+<fieldset disabled="@Busy">
+    <legend>@Text["PcoaTitle"]</legend>
+    <label for="pcoa-mode">@Text["PcoaMode"]</label>
+    <select id="pcoa-mode" value="@Draft.Mode" @onchange="e => Draft.SetMode(Choice<PcoaInputMode>(e))">
+        @foreach (var value in Enum.GetValues<PcoaInputMode>())
+        {
+            <option value="@value">@Text[$"PcoaMode{value}"]</option>
+        }
+    </select>
+    <label for="pcoa-layout">@Text["PcoaLayout"]</label>
+    <select id="pcoa-layout" value="@Draft.Layout" disabled="@(Draft.Mode == PcoaInputMode.Condensed)"
+            @onchange="e => Draft.Change(o => o.Layout = Choice<PcoaInputLayout>(e))">
+        @foreach (var value in Enum.GetValues<PcoaInputLayout>())
+        {
+            <option value="@value">@Text[$"PcoaLayout{value}"]</option>
+        }
+    </select>
+    @if (Draft.Mode == PcoaInputMode.Raw)
+    {
+        <label for="pcoa-metric">@Text["PcoaMetric"]</label>
+        <select id="pcoa-metric" value="@Draft.Metric" @onchange="e => Draft.Change(o => o.Metric = Choice<PcoaMetric>(e))">
+            @foreach (var value in Enum.GetValues<PcoaMetric>())
+            {
+                <option value="@value">@Text[$"PcoaMetric{value}"]</option>
+            }
+        </select>
+        @if (Draft.Metric == PcoaMetric.Minkowski)
+        {
+            <label for="pcoa-power">@Text["PcoaPower"]</label>
+            <input id="pcoa-power" inputmode="decimal" value="@Draft.PowerText(Text.Culture)" @onchange="e => Draft.SetPower(Value(e), Text.Culture)" />
+        }
+        <label><input type="checkbox" checked="@(Options.Standardize && Draft.CanScale)" disabled="@(!Draft.CanScale)"
+                      @onchange="e => Draft.Change(o => o.Standardize = Check(e))" /> @Text["PcoaScale"]</label>
+        <label><input type="checkbox" checked="@Options.OmitMissing"
+                      @onchange="e => Draft.Change(o => o.OmitMissing = Check(e))" /> @Text["PcoaOmit"]</label>
+        <details>
+            <summary>@Text["PcaColumnRoles"]</summary>
+            <label for="pcoa-features">@Text["PcaVariables"]</label>
+            <input id="pcoa-features" value="@Draft.Features" @onchange="e => Draft.SetFeatures(Value(e))" />
+            @foreach (var role in Enum.GetValues<PcoaRole>())
+            {
+                var id = role == PcoaRole.Weight ? "pcoa-weights" : $"pcoa-{role.ToString().ToLowerInvariant()}";
+                var label = Text[RoleLabel(role)];
+                var error = Draft.RoleError(role);
+                <label for="@id">@label</label>
+                <input id="@id" inputmode="numeric" value="@Draft.RoleText(role)" aria-invalid="@(error is not null)"
+                       aria-describedby="@(error is not null ? id + "-error" : null)"
+                       @onchange="e => Draft.SetRole(role, Value(e))" />
+                @if (error is not null)
+                {
+                    <p id="@(id + "-error")" role="alert">@Text.Format(error, label)</p>
+                }
+            }
+        </details>
+    }
+    <label for="pcoa-correction">@Text["PcoaCorrection"]</label>
+    <select id="pcoa-correction" value="@Draft.Correction" @onchange="e => Draft.Change(o => o.Correction = Choice<PcoaCorrection>(e))">
+        @foreach (var value in Enum.GetValues<PcoaCorrection>())
+        {
+            <option value="@value">@(value == PcoaCorrection.None ? Text["PcoaNone"] : value.ToString())</option>
+        }
+    </select>
+    <label for="pcoa-dimensions">@Text["PcoaDimensions"]</label>
+    <input id="pcoa-dimensions" value="@Draft.DimensionText(Text.Culture)" @onchange="e => Draft.SetDimensions(Value(e), Text.Culture)" />
+    <label for="pcoa-warning">@Text["PcoaWarning"]</label>
+    <input id="pcoa-warning" inputmode="decimal" value="@Draft.WarningText(Text.Culture)" @onchange="e => Draft.SetWarning(Value(e), Text.Culture)" />
+    <details>
+        <summary>@Text["PcoaOutputs"]</summary>
+        @foreach (var choice in Choices)
+        {
+            <label><input type="checkbox" checked="@choice.Get(Options)" @onchange="e => Draft.Change(o => choice.Set(o, Check(e)))" />
+                @Text[choice.Key]</label>
+        }
+        <label><input type="checkbox" checked="@Options.DescriptorHeaders"
+                      @onchange="e => Draft.Change(o => o.DescriptorHeaders = Check(e))" /> @Text["PcoaDescriptorHeaders"]</label>
+        <label for="pcoa-x">@Text["PcaHorizontal"]</label>
+        <input id="pcoa-x" type="number" min="1" value="@Options.AxisX" @onchange="e => Draft.Change(o => o.AxisX = Integer(e))" />
+        <label for="pcoa-y">@Text["PcaVertical"]</label>
+        <input id="pcoa-y" type="number" min="1" value="@Options.AxisY" @onchange="e => Draft.Change(o => o.AxisY = Integer(e))" />
+        <label for="pcoa-matrix">@Text["PcoaMatrix"]</label>
+        <select id="pcoa-matrix" value="@(Options.ShowMatrix?.ToString() ?? "")" @onchange="ChooseMatrix">
+            <option value="">@Text["PcoaNone"]</option>
+            @foreach (var value in Enum.GetValues<PcoaMatrix>())
+            {
+                <option value="@value">@Text[$"PcoaMatrix{value}"]</option>
+            }
+        </select>
+    </details>
+    @if (!Draft.IsValid)
+    {
+        <p role="alert">@Text["PcoaInvalid"]</p>
+    }
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public PcoaOptionDraft Draft { get; set; } = default!;
+    [Parameter] public bool Busy { get; set; }
+    private PcoaAnalysisOptions Options => Draft.DisplayOptions;
+    private static string RoleLabel(PcoaRole role) => role switch
+    {
+        PcoaRole.Id => "PcaLabelColumn",
+        PcoaRole.Weight => "PcoaWeights",
+        _ => "PcaGroupColumn"
+    };
+    private static string Value(ChangeEventArgs args) => args.Value?.ToString() ?? "";
+    private static bool Check(ChangeEventArgs args) => args.Value is true;
+    private static int Integer(ChangeEventArgs args) => int.TryParse(Value(args), out var value) ? value : 0;
+    private static T Choice<T>(ChangeEventArgs args) where T : struct, Enum =>
+        Enum.TryParse<T>(Value(args), out var value) ? value : default;
+    private void ChooseMatrix(ChangeEventArgs args) =>
+        Draft.Change(o => o.ShowMatrix = Enum.TryParse<PcoaMatrix>(Value(args), out var kind) ? kind : null);
+
+    private static readonly (string Key, Func<PcoaAnalysisOptions, bool> Get, Action<PcoaAnalysisOptions, bool> Set)[] Choices =
+    [
+        ("PcoaMap", o => o.ShowMap, (o, v) => o.ShowMap = v),
+        ("PcoaLabels", o => o.ShowLabels, (o, v) => o.ShowLabels = v),
+        ("PcaScree", o => o.ShowScree, (o, v) => o.ShowScree = v),
+        ("PcoaCumulative", o => o.ShowCumulative, (o, v) => o.ShowCumulative = v),
+        ("PcoaShepard", o => o.ShowShepard, (o, v) => o.ShowShepard = v),
+        ("PcoaPairs", o => o.ShowPairs, (o, v) => o.ShowPairs = v),
+        ("PcoaNegative", o => o.ShowNegativeAxes, (o, v) => o.ShowNegativeAxes = v),
+        ("PcoaVectors", o => o.ShowVectors, (o, v) => o.ShowVectors = v)
+    ];
+}

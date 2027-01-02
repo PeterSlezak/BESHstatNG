@@ -392,6 +392,8 @@ Imports System.Collections.Generic
                     {GetType(SankeyWorksheetInput)}, GetType(SankeyWorksheetOptions), Function() New SankeyWorksheetOptions(), charts:=True),
                 DistributionCurveDescriptor(AnalysisIds.RocCurve, SpreadsheetAnalysisKind.RocCurve),
                 DistributionCurveDescriptor(AnalysisIds.NormalPlot, SpreadsheetAnalysisKind.NormalPlot),
+                PreparedDescriptor(AnalysisIds.Pcoa, SpreadsheetAnalysisKind.Pcoa, "multivariate.dissimilarities.v1",
+                    {GetType(SpreadsheetRangeData), GetType(PcoaRangeInputs)}, GetType(PcoaAnalysisOptions), Function() New PcoaAnalysisOptions(), charts:=True),
                 PreparedDescriptor(AnalysisIds.Pca, SpreadsheetAnalysisKind.Pca, "multivariate.matrix.v1",
                     {GetType(SpreadsheetRangeData)}, GetType(PcaAnalysisOptions), Function() New PcaAnalysisOptions(), charts:=True),
                 PreparedDescriptor(AnalysisIds.FactorAnalysis, SpreadsheetAnalysisKind.FactorAnalysis, "multivariate.matrix.v1",

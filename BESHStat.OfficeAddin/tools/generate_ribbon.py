@@ -179,15 +179,15 @@ def projections(ledger):
 <Requirements><bt:Sets DefaultMinVersion="1.1"><bt:Set Name="AddinCommands" MinVersion="1.1"/><bt:Set Name="SharedRuntime" MinVersion="1.1"/><bt:Set Name="CustomFunctionsRuntime" MinVersion="1.2"/></bt:Sets></Requirements>
 <Hosts><Host xsi:type="Workbook"><Runtimes><Runtime resid="Taskpane.Url" lifetime="long"/></Runtimes>
 <AllFormFactors><ExtensionPoint xsi:type="CustomFunctions">
-<Script><SourceLocation resid="Pk.Script.Url"/></Script>
+<Script><SourceLocation resid="Formula.Script.Url"/></Script>
 <Page><SourceLocation resid="Taskpane.Url"/></Page>
-<Metadata><SourceLocation resid="Pk.Metadata.Url"/></Metadata>
-<Namespace resid="Pk.Namespace"/>
+<Metadata><SourceLocation resid="Formula.Metadata.Url"/></Metadata>
+<Namespace resid="Formula.Namespace"/>
 </ExtensionPoint></AllFormFactors><DesktopFormFactor>
 <FunctionFile resid="Taskpane.Url"/><ExtensionPoint xsi:type="PrimaryCommandSurface"><CustomTab id="Besh.Tab">
 '''+workspace+label('Tab.Label',surface['tab'],surface['tab'])+'''</CustomTab></ExtensionPoint></DesktopFormFactor></Host></Hosts><Resources><bt:Images>'''
     xml += ''.join(f'<bt:Image id="{key}" DefaultValue="{url}"/>' for key, url in images.items())
-    xml += '</bt:Images><bt:Urls><bt:Url id="Taskpane.Url" DefaultValue="https://localhost:7141/"/><bt:Url id="Pk.Script.Url" DefaultValue="https://localhost:7141/js/pkFunctions.js"/><bt:Url id="Pk.Metadata.Url" DefaultValue="https://localhost:7141/pkFunctions.json"><bt:Override Locale="sk-SK" Value="https://localhost:7141/pkFunctions-sk.json"/></bt:Url></bt:Urls><bt:ShortStrings><bt:String id="Pk.Namespace" DefaultValue="BESH"/>'
+    xml += '</bt:Images><bt:Urls><bt:Url id="Taskpane.Url" DefaultValue="https://localhost:7141/"/><bt:Url id="Formula.Script.Url" DefaultValue="https://localhost:7141/js/formulaFunctions.js"/><bt:Url id="Formula.Metadata.Url" DefaultValue="https://localhost:7141/formulaFunctions.json"><bt:Override Locale="sk-SK" Value="https://localhost:7141/formulaFunctions-sk.json"/></bt:Url></bt:Urls><bt:ShortStrings><bt:String id="Formula.Namespace" DefaultValue="BESH"/>'
     xml += strings(shorts)
     xml += '</bt:ShortStrings><bt:LongStrings>'+strings(longs)+'</bt:LongStrings></Resources></VersionOverrides></OfficeApp>'
     tree=ET.fromstring(xml); ET.indent(tree,space='  ')

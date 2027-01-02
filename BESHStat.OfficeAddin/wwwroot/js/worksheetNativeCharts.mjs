@@ -8,7 +8,7 @@ const unavailableLayout = error => ["ApiNotFound", "NotImplemented", "NotSupport
 export const isPortableNative = plot => plot.renderer === "office.xy" || plot.renderer === "office.columns";
 export const isCorrespondenceMap = plot => plot.renderer === "office.xy" && ["ca-map", "mca-map"].includes(plot.artifactId);
 export const usesEqualPlotUnits = plot => isCorrespondenceMap(plot) ||
-    plot.renderer === "office.xy" && ["pca-scores", "pca-loadings", "pca-biplot", "factor-loadings"].includes(plot.artifactId);
+    plot.renderer === "office.xy" && ["pca-scores", "pca-loadings", "pca-biplot", "pcoa-map", "pcoa-shepard", "factor-loadings"].includes(plot.artifactId);
 const dendrogramOrientation = plot => /^hierarchical-dendrogram-(top|bottom|left|right)$/.exec(plot?.artifactId ?? "")?.[1];
 const dendrogramLabelPosition = { top: "Below", bottom: "Above", left: "Right", right: "Left" };
 const dendrogramHeightAxis = (orientation, index) => index === (orientation === "left" || orientation === "right" ? 0 : 1);
@@ -57,14 +57,14 @@ function validColumns(scatter) {
         scatter.xMinimum === .5 && scatter.xMaximum === labels.length + .5;
 }
 
-export function validNativeScatter(scatter) {
+export function validNativeScatter(scatter, artifactId) {
     if (scatter == null) return true;
     return validJitter(scatter) && (scatter.columns == null || typeof scatter.columns === "object" && validColumns(scatter)) && chartText(scatter.xTitle, 256) && chartText(scatter.yTitle, 256) &&
         finiteAxis(scatter.xMinimum, scatter.xMaximum) && finiteAxis(scatter.yMinimum, scatter.yMaximum) &&
         [scatter.automaticXRange, scatter.automaticYRange].every(flag => flag == null || typeof flag === "boolean") &&
         (scatter.horizontalGridlines == null && scatter.verticalGridlines == null ||
             !scatter.columns && typeof scatter.horizontalGridlines === "boolean" && typeof scatter.verticalGridlines === "boolean") &&
-        Array.isArray(scatter.series) && scatter.series.length > 0 && scatter.series.length <= 24 &&
+        Array.isArray(scatter.series) && scatter.series.length > 0 && scatter.series.length <= (artifactId === "pcoa-map" && !scatter.columns ? 48 : 24) &&
         scatter.series.reduce((count, series) => count + (series?.x?.length ?? 0), 0) <= 5000 &&
         scatter.series.every(series => series && chartText(series.name, 255) && /^#[0-9A-F]{6}$/i.test(series.color) &&
             typeof series.connect === "boolean" && typeof series.markers === "boolean" &&
@@ -104,12 +104,12 @@ export function worksheetChartProbe(scope, sheet) {
 export function canWriteNativeChart(scope, sheet, plot) {
     if (plot.legacyImageOnly === true) return false;
     if (isPortableNative(plot) || plot.artifactScoped && plot.renderer == null)
-        return worksheetChartProbe(scope, sheet).native && plot.scatter && validNativeScatter(plot.scatter) &&
+        return worksheetChartProbe(scope, sheet).native && plot.scatter && validNativeScatter(plot.scatter, plot.artifactId) &&
             (plot.renderer === "office.columns" ? plot.scatter.columns && worksheetChartProbe(scope, sheet).columns : !plot.scatter.columns) &&
             (jitterPlot(plot) === (plot.scatter.jitterGroupAxis != null)) &&
             (plot.scatter.displayTitle === false || chartText(plot.caption, 256));
     if (plot.renderer != null) return false;
-    return plot.placement != null && plot.scatter && validNativeScatter(plot.scatter) && chartText(plot.caption, 256) &&
+    return plot.placement != null && plot.scatter && validNativeScatter(plot.scatter, plot.artifactId) && chartText(plot.caption, 256) &&
         scope.Office?.context?.requirements?.isSetSupported?.("ExcelApi", "1.15") === true &&
         typeof sheet.charts?.add === "function";
 }
@@ -137,7 +137,7 @@ function regressionReferences(plan, plot, series) {
     return linked.every(Boolean) ? { x: linked[0], y: linked[1], tableArtifactId: table.artifactId } : null;
 }
 
-function compactCorrespondenceBacking(plot, row, column) {
+function compactXYBacking(plot, row, column) {
     const { scatter } = plot;
     const width = Math.max(...scatter.series.map(helperWidth));
     const rows = 1 + scatter.series.reduce((count, series) => count + 1 + series.x.length, 0);
@@ -270,8 +270,8 @@ export function nativeBacking(plot, row, column, plan) {
     const portable = plot.renderer === "office.xy";
     const rows = (portable ? 2 : 1) + Math.max(...unlinked.map(series => series.x.length));
     const cols = unlinked.reduce((count, series) => count + helperWidth(series), 0);
-    if (isCorrespondenceMap(plot) && rows * cols > 10000)
-        return compactCorrespondenceBacking(plot, row, column);
+    if ((isCorrespondenceMap(plot) || plot.artifactId === "pcoa-shepard") && rows * cols > 10000)
+        return compactXYBacking(plot, row, column);
     const bounds = { startRow: row, endRow: row + rows - 1, startColumn: column, endColumn: column + cols - 1 };
     if (bounds.endRow > 1048576 || bounds.endColumn > 16384 || rows * cols > 10000) return null;
     const values = Array.from({ length: rows }, (_, r) => unlinked.flatMap(series => {

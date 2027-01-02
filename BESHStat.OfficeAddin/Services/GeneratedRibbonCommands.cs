@@ -63,6 +63,7 @@ public static class GeneratedRibbonCommands { public static readonly System.Coll
     new("btn8_1Hotteling", "Multivariate Analysis", "Hotelling's T-Squared Test", "OnbtmHottelingPressed", "HotellingSTSquaredTest", "method.HotellingSTSquaredTest", "Besh.btn8_1Hotteling"),
     new("btn8_9Manova", "Multivariate Analysis", "MANOVA (one-way and two-way)", "OnbtmManovaPressed", "Manova", "method.Manova", "Besh.btn8_9Manova"),
     new("btn8_2PCA", "Multivariate Analysis", "Principal Component Analysis", "OnbtmPCAPressed", "PrincipalComponentAnalysis", "method.PrincipalComponentAnalysis", "Besh.btn8_2PCA"),
+    new("btn8_2PCOA", "Multivariate Analysis", "Principal Coordinates Analysis (PCoA)", "OnbtmPCOAPressed", "PrincipalCoordinatesAnalysis", "method.PrincipalCoordinatesAnalysis", "Besh.btn8_2PCOA"),
     new("btm8_3CA", "Multivariate Analysis", "Correspondence Analysis", "OnbtmCAPressed", "CorrespondenceAnalysis", "method.CorrespondenceAnalysis", "Besh.btm8_3CA"),
     new("btm8_4MCA", "Multivariate Analysis", "Multiple Correspondence Analysis", "OnbtmMCAPressed", "MultipleCorrespondenceAnalysis", "method.MultipleCorrespondenceAnalysis", "Besh.btm8_4MCA"),
     new("btm8_5KMC", "Multivariate Analysis", "K-Means Clustering", "OnbtmKMCPressed", "KMeansClustering", "method.KMeansClustering", "Besh.btm8_5KMC"),

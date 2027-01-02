@@ -9,12 +9,13 @@ public sealed partial class AnalysisPilotState
     private int requestedClusterRows;
     private CorrespondenceInputDiagnostic? correspondenceInputDiagnostic;
     public bool IsPca => draft is PcaOptionDraft;
+    public bool IsPcoa => draft is PcoaOptionDraft;
     public bool IsFactor => draft is FactorInputOptionDraft;
     public bool IsDiscriminant => draft is DiscriminantInputOptionDraft;
     public bool IsHotelling => draft is HotellingOptionDraft;
     public bool IsCorrespondence => draft is CorrespondenceOptionDraft;
     public bool IsMultipleCorrespondence => draft is CorrespondenceOptionDraft { Multiple: true };
-    public bool IsMultivariate => IsPca || HasMultivariateInputReview || IsHotelling || IsCorrespondence || IsClustering;
+    public bool IsMultivariate => IsPca || IsPcoa || HasMultivariateInputReview || IsHotelling || IsCorrespondence || IsClustering;
     public bool HotellingNullRange => draft is HotellingOptionDraft { Mode: HotellingMeanTestMode.OneSample };
     public bool HotellingPaired => draft is HotellingOptionDraft { Mode: HotellingMeanTestMode.Paired };
     public int PcaAxisX { get; private set; } = 1;
@@ -36,6 +37,8 @@ public sealed partial class AnalysisPilotState
         correspondenceTableId = null;
         CorrespondenceFitIdentity = null;
         ResetCorrespondenceOutputPosition();
+        PcoaAxisX = 1;
+        PcoaAxisY = 2;
         PcaAxisX = 1;
         PcaAxisY = 2;
         PcaBiplotScaling = null;
@@ -62,6 +65,11 @@ public sealed partial class AnalysisPilotState
 
     private async Task AcquireMultivariateAsync(bool allowSelection, bool reviewMultivariate, CancellationToken token, long version)
     {
+        if (IsPcoa && workbook is WorkbookAdapter && host is IWorksheetPrefixSourceHost)
+        {
+            await AcquirePcoaRangesAsync(allowSelection, token, version);
+            return;
+        }
         if (HasMultivariateInputReview)
         {
             await AcquireFactorOrDiscriminantAsync(allowSelection, IsMultivariateInputReview || reviewMultivariate, token, version);
@@ -137,7 +145,17 @@ public sealed partial class AnalysisPilotState
                     }
                     acquired = acquired with { InputExtract = readPrefix };
                 }
-                else acquired = await adapter.CaptureWorksheetPrefixAsync(shape, WorksheetPolicy.Input, token);
+                else
+                {
+                    if (draft is PcoaOptionDraft pcoa)
+                    {
+                        try { PcoaApplicationService.CheckSelection(shape.RowCount, shape.ColumnCount, (PcoaAnalysisOptions)pcoa.Snapshot()); }
+                        catch (ArgumentException) { Code = "pcoa.shape"; return; }
+                        if (WorksheetPolicy.Input.Remaining is long maximum && (long)shape.RowCount * shape.ColumnCount > maximum)
+                        { Code = "pcoa.shape"; return; }
+                    }
+                    acquired = await adapter.CaptureWorksheetPrefixAsync(shape, WorksheetPolicy.Input, token);
+                }
             }
             else acquired = await ReadWorkbookInputAsync(shape, token, version);
             if (!Accept(version, token)) return;
@@ -145,6 +163,7 @@ public sealed partial class AnalysisPilotState
             if (acquired.InputExtract is { WasTruncated: true } prefix)
             {
                 if (shape is not null) InputTruncationNotice = InputLimitMessage(shape, prefix);
+                if (IsPcoa) { Code = "pcoa.shape"; return; }
                 if (IsCorrespondence && !IsMultipleCorrespondence)
                 {
                     Code = "multivariate.ca.input-truncated";
@@ -184,6 +203,7 @@ public sealed partial class AnalysisPilotState
         var options = draft.SnapshotForInput(Orientation, Header);
         var validation = options switch
         {
+            PcoaAnalysisOptions pcoa => PcoaApplicationService.ValidateShape(primary, pcoa),
             PcaAnalysisOptions pca => PcaApplicationService.Validate(primary, pca, token),
             CorrespondenceAnalysisOptions correspondence => CorrespondenceApplicationService.Validate(primary, correspondence, token),
             HotellingAnalysisOptions hotelling => HotellingApplicationService.Validate((SpreadsheetRangeSetData)input, hotelling, token),
@@ -449,6 +469,13 @@ public sealed partial class AnalysisPilotState
             if (clustering.Seed == int.MinValue)
                 clustering.Seed = (preferenceSession?.Effective ?? preferences).DefaultRandomSeed;
         }
+#if DEBUG
+        if (IsPcoa && ControlledPcoaWorker is { } controlled)
+        {
+            var reply = await controlled(MultivariateWorkerContract.Prepare(input, options), token);
+            return Accept(version, token) ? reply.Document : null;
+        }
+#endif
         if (geeBackground is not GeeBackgroundExecution { UsesWorker: true } worker)
         {
             if (!OperatingSystem.IsBrowser())

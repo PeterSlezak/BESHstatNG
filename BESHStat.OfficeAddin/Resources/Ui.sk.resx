@@ -2702,4 +2702,69 @@
   <data name="StepwiseContinuationText" xml:space="preserve"><value>Pokračovanie textu</value></data>
   <data name="StepwiseContinuationNotice" xml:space="preserve"><value>Tabuľka Podrobnosti textu výberu obsahuje pokračovanie dlhých buniek. Vyhľadajte tabuľku, riadok a stĺpec a spojte pôvodnú bunku s očíslovanými časťami bez oddeľovačov.</value></data>
   <data name="StepwiseContinuationLimit" xml:space="preserve"><value>Zvýšte limit výstupu do hárka, aby sa zmestili podrobnosti textu výberu.</value></data>
+  <data name="PcoaTitle" xml:space="preserve"><value>Analýza hlavných súradníc (PCoA)</value></data>
+  <data name="PcoaMode" xml:space="preserve"><value>Typ vstupu</value></data>
+  <data name="PcoaModeDistance" xml:space="preserve"><value>Matica vzdialeností</value></data>
+  <data name="PcoaModeRaw" xml:space="preserve"><value>Pôvodné pozorovania</value></data>
+  <data name="PcoaModeCondensed" xml:space="preserve"><value>Kondenzované vzdialenosti</value></data>
+  <data name="PcoaLayout" xml:space="preserve"><value>Rozloženie vstupu</value></data>
+  <data name="PcoaLayoutNone" xml:space="preserve"><value>Číselný blok</value></data>
+  <data name="PcoaLayoutColumns" xml:space="preserve"><value>Hlavičky stĺpcov</value></data>
+  <data name="PcoaLayoutRows" xml:space="preserve"><value>Identifikátory v prvom stĺpci</value></data>
+  <data name="PcoaLayoutBoth" xml:space="preserve"><value>Hlavičky stĺpcov a identifikátory</value></data>
+  <data name="PcoaMetric" xml:space="preserve"><value>Metrika vzdialenosti</value></data>
+  <data name="PcoaMetricEuclidean" xml:space="preserve"><value>Euklidovská</value></data>
+  <data name="PcoaMetricManhattan" xml:space="preserve"><value>Manhattanská</value></data>
+  <data name="PcoaMetricMaximum" xml:space="preserve"><value>Maximum (Čebyševova)</value></data>
+  <data name="PcoaMetricMinkowski" xml:space="preserve"><value>Minkowského</value></data>
+  <data name="PcoaMetricCanberra" xml:space="preserve"><value>Canberra</value></data>
+  <data name="PcoaMetricBinary" xml:space="preserve"><value>Binárna (Jaccardova)</value></data>
+  <data name="PcoaMetricBrayCurtis" xml:space="preserve"><value>Brayova–Curtisova</value></data>
+  <data name="PcoaPower" xml:space="preserve"><value>Minkowského p</value></data>
+  <data name="PcoaScale" xml:space="preserve"><value>Použiť výberové z-skóre stĺpcov</value></data>
+  <data name="PcoaOmit" xml:space="preserve"><value>Vynechať riadky s prázdnymi znakmi</value></data>
+  <data name="PcoaWeights" xml:space="preserve"><value>Stĺpec váh (0 pre jednotkové váhy)</value></data>
+  <data name="PcoaCorrection" xml:space="preserve"><value>Korekcia vzdialeností</value></data>
+  <data name="PcoaNone" xml:space="preserve"><value>Žiadna</value></data>
+  <data name="PcoaDimensions" xml:space="preserve"><value>Rozmery (celé číslo, all alebo podiel; prázdne pre predvolené)</value></data>
+  <data name="PcoaWarning" xml:space="preserve"><value>Prah záporného pomeru (0 pre všetky; prázdne pre vypnutie)</value></data>
+  <data name="PcoaOutputs" xml:space="preserve"><value>Výstupné tabuľky a grafy</value></data>
+  <data name="PcoaMap" xml:space="preserve"><value>Mapa objektov</value></data>
+  <data name="PcoaLabels" xml:space="preserve"><value>Zobraziť označenia objektov</value></data>
+  <data name="PcoaCumulative" xml:space="preserve"><value>Kumulatívna kladná zotrvačnosť</value></data>
+  <data name="PcoaShepard" xml:space="preserve"><value>Shepardov graf</value></data>
+  <data name="PcoaPairs" xml:space="preserve"><value>Tabuľka dvojíc</value></data>
+  <data name="PcoaNegative" xml:space="preserve"><value>Súradnice na záporných osiach</value></data>
+  <data name="PcoaVectors" xml:space="preserve"><value>Doplnkové korelácie pôvodných znakov</value></data>
+  <data name="PcoaMatrix" xml:space="preserve"><value>Voliteľná matica</value></data>
+  <data name="PcoaMatrixOriginal" xml:space="preserve"><value>Pôvodné nepodobnosti</value></data>
+  <data name="PcoaMatrixEffective" xml:space="preserve"><value>Efektívne nepodobnosti</value></data>
+  <data name="PcoaMatrixCenteredGram" xml:space="preserve"><value>Centrovaná Gramova matica B</value></data>
+  <data name="PcoaMatrixWeightedGram" xml:space="preserve"><value>Vážená matica S</value></data>
+  <data name="PcoaMatrixCenteredSquaredDistances" xml:space="preserve"><value>Centrované štvorce vzdialeností −2B</value></data>
+  <data name="PcoaMatrixWeightedCenteredSquaredDistances" xml:space="preserve"><value>Vážené centrované štvorce vzdialeností −2S</value></data>
+  <data name="PcoaMatrixFitted" xml:space="preserve"><value>Odhadnuté vzdialenosti</value></data>
+  <data name="PcoaMatrixResiduals" xml:space="preserve"><value>Rezíduá</value></data>
+  <data name="PcoaInvalid" xml:space="preserve"><value>Skontrolujte nastavenie rozmerov, osí, váh a vzdialeností.</value></data>
+  <data name="pcoa.shape" xml:space="preserve"><value>Výber PCoA nezodpovedá rozloženiu alebo prekračuje limit vstupu.</value></data>
+  <data name="PcoaDescriptorHeaders" xml:space="preserve"><value>Rozsah opisných znakov má hlavičky</value></data>
+  <data name="PcoaInputRange" xml:space="preserve"><value>Vstupný rozsah PCoA</value></data>
+  <data name="PcoaAlignedRanges" xml:space="preserve"><value>Voliteľné zarovnané rozsahy</value></data>
+  <data name="PcoaLabelRange" xml:space="preserve"><value>Identifikátory objektov</value></data>
+  <data name="PcoaWeightRange" xml:space="preserve"><value>Váhy objektov</value></data>
+  <data name="PcoaDescriptorRange" xml:space="preserve"><value>Doplnkové číselné znaky</value></data>
+  <data name="PcoaRoleWholeColumn" xml:space="preserve"><value>{0} vyžaduje celé číslo stĺpca. Pri nepoužitej role zadajte nulu alebo pole vymažte.</value></data>
+  <data name="PcoaRoleConflict" xml:space="preserve"><value>{0} musí používať iný stĺpec než ostatné roly a vybrané znaky.</value></data>
+  <data name="PcoaRoleEmbeddedId" xml:space="preserve"><value>{0} je v tomto rozložení pevne v prvom stĺpci.</value></data>
+  <data name="pcoa.role-id" xml:space="preserve"><value>Skontrolujte stĺpec identifikátorov vo vybranom rozsahu.</value></data>
+  <data name="pcoa.role-weight" xml:space="preserve"><value>Skontrolujte stĺpec váh vo vybranom rozsahu.</value></data>
+  <data name="pcoa.role-group" xml:space="preserve"><value>Skontrolujte stĺpec skupín vo vybranom rozsahu.</value></data>
+  <data name="pcoa.output-budget" xml:space="preserve"><value>Limit hárka musí stačiť na úplnú správu PCoA a zdrojové bunky grafov. Zvýšte limit alebo zrušte voliteľné výstupy.</value></data>
+  <data name="PcoaFaultWorksheetRow" xml:space="preserve"><value>Riadok hárka {0}.</value></data>
+  <data name="PcoaFaultSelectedRow" xml:space="preserve"><value>Riadok výberu {0}.</value></data>
+  <data name="PcoaFaultDuplicateId" xml:space="preserve"><value>Duplicitný identifikátor pri objekte {0}.</value></data>
+  <data name="PcoaFaultConstantFeature" xml:space="preserve"><value>Znak {0} (stĺpec výberu {1}) je konštantný.</value></data>
+  <data name="PcoaFaultDiagonal" xml:space="preserve"><value>Vzdialenosť na diagonále ({0}, {1}) musí byť nulová.</value></data>
+  <data name="PcoaFaultAsymmetry" xml:space="preserve"><value>Vzdialenosti ({0}, {1}) a ({2}, {3}) sa nezhodujú.</value></data>
+  <data name="PcoaFaultDimensionRange" xml:space="preserve"><value>Počet rozmerov musí byť celé číslo od 1 do {0}, všetky rozmery (all) alebo zlomok medzi nulou a jednotkou.</value></data>
 </root>

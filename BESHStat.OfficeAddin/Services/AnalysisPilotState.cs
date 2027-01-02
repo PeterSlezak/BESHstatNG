@@ -266,8 +266,8 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     public SampleSizeScalarRequest? ValidatedSampleSizeRequest => Current ? scalarInput : null;
     public IReadOnlyList<SpreadsheetValidationIssue> ScalarIssues { get; private set; } = [];
     public IReadOnlyList<OutputTableArtifact> ValueTables => document?.Artifacts.OfType<OutputTableArtifact>()
-        .Where(table => draft.PreviewValues || IsPca && table.Id == "pca-summary")
-        .Select(table => RocReportPresentation.LocalizeTable(table, strings)).ToArray() ?? [];
+        .Where(table => draft.PreviewValues || IsPca && table.Id == "pca-summary" || IsPcoa && table.Id == PcoaReport.SummaryId)
+        .Select(table => PcoaReportPresentation.LocalizeTable(RocReportPresentation.LocalizeTable(table, strings), strings)).ToArray() ?? [];
     public int MinimumGroups => constraints.MinimumGroups;
     public int MinimumObservations => constraints.MinimumObservations;
     public int NonCellArtifacts => document?.Artifacts.Count(a => a is not OutputTableArtifact) ?? 0;
@@ -495,6 +495,12 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (preferenceSession is not null) { draft.FollowGlobalAlpha(preferenceSession.Effective.DefaultAlpha); preferenceSession.Changed += PreferencesChanged; }
         WriteOutcome = (host as IPilotSafetyHost)?.LastWriteOutcome;
         InputReference = new(host as IRangeCaptureHost, false, Invalidate, WaitForRetirementsAsync, draft is LinearModelOptionDraft or ManovaOptionDraft);
+        if (draft is PcoaOptionDraft pcoa) pcoa.InputWidth = () =>
+        {
+            if (InputReference.Text.Length == 0) return null;
+            try { return SpreadsheetRangeAddress.Parse(InputReference.Text).ColumnCount; }
+            catch (ArgumentException) { return null; }
+        };
         CategoryReference = new(host as IRangeCaptureHost, false, Invalidate, WaitForRetirementsAsync);
         ValueReference = new(host as IRangeCaptureHost, false, Invalidate, WaitForRetirementsAsync);
         TestSdReference = new(host as IRangeCaptureHost, false, Invalidate, WaitForRetirementsAsync);
@@ -885,7 +891,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             else if (await CheckPreparedSourceAsync(token, version)) Code = "workbook.ok";
             return;
         }
-        await AcquireWithinOperationAsync(token, version, allowSelection: HasMultivariateInputReview || UsesColumnRoleReview || IsProcessOrMatching,
+        await AcquireWithinOperationAsync(token, version, allowSelection: IsPcoa || HasMultivariateInputReview || UsesColumnRoleReview || IsProcessOrMatching,
             reviewMultivariate: HasMultivariateInputReview || UsesColumnRoleReview, validateProcessOrMatching: IsProcessOrMatching);
     });
 
@@ -2282,8 +2288,15 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         }
         else if (IsMultivariate)
         {
+            var destinationAtDispatch = destinationGeneration;
             workerDocument = await RunMultivariateAsync(preparedInput, options, token, version);
             if (!Accept(version, token) || workerDocument is null) return;
+            if (IsPcoa && !await CheckPreparedSourceAsync(token, version)) return;
+            if (IsPcoa && destinationAtDispatch != destinationGeneration)
+            {
+                Code = "output.consent-stale";
+                return;
+            }
             computed = ResultFromWorker(workerDocument);
         }
         else if (options is GraphicsOptions graphicsOptions && preparedInput is GraphicsInput graphicsSource)
@@ -2457,6 +2470,11 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (computed.TypedDetail is { } detail && detail.TryGet(ref linearResult) && linearResult is not null)
             retainedLinearWeights = linearResult.ObservationWeights;
         document = OutputPlanPresentation.LocalizeStepwise(LinearObservationProjection(output), strings);
+        if (options is PcoaAnalysisOptions pcoa)
+        {
+            PcoaAxisX = pcoa.AxisX;
+            PcoaAxisY = pcoa.AxisY;
+        }
         if (IsZeroInflatedPoisson && strings?.Culture.TwoLetterISOLanguageName == "sk")
             document = OutputPlanPresentation.LocalizeZipWarning(document, strings["ZipConvergenceLimitation"]);
         UpdateTablePreviews();
@@ -2754,6 +2772,14 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
                     MakeIntent, Inspect, token);
                 if (!Accept(version, token)) return;
                 chartPlan = inspected.Charts;
+                if (IsPcoa && chartPlan.Outcomes.Any(item => item.Diagnostic is "chart.helper-budget" or "output.chart-helper-budget" ||
+                    item.FallbackReason is "chart.helper-budget" or "output.chart-helper-budget"))
+                {
+                    ClearOutput();
+                    await host.InvalidateOutputAsync();
+                    if (Accept(version, token)) Code = "pcoa.output-budget";
+                    return;
+                }
                 if (reviewCharts)
                     chartPlan = new(chartPlan.Plots, chartPlan.Outcomes.Where(item => requests.Any(r => r.ArtifactId == item.ArtifactId)).ToArray());
                 plots = chartPlan.Plots;
@@ -2994,6 +3020,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     {
         if (disposed) return;
         preferenceParticipation?.Dispose();
+        if (draft is PcoaOptionDraft pcoa) pcoa.InputWidth = null;
         if (preferenceSession is not null) preferenceSession.Changed -= PreferencesChanged;
         if (strings is not null) strings.Changed -= PreviewLanguageChanged;
         if (draft is DistributionCurveDraft curves) curves.AppearanceChanged -= CurveAppearanceChanged;

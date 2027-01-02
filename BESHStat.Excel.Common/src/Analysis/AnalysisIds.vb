@@ -40,6 +40,7 @@ Option Strict On
         Public Const RocCurve As String = "graphics.roc-curve"
         Public Const NormalPlot As String = "graphics.normal-plot"
         Public Const Pca As String = "multivariate.pca"
+        Public Const Pcoa As String = "multivariate.pcoa"
         Public Const Hotelling As String = "multivariate.hotelling-t-squared"
         Public Const CorrespondenceAnalysis As String = "multivariate.ca"
         Public Const MultipleCorrespondenceAnalysis As String = "multivariate.mca"

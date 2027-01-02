@@ -1,0 +1,375 @@
+{
+  "allowErrorForDataTypeAny": true,
+  "functions": [
+    {
+      "id": "MULTI.PCOAFIT",
+      "name": "MULTI.PCOA_FIT",
+      "description": "Fits exact principal coordinates analysis locally and returns a transient workbook-local handle.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/principal-coordinates-analysis/",
+      "parameters": [
+        {
+          "name": "data",
+          "description": "Rectangular worksheet input.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "inputMode",
+          "description": "distance, raw or condensed.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "dimensions",
+          "description": "Integer, all or cumulative fraction.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "correction",
+          "description": "none, lingoes or cailliez.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "metric",
+          "description": "Raw distance metric.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "standardize",
+          "description": "Apply sample column z-scores.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "layout",
+          "description": "none, columns, rows or both.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "labels",
+          "description": "Aligned IDs or include matrix IDs.",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "weights",
+          "description": "Aligned positive weights.",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "minkowskiP",
+          "description": "Minkowski p, default 2.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "missing",
+          "description": "fail or listwise.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "warnNegative",
+          "description": "FALSE, TRUE or a numeric ratio.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "string",
+        "dimensionality": "scalar"
+      },
+      "options": {
+        "cancelable": true
+      }
+    },
+    {
+      "id": "MULTI.PCOA",
+      "name": "MULTI.PCOA",
+      "description": "Spills retained positive coordinates with input-object IDs from exact principal coordinates analysis.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/principal-coordinates-analysis/",
+      "parameters": [
+        {
+          "name": "data",
+          "description": "Rectangular worksheet input.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "inputMode",
+          "description": "distance, raw or condensed.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "dimensions",
+          "description": "Integer, all or cumulative fraction.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "correction",
+          "description": "none, lingoes or cailliez.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "metric",
+          "description": "Raw distance metric.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "standardize",
+          "description": "Apply sample column z-scores.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "layout",
+          "description": "none, columns, rows or both.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "labels",
+          "description": "Aligned IDs or include matrix IDs.",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "weights",
+          "description": "Aligned positive weights.",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "minkowskiP",
+          "description": "Minkowski p, default 2.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "missing",
+          "description": "fail or listwise.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "warnNegative",
+          "description": "FALSE, TRUE or a numeric ratio.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      },
+      "options": {
+        "cancelable": true
+      }
+    },
+    {
+      "id": "MULTI.PCOASUMMARY",
+      "name": "MULTI.PCOA_SUMMARY",
+      "description": "Returns settings, corrections and goodness of fit.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/principal-coordinates-analysis/",
+      "parameters": [
+        {
+          "name": "handle",
+          "description": "Handle returned by PCOA_FIT.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      },
+      "options": {
+        "cancelable": true
+      }
+    },
+    {
+      "id": "MULTI.PCOAEIGEN",
+      "name": "MULTI.PCOA_EIGEN",
+      "description": "Returns the signed eigenvalue spectrum.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/principal-coordinates-analysis/",
+      "parameters": [
+        {
+          "name": "handle",
+          "description": "Handle returned by PCOA_FIT.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "stage",
+          "description": "effective or original.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      },
+      "options": {
+        "cancelable": true
+      }
+    },
+    {
+      "id": "MULTI.PCOASCORES",
+      "name": "MULTI.PCOA_SCORES",
+      "description": "Returns positive or negative axis coordinates.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/principal-coordinates-analysis/",
+      "parameters": [
+        {
+          "name": "handle",
+          "description": "Handle returned by PCOA_FIT.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "axisKind",
+          "description": "positive or negative.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "headers",
+          "description": "Whether headings are present or returned.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      },
+      "options": {
+        "cancelable": true
+      }
+    },
+    {
+      "id": "MULTI.PCOAMATRIX",
+      "name": "MULTI.PCOA_MATRIX",
+      "description": "Returns one distance, residual or centered matrix.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/principal-coordinates-analysis/",
+      "parameters": [
+        {
+          "name": "handle",
+          "description": "Handle returned by PCOA_FIT.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "matrixKind",
+          "description": "original, effective, b, s, centered, weighted-centered, fitted or residuals.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "labels",
+          "description": "Aligned IDs or include matrix IDs.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      },
+      "options": {
+        "cancelable": true
+      }
+    },
+    {
+      "id": "MULTI.PCOAPAIRS",
+      "name": "MULTI.PCOA_PAIRS",
+      "description": "Returns one row per unordered pair.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/principal-coordinates-analysis/",
+      "parameters": [
+        {
+          "name": "handle",
+          "description": "Handle returned by PCOA_FIT.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      },
+      "options": {
+        "cancelable": true
+      }
+    },
+    {
+      "id": "MULTI.PCOAVECTORS",
+      "name": "MULTI.PCOA_VECTORS",
+      "description": "Returns supplementary descriptor correlations.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/principal-coordinates-analysis/",
+      "parameters": [
+        {
+          "name": "handle",
+          "description": "Handle returned by PCOA_FIT.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "descriptors",
+          "description": "Aligned numeric descriptor matrix.",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "headers",
+          "description": "Whether headings are present or returned.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      },
+      "options": {
+        "cancelable": true
+      }
+    }
+  ]
+}

@@ -37,15 +37,15 @@
         <AllFormFactors>
           <ExtensionPoint xsi:type="CustomFunctions">
             <Script>
-              <SourceLocation resid="Pk.Script.Url" />
+              <SourceLocation resid="Formula.Script.Url" />
             </Script>
             <Page>
               <SourceLocation resid="Taskpane.Url" />
             </Page>
             <Metadata>
-              <SourceLocation resid="Pk.Metadata.Url" />
+              <SourceLocation resid="Formula.Metadata.Url" />
             </Metadata>
-            <Namespace resid="Pk.Namespace" />
+            <Namespace resid="Formula.Namespace" />
           </ExtensionPoint>
         </AllFormFactors>
         <DesktopFormFactor>
@@ -182,13 +182,13 @@
       </bt:Images>
       <bt:Urls>
         <bt:Url id="Taskpane.Url" DefaultValue="https://localhost:7141/" />
-        <bt:Url id="Pk.Script.Url" DefaultValue="https://localhost:7141/js/pkFunctions.js" />
-        <bt:Url id="Pk.Metadata.Url" DefaultValue="https://localhost:7141/pkFunctions.json">
-          <bt:Override Locale="sk-SK" Value="https://localhost:7141/pkFunctions-sk.json" />
+        <bt:Url id="Formula.Script.Url" DefaultValue="https://localhost:7141/js/formulaFunctions.js" />
+        <bt:Url id="Formula.Metadata.Url" DefaultValue="https://localhost:7141/formulaFunctions.json">
+          <bt:Override Locale="sk-SK" Value="https://localhost:7141/formulaFunctions-sk.json" />
         </bt:Url>
       </bt:Urls>
       <bt:ShortStrings>
-        <bt:String id="Pk.Namespace" DefaultValue="BESH" />
+        <bt:String id="Formula.Namespace" DefaultValue="BESH" />
         <bt:String id="Workspace.Label" DefaultValue="BESH Stat menu">
           <bt:Override Locale="sk-SK" Value="Ponuka BESH Stat" />
         </bt:String>

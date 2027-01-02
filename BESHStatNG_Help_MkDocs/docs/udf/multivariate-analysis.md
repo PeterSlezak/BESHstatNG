@@ -10,6 +10,7 @@ _Generated from the current ExcelUDFs VB declarations and authored numerical doc
 - [K Means Clustering](../methods/k-means-clustering.md)
 - [Multiple Correspondence Analysis](../methods/multiple-correspondence-analysis.md)
 - [Principal Component Analysis](../methods/principal-component-analysis.md)
+- [Principal Coordinates Analysis](../methods/principal-coordinates-analysis.md)
 
 ## BESH.MULTI.CA_COLUMNS
 
@@ -1742,3 +1743,128 @@ Returns a compact settings summary for a fitted principal component analysis mod
 ### Returns
 
 A spilled two-column table listing the matrix analyzed, dimensions, retained components, and retention rule.
+
+## BESH.MULTI.PCOA
+
+**Function wizard:** Spills retained positive coordinates with input-object IDs from exact principal coordinates analysis.
+
+### Syntax
+
+`=BESH.MULTI.PCOA(data, inputMode, dimensions, correction, metric, standardize, layout, labels, weights, minkowskiP, missing, warnNegative)`
+
+### Parameters
+
+- **data** — Input distances or raw observations.
+- **inputMode** — distance, raw or condensed.
+- **dimensions** — Fixed integer, all or cumulative fraction.
+- **correction** — none, lingoes or cailliez.
+- **metric** — Raw distance metric.
+- **standardize** — TRUE for sample column z-scores.
+- **layout** — none, columns, rows or both.
+- **labels** — An aligned object ID vector.
+- **weights** — An aligned positive weight vector.
+- **minkowskiP** — Minkowski p, default 2.
+- **missing** — fail or listwise for raw rows.
+- **warnNegative** — FALSE, TRUE or a numeric ratio.
+
+## BESH.MULTI.PCOA_EIGEN
+
+**Function wizard:** Returns the signed spectrum for the original or effective geometry.
+
+### Syntax
+
+`=BESH.MULTI.PCOA_EIGEN(handle, stage)`
+
+### Parameters
+
+- **handle** — Handle returned by PCOA_FIT.
+- **stage** — effective (default) or original.
+
+## BESH.MULTI.PCOA_FIT
+
+**Function wizard:** Fits exact principal coordinates analysis asynchronously and returns a transient workbook-local handle.
+
+### Syntax
+
+`=BESH.MULTI.PCOA_FIT(data, inputMode, dimensions, correction, metric, standardize, layout, labels, weights, minkowskiP, missing, warnNegative)`
+
+### Parameters
+
+- **data** — Input distances or raw observations.
+- **inputMode** — distance, raw or condensed.
+- **dimensions** — Fixed integer, all or cumulative fraction.
+- **correction** — none, lingoes or cailliez.
+- **metric** — Raw distance metric.
+- **standardize** — TRUE for sample column z-scores.
+- **layout** — none, columns, rows or both.
+- **labels** — An aligned object ID vector.
+- **weights** — An aligned positive weight vector.
+- **minkowskiP** — Minkowski p, default 2.
+- **missing** — fail or listwise for raw rows.
+- **warnNegative** — FALSE, TRUE or a numeric ratio.
+
+## BESH.MULTI.PCOA_MATRIX
+
+**Function wizard:** Returns a selected distance or centered matrix.
+
+### Syntax
+
+`=BESH.MULTI.PCOA_MATRIX(handle, matrixKind, labels)`
+
+### Parameters
+
+- **handle** — Handle returned by PCOA_FIT.
+- **matrixKind** — original, effective, b, s, centered, weighted-centered, fitted or residuals.
+- **labels** — Include object IDs (default TRUE).
+
+## BESH.MULTI.PCOA_PAIRS
+
+**Function wizard:** Returns original, effective and fitted distances and residuals for each pair.
+
+### Syntax
+
+`=BESH.MULTI.PCOA_PAIRS(handle)`
+
+### Parameters
+
+- **handle** — Handle returned by PCOA_FIT.
+
+## BESH.MULTI.PCOA_SCORES
+
+**Function wizard:** Returns retained positive or material negative object coordinates.
+
+### Syntax
+
+`=BESH.MULTI.PCOA_SCORES(handle, axisKind, headers)`
+
+### Parameters
+
+- **handle** — Handle returned by PCOA_FIT.
+- **axisKind** — positive (default) or negative.
+- **headers** — Include column headings (default TRUE).
+
+## BESH.MULTI.PCOA_SUMMARY
+
+**Function wizard:** Returns fit settings, signed diagnostics and goodness of fit.
+
+### Syntax
+
+`=BESH.MULTI.PCOA_SUMMARY(handle)`
+
+### Parameters
+
+- **handle** — Handle returned by PCOA_FIT.
+
+## BESH.MULTI.PCOA_VECTORS
+
+**Function wizard:** Returns weighted Pearson descriptor correlations with retained axes.
+
+### Syntax
+
+`=BESH.MULTI.PCOA_VECTORS(handle, descriptors, headers)`
+
+### Parameters
+
+- **handle** — Handle returned by PCOA_FIT.
+- **descriptors** — Aligned numeric descriptors or omitted for retained raw features.
+- **headers** — External descriptor headings (default TRUE).

@@ -10,6 +10,9 @@ namespace BESHStat.OfficeAddin.Services;
 internal sealed record PcaWorkerOptions(bool Correlation, MultivariatePcaRetention Retention,
     double Eigenvalue, int FixedCount, double VariancePercent, int Label, int Group, int[]? Variables, bool IncludePlots);
 
+internal sealed record PcoaWorkerOptions(PcoaAnalysisOptions Model, SpreadsheetRangeData? Labels = null,
+    SpreadsheetRangeData? Weights = null, SpreadsheetRangeData? Descriptors = null);
+
 internal sealed record HotellingWorkerOptions(HotellingMeanTestMode Mode, double Alpha);
 internal sealed record CorrespondenceWorkerOptions(bool Multiple, bool RowLabels, bool IncludePlots);
 internal sealed record FactorWorkerOptions(MultivariateFactorOptions Model, int[]? Variables,
@@ -25,6 +28,7 @@ internal sealed record MultivariateWorkerRequest(int Version, SpreadsheetHeaderM
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SpreadsheetRangeData? Third = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] FactorWorkerOptions? Factor = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DiscriminantWorkerOptions? Discriminant = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PcoaWorkerOptions? Pcoa = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault), JsonPropertyOrder(-1)] bool CompactCells = false);
 
 internal static class MultivariateWorkerContract
@@ -47,6 +51,11 @@ internal static class MultivariateWorkerContract
             (SpreadsheetRangeSetData { Ranges.Count: >= 1 and <= 3 } set, ClusteringAnalysisOptions clustering) =>
                 new MultivariateWorkerRequest(GeeWorkerContract.Version, clustering.Header, set.Ranges[0],
                     set.Ranges.ElementAtOrDefault(1), null, null, Clustering: clustering, Third: set.Ranges.ElementAtOrDefault(2)),
+            (SpreadsheetRangeData range, PcoaAnalysisOptions pcoa) => new MultivariateWorkerRequest(GeeWorkerContract.Version,
+                SpreadsheetHeaderMode.None, range, null, null, null, Pcoa: new(pcoa)),
+            (PcoaRangeInputs ranges, PcoaAnalysisOptions pcoa) => new MultivariateWorkerRequest(GeeWorkerContract.Version,
+                SpreadsheetHeaderMode.None, ranges.Data, null, null, null,
+                Pcoa: new(pcoa, ranges.Labels, ranges.Weights, ranges.Descriptors)),
             (SpreadsheetRangeData range, PcaAnalysisOptions pca) => new MultivariateWorkerRequest(GeeWorkerContract.Version,
                 pca.Header, range, null, new(pca.Correlation, pca.Retention, pca.Eigenvalue, pca.FixedCount,
                     pca.VariancePercent, pca.LabelColumnIndex, pca.GroupColumnIndex, pca.NumericColumnIndices?.ToArray(), pca.IncludePlots), null),
@@ -157,6 +166,14 @@ internal static class MultivariateWorkerContract
                 (cluster.Header != request.Header || (request.Second is not null) != (cluster.HasLabels || cluster.UsesCenters) ||
                  (request.Third is not null) != (cluster.HasLabels && cluster.UsesCenters)))
             throw new JsonException("Invalid multivariate worksheet request.");
+        if (request.Pcoa is { } pcoa)
+        {
+            if (pcoa.Model is null) throw new JsonException("Missing PCoA options.");
+            try { PcoaApplicationService.CheckSelection(request.First.RowCount, request.First.ColumnCount, pcoa.Model); }
+            catch (ArgumentException error) { throw new JsonException("Invalid PCoA source shape.", error); }
+            GeeWorkerContract.ValidateRanges(request.First, pcoa.Labels, pcoa.Weights);
+            if (pcoa.Descriptors is not null) GeeWorkerContract.ValidateRanges(pcoa.Descriptors, null);
+        }
         if (request.Correspondence is { Multiple: false })
             GeeWorkerContract.ValidateSimpleCorrespondenceRange(request.First);
         else
@@ -166,7 +183,7 @@ internal static class MultivariateWorkerContract
 
     private static int MultivariateOptionCount(MultivariateWorkerRequest request) =>
         (request.Pca is null ? 0 : 1) + (request.Hotelling is null ? 0 : 1) + (request.Correspondence is null ? 0 : 1) +
-        (request.Clustering is null ? 0 : 1) + (request.Factor is null ? 0 : 1) + (request.Discriminant is null ? 0 : 1);
+        (request.Clustering is null ? 0 : 1) + (request.Factor is null ? 0 : 1) + (request.Discriminant is null ? 0 : 1) + (request.Pcoa is null ? 0 : 1);
 
     internal static OutputDocument Compute(MultivariateWorkerRequest request, CancellationToken token = default, Action<int>? fitProgress = null)
     {
@@ -207,6 +224,11 @@ internal static class MultivariateWorkerContract
             return Run(correspondence.Multiple ? AnalysisIds.MultipleCorrespondenceAnalysis : AnalysisIds.CorrespondenceAnalysis,
                 request.First, options, token, fitProgress);
         }
+        if (request.Pcoa is { } pcoa)
+            return Run(AnalysisIds.Pcoa, new PcoaRangeInputs
+            {
+                Data = request.First, Labels = pcoa.Labels, Weights = pcoa.Weights, Descriptors = pcoa.Descriptors
+            }, pcoa.Model, token);
         if (request.Pca is { } pca)
             return Run(AnalysisIds.Pca, request.First, new PcaAnalysisOptions
             {

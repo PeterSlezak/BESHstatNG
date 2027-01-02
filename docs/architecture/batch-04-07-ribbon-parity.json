@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "sources": {
-    "ribbonSha256": "6be8fc09dd4c36d67d1f6100a8eb42ada5813c803895e98046bf1d39eb877a62",
-    "catalogSha256": "5e6ba471bd039f06c42a1ba37c1f30fc4ef6b9f22ccb2cb044f0e9c8a781ee57"
+    "ribbonSha256": "0140c9638cbfa3a636278cbf0f37ada9fa17a20d9d79689ff28ca9bea6cb5eb9",
+    "catalogSha256": "1ec2c89eab91830e1ea4e93420b72530a3598658647642f26eab5c63ae428670"
   },
   "categories": [
     "Assumptions",
@@ -1058,6 +1058,23 @@
       "disposition": "disabled; no execution"
     },
     {
+      "windowsId": "btn8_2PCOA",
+      "category": "Multivariate Analysis",
+      "caption": "Principal Coordinates Analysis (PCoA)",
+      "callback": "OnbtmPCOAPressed",
+      "catalogKey": "PrincipalCoordinatesAnalysis",
+      "analysisId": "multivariate.pcoa",
+      "kind": "method",
+      "commandId": "method.PrincipalCoordinatesAnalysis",
+      "manifestId": "Besh.btn8_2PCOA",
+      "officeGroup": "Besh.Analysis2",
+      "function": "BeshUnavailable",
+      "destination": "analysis",
+      "available": false,
+      "capability": "not-implemented",
+      "disposition": "disabled; no execution"
+    },
+    {
       "windowsId": "btm8_3CA",
       "category": "Multivariate Analysis",
       "caption": "Correspondence Analysis",
@@ -1620,9 +1637,9 @@
     }
   ],
   "summary": {
-    "buttons": 90,
-    "methodOccurrences": 85,
-    "methods": 82,
+    "buttons": 91,
+    "methodOccurrences": 86,
+    "methods": 83,
     "officeOnlyMethods": 4,
     "utilities": 5,
     "categories": 13

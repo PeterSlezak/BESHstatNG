@@ -30,6 +30,7 @@
     <Folder Include="TestData\Survival\" />
   </ItemGroup>
   <ItemGroup>
+    <None Update="TestData\Pcoa\independent-controls.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestData\NIST_LLS\filip_*.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestData\ShapiroWilk\*.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestData\AndersonDarling\*" CopyToOutputDirectory="PreserveNewest" />

@@ -591,9 +591,12 @@ public sealed class WorkbookAdapter : IWorkbookAdapter
                     "plot-regression-observed-fitted", "plot-regression-residual-fitted",
                     "plot-regression-weighted-residual-fitted", "plot-regression-influence"
                 });
+            var pcoaPlotSet = intent.Guards.Count == 4 && plan.Tables.Any(table => table.ArtifactId == PcoaReport.SummaryId) &&
+                intent.Regions.Skip(plan.Tables.Count).Select(region => region.ArtifactId)
+                    .SequenceEqual(new[] { PcoaReport.MapId, "pcoa-scree", "pcoa-cumulative", PcoaReport.ShepardId });
             var manovaPlotSet = transport is WorkbookTransport concrete && concrete.HasPreparedManovaCharts(plan, intent);
             if (plan.Tables.Count + intent.Guards.Count != intent.Regions.Count ||
-                (intent.Guards.Count > BlockedWorksheetPlots.MaximumPlots && !ordinalPlotSet && !correspondencePlotSet && !weightedLinearPlotSet && !manovaPlotSet) ||
+                (intent.Guards.Count > BlockedWorksheetPlots.MaximumPlots && !ordinalPlotSet && !correspondencePlotSet && !weightedLinearPlotSet && !pcoaPlotSet && !manovaPlotSet) ||
                 intent.Reservations.Count != 0 ||
                 plan.Tables.Where((table, index) => intent.Regions[index].ArtifactId != table.ArtifactId ||
                     !SameBounds(table.Bounds, intent.Regions[index])).Any() ||

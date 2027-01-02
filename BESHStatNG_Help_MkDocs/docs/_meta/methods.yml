@@ -828,6 +828,30 @@ methods:
     analysisTitle: null
   categories:
   - Multivariate Analysis
+- key: PrincipalCoordinatesAnalysis
+  title: Principal Coordinates Analysis (PCoA)
+  slug: principal-coordinates-analysis
+  analysisId: multivariate.pcoa
+  short: "Exact classical metric multidimensional scaling with weighted coordinates, signed diagnostics, Lingoes and Cailliez corrections, and workbook-local worksheet functions."
+  ribbonIds:
+  - btn8_2PCOA
+  onActions:
+  - OnbtmPCOAPressed
+  udfNames:
+  - BESH.MULTI.PCOA
+  - BESH.MULTI.PCOA_FIT
+  - BESH.MULTI.PCOA_SUMMARY
+  - BESH.MULTI.PCOA_EIGEN
+  - BESH.MULTI.PCOA_SCORES
+  - BESH.MULTI.PCOA_MATRIX
+  - BESH.MULTI.PCOA_PAIRS
+  - BESH.MULTI.PCOA_VECTORS
+  forms:
+  - handler: OnbtmPCOAPressed
+    form: UiPcoa
+    analysisTitle: null
+  categories:
+  - Multivariate Analysis
 - key: Proportions
   title: Proportions
   slug: proportions
@@ -1585,6 +1609,10 @@ categories:
     ribbonId: btn8_2PCA
     title: Principal Component Analysis
     slug: principal-component-analysis
+  - ref: PrincipalCoordinatesAnalysis
+    ribbonId: btn8_2PCOA
+    title: Principal Coordinates Analysis (PCoA)
+    slug: principal-coordinates-analysis
   - ref: CorrespondenceAnalysis
     ribbonId: btm8_3CA
     title: Correspondence Analysis

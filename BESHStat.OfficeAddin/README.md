@@ -49,6 +49,8 @@ The [HTTPS profile](Properties/launchSettings.json) serves `https://localhost:71
 - [Services](Services/) and [JavaScript adapters](wwwroot/js/) handle workbook identity, bounded transfers, worker progress, cancellation and staged publication. Large requests and responses travel in ordered fragments. Transport size and the user’s cell limits are separate checks.
 - [Tests](tests/README.md) cover managed, Node, browser and live-session procedures. A Chromium run with a simulated workbook establishes browser behaviour only.
 
+The development manifest and shared runtime page use one formula script for the BESH namespace. After editing a formula family script or catalog, run `python BESHStat.OfficeAddin/tools/generate_formula_assets.py` from the repository root to refresh the shared script and both locale catalogs. Run the same command with `--check` to verify the generated assets.
+
 ## Portable worksheet charts
 
 Distribution charts use the same Common selection and worksheet inspection.

@@ -14,7 +14,7 @@ Excel Function Wizard category (e.g. `BESHStatNG - Nonparametric`).
 | [Causal Inference](causal-inference.md) | Worksheet functions in this category. | 10 | — |
 | [Contingency Tables](contingency-tables.md) | Worksheet functions in this category. | 15 | [2X2 Table](../methods/2x2-table.md), [Mantel Haenszel Test](../methods/mantel-haenszel-test.md), [Proportions](../methods/proportions.md), [Rxc Table](../methods/rxc-table.md) |
 | [Distributions](distributions.md) | Probability distribution helper functions (PDF/CDF/quantiles and related utilities). | 3 | — |
-| [Multivariate Analysis](multivariate-analysis.md) | Worksheet functions in this category. | 70 | [Correspondence Analysis](../methods/correspondence-analysis.md), [Discriminant Analysis](../methods/discriminant-analysis.md), [Factor Analysis](../methods/factor-analysis.md), [Hierarchical Clustering](../methods/hierarchical-clustering.md), [K Means Clustering](../methods/k-means-clustering.md), [Multiple Correspondence Analysis](../methods/multiple-correspondence-analysis.md), [Principal Component Analysis](../methods/principal-component-analysis.md) |
+| [Multivariate Analysis](multivariate-analysis.md) | Worksheet functions in this category. | 78 | [Correspondence Analysis](../methods/correspondence-analysis.md), [Discriminant Analysis](../methods/discriminant-analysis.md), [Factor Analysis](../methods/factor-analysis.md), [Hierarchical Clustering](../methods/hierarchical-clustering.md), [K Means Clustering](../methods/k-means-clustering.md), [Multiple Correspondence Analysis](../methods/multiple-correspondence-analysis.md), [Principal Component Analysis](../methods/principal-component-analysis.md), [Principal Coordinates Analysis](../methods/principal-coordinates-analysis.md) |
 | [Nonparametric](nonparametric.md) | Rank-based and other nonparametric hypothesis tests and related statistics. | 14 | [Friedman Test](../methods/friedman-test.md), [Kendalls Rank Correlation](../methods/kendalls-rank-correlation.md), [Kruskal Wallis Test](../methods/kruskal-wallis-test.md), [Mann Whitney Test](../methods/mann-whitney-test.md), [Spearman Rank Correlation](../methods/spearman-rank-correlation.md), [Wilcoxon Signed Rank Test](../methods/wilcoxon-signed-rank-test.md) |
 | [Parametric](parametric.md) | Worksheet functions in this category. | 10 | [One Way Anova](../methods/one-way-anova.md), [Two Way Nested Anova](../methods/two-way-nested-anova.md), [One Way Repeated Measures Anova](../methods/one-way-repeated-measures-anova.md), [Paired T Tests](../methods/paired-t-tests.md), [Unpaired Two Sample T Tests](../methods/unpaired-two-sample-t-tests.md) |
 | [Pharmacokinetics](pharmacokinetics.md) | Worksheet functions in this category. | 22 | [Pk Nca](../methods/pk-nca.md) |
@@ -179,6 +179,14 @@ See: [Distributions UDFs](distributions.md)
 - `BESH.MULTI.PCA_MATRIX` — Returns the analyzed covariance or correlation matrix for a fitted principal component model.
 - `BESH.MULTI.PCA_SCORES` — Returns principal-component scores for the analyzed observations.
 - `BESH.MULTI.PCA_SUMMARY` — Returns a compact settings summary for a fitted principal component analysis model.
+- `BESH.MULTI.PCOA` — Spills retained positive coordinates with input-object IDs from exact principal coordinates analysis.
+- `BESH.MULTI.PCOA_EIGEN` — Returns the signed spectrum for the original or effective geometry.
+- `BESH.MULTI.PCOA_FIT` — Fits exact principal coordinates analysis asynchronously and returns a transient workbook-local handle.
+- `BESH.MULTI.PCOA_MATRIX` — Returns a selected distance or centered matrix.
+- `BESH.MULTI.PCOA_PAIRS` — Returns original, effective and fitted distances and residuals for each pair.
+- `BESH.MULTI.PCOA_SCORES` — Returns retained positive or material negative object coordinates.
+- `BESH.MULTI.PCOA_SUMMARY` — Returns fit settings, signed diagnostics and goodness of fit.
+- `BESH.MULTI.PCOA_VECTORS` — Returns weighted Pearson descriptor correlations with retained axes.
 
 See: [Multivariate Analysis UDFs](multivariate-analysis.md)
 

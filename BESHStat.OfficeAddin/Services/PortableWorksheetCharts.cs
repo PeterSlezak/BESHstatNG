@@ -51,7 +51,7 @@ internal static class PortableWorksheetCharts
     internal static bool IsCorrespondenceMap(string id) => id is "ca-map" or "mca-map";
 
     internal static bool UsesEqualPlotUnits(string id) =>
-        IsCorrespondenceMap(id) || id is PcaReport.ScorePlotId or PcaReport.LoadingPlotId or PcaReport.BiplotId or FactorReport.LoadingPlotId;
+        IsCorrespondenceMap(id) || id is PcoaReport.MapId or PcoaReport.ShepardId or PcaReport.ScorePlotId or PcaReport.LoadingPlotId or PcaReport.BiplotId or FactorReport.LoadingPlotId;
 
     private static bool IsFactorPlot(string id) =>
         id is FactorReport.ScreePlotId or FactorReport.LoadingPlotId or FactorReport.Loading3DPlotId;
@@ -62,7 +62,8 @@ internal static class PortableWorksheetCharts
     // Linked helpers retain source text for observation and variable coordinates.
     internal static bool IsRowProvenance(ChartDescription chart, ChartSeries series, ChartPoint point) =>
         point.ObservationKey is not null &&
-        (chart.ReferenceKey is ("passing-bablok-fit" or "normal-qq" or "detrended-normal-qq" or
+        (chart.ReferenceKey == PcoaReport.MapId && series.Role == ChartSeriesRole.Observation && point.Label is not null ||
+        chart.ReferenceKey is ("passing-bablok-fit" or "normal-qq" or "detrended-normal-qq" or
             PcaReport.ScorePlotId or PcaReport.LoadingPlotId or PcaReport.BiplotId or FactorReport.LoadingPlotId) &&
             series.Role == ChartSeriesRole.Observation || chart.XAxis?.Scale == ChartScale.GroupPositions ||
             IsCorrespondenceMap(chart.ReferenceKey) || IsDendrogram(chart.ReferenceKey));
@@ -100,7 +101,7 @@ internal static class PortableWorksheetCharts
         series.Role is ChartSeriesRole.MirroredHistogram or ChartSeriesRole.HorizontalHistogram;
 
     internal static string PreviewCaption(OutputPlotArtifact plot, BlockedPlotPreview? preview, OfficeStrings strings) =>
-        preview?.Caption ?? PcaChartTitle(plot.ReferenceKey, strings) ?? FactorChartTitle(plot.ReferenceKey, strings) ??
+        preview?.Caption ?? (PcoaReportPresentation.IsPlot(plot.ReferenceKey) ? PcoaReportPresentation.Text(plot.Caption, strings) : null) ?? PcaChartTitle(plot.ReferenceKey, strings) ?? FactorChartTitle(plot.ReferenceKey, strings) ??
         DistributionCurveText.FallbackCaption(plot.ReferenceKey, strings) ??
         (DistributionTitleKey(plot, null) is { } key ? strings[key] : plot.Caption);
 
@@ -174,6 +175,7 @@ internal static class PortableWorksheetCharts
     private static ChartDescription Localize(OutputPlotArtifact plot, ChartDescription chart, OfficeStrings? strings)
     {
         if (strings is null) return chart;
+        if (PcoaReportPresentation.IsPlot(chart.ReferenceKey)) return PcoaReportPresentation.LocalizeChart(chart, strings);
         if (DistributionCurveText.Localize(chart, strings) is { } distributionCurve) return distributionCurve;
         if (SurvivalCurveText.Localize(chart, strings) is { } survivalCurve) return survivalCurve;
         if (chart.Availability != ChartAvailability.Available) return chart;
@@ -387,7 +389,8 @@ internal static class PortableWorksheetCharts
         var manovaCharts = manovaReport && HasManovaReportTables(wire) && artifacts.All(artifact =>
             artifact.Purpose == "MANOVA" && artifact.Id == artifact.ReferenceKey && artifact.Data is not null);
         var plotLimit = manovaCharts ? Math.Min(artifacts.Length, 256 - wire.Tables.Count) : artifacts.All(artifact => IsCorrespondencePlot(artifact.ReferenceKey))
-            ? MaximumCorrespondencePlots : BlockedWorksheetPlots.MaximumPlots;
+            ? MaximumCorrespondencePlots
+            : artifacts.All(artifact => PcoaReportPresentation.IsPlot(artifact.ReferenceKey)) ? 4 : BlockedWorksheetPlots.MaximumPlots;
         foreach (var artifact in artifacts)
         {
             token.ThrowIfCancellationRequested();
@@ -425,6 +428,7 @@ internal static class PortableWorksheetCharts
                             : plot.ArtifactId == PcaReport.LoadingPlotId
                             ? strings?["PcaSourceColumn"] ?? "Source column"
                             : IsCorrespondenceMap(plot.ArtifactId) || IsDendrogram(plot.ArtifactId) ? strings?["CorrespondencePointLabel"] ?? "Point label"
+                            : plot.ArtifactId == PcoaReport.MapId ? PcoaReportPresentation.Text("Object ID", strings)
                             : strings?["PortableChartSourceRow"] ?? "Source row"
                     }).ToArray();
                 return new(plots, outcomes);
@@ -829,7 +833,8 @@ internal static class PortableWorksheetCharts
             }
         }
 
-        if (list.Count is 0 or > MaximumNativeSeries || list.Sum(s => s.X.Length) > MaximumNativePoints ||
+        if (list.Count == 0 || list.Count > (chart.ReferenceKey == PcoaReport.MapId ? PcoaReport.MaximumMapSeries : MaximumNativeSeries) ||
+            list.Sum(s => s.X.Length) > MaximumNativePoints ||
             chart.ShowLegend && (!chart.Legend.Select(label => label.Key).SequenceEqual(visible) ||
                 !legendEntries && list.Any(series => series.Legend != true))) return null;
         var (xmin, xmax) = Bounds(chart.XAxis, list.SelectMany(s => s.X));
@@ -838,7 +843,7 @@ internal static class PortableWorksheetCharts
             2 + (series.Provenance is null ? 0 : 1) + (series.PointKeys is null ? 0 : 1);
         var positions = chart.ReferenceKey == JitterGraphics.Key ? 0
             : (2 + list.Max(series => series.X.Length)) * list.Sum(HelperColumns);
-        if (positions > 10000 && IsCorrespondenceMap(chart.ReferenceKey))
+        if (positions > 10000 && (IsCorrespondenceMap(chart.ReferenceKey) || chart.ReferenceKey == PcoaReport.ShepardId))
             positions = (1 + list.Sum(series => 1 + series.X.Length)) * list.Max(HelperColumns);
         if (positions > 10000 || !ExcelNumber(xmin) || !ExcelNumber(xmax) || !ExcelNumber(ymin) || !ExcelNumber(ymax) ||
             !double.IsFinite(xmax - xmin) || !double.IsFinite(ymax - ymin)) return null;

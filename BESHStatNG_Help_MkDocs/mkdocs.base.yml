@@ -134,6 +134,7 @@ nav:
     - Hotelling's T-Squared Test: methods/hotellings-t-squared-test.md
     - MANOVA (one-way and two-way): methods/manova.md
     - Principal Component Analysis: methods/principal-component-analysis.md
+    - Principal Coordinates Analysis (PCoA): methods/principal-coordinates-analysis.md
     - Correspondence Analysis: methods/correspondence-analysis.md
     - Multiple Correspondence Analysis: methods/multiple-correspondence-analysis.md
     - K-Means Clustering: methods/k-means-clustering.md

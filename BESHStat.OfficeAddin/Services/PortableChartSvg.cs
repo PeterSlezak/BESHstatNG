@@ -14,7 +14,8 @@ internal static class PortableChartSvg
         ? ChartDocument.MaximumPreparedViolinPoints : MaximumPoints;
     internal static int CategoryLimit(ChartDescription chart) => chart.ReferenceKey == "violin-plot"
         ? ChartDocument.MaximumPreparedViolinGroups : 24;
-    internal static int MaximumSeries(ChartDescription chart) => chart.ReferenceKey == "violin-plot"
+    internal static int MaximumSeries(ChartDescription chart) => chart.ReferenceKey == PcoaReport.MapId ? PcoaReport.MaximumMapSeries
+        : chart.ReferenceKey == "violin-plot"
         ? ChartDocument.MaximumPreparedViolinSeries : chart.XAxis?.Scale == ChartScale.GroupPositions ? 160 : 24;
     private const int Width = 780, Left = 108, Right = 744, Top = 45, Bottom = 335;
     private const string Ink = "#172b41", Grid = "#dce3eb";
@@ -42,7 +43,7 @@ internal static class PortableChartSvg
         labelNotice = null;
         if (chart.Availability != ChartAvailability.Available || chart.Series.Count > MaximumSeries(chart) ||
             chart.Series.Sum(series => series.Points.Count) > PointLimit(chart) || chart.XAxis.Categories.Count > CategoryLimit(chart) ||
-            chart.Annotations.Count > 4 || chart.Legend.Count > 24) return null;
+            chart.Annotations.Count > 4 || chart.Legend.Count > (chart.ReferenceKey == PcoaReport.MapId ? PcoaReport.MaximumMapSeries : 24)) return null;
 
         if (size is null && appearance is { } pointSize &&
             (pointSize.Width != CdfWorksheetAppearance.DefaultWidth || pointSize.Height != CdfWorksheetAppearance.DefaultHeight))

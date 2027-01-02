@@ -82,7 +82,7 @@ Imports System.Threading
                     analysisId = AnalysisIds.KaplanMeier OrElse analysisId = AnalysisIds.SurvivalLogRank OrElse
                     analysisId = AnalysisIds.CoxPh OrElse analysisId = AnalysisIds.Mmrm OrElse analysisId = AnalysisIds.Lmm OrElse
                     analysisId = AnalysisIds.AalenJohansen OrElse analysisId = AnalysisIds.FineGray OrElse
-                    analysisId = AnalysisIds.Pca OrElse analysisId = AnalysisIds.FactorAnalysis OrElse analysisId = AnalysisIds.Hotelling OrElse
+                    analysisId = AnalysisIds.Pca OrElse analysisId = AnalysisIds.Pcoa OrElse analysisId = AnalysisIds.FactorAnalysis OrElse analysisId = AnalysisIds.Hotelling OrElse
                     analysisId = AnalysisIds.CorrespondenceAnalysis OrElse analysisId = AnalysisIds.MultipleCorrespondenceAnalysis OrElse
                     analysisId = AnalysisIds.KMeans OrElse analysisId = AnalysisIds.HierarchicalClustering) AndAlso ex.Report.HasErrors
                 Dim issue = ex.Report.Issues.First(Function(item) item.Severity = SpreadsheetValidationSeverity.[Error])

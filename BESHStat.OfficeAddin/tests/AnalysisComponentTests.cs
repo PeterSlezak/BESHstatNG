@@ -398,6 +398,61 @@ public sealed class AnalysisComponentTests
         Assert.AreEqual(1, workbook.Disposals);
     }
 
+    [TestMethod]
+    public async Task PcoaEditorBlocksMalformedRolesAndRecoversWeightedFit()
+    {
+        foreach (var locale in new[] { "en-US", "sk-SK" })
+        {
+            var source = SpecificationBuilderTests.Source(["Position", "Weight"], [0, 1], [1, 2], [3, 1]);
+            var workbook = new AnalysisPilotTests.Workbook(source);
+            var host = new AnalysisPilotTests.Host { Reference = source.ToReference() };
+            var storage = new OfficePreferenceTests.Storage { Saved = OfficePreferenceTests.Snapshot().ToData(), SavedForceEnglish = false };
+            await using var services = Services().AddSingleton<IWorkbookAdapter>(workbook).AddSingleton<IPilotHost>(host)
+                .AddSingleton<IOfficeWorkspaceBrowser>(new OfficePreferenceTests.Browser(locale))
+                .AddSingleton<IOfficePreferenceStorage>(storage)
+                .AddSingleton<IOfficeHostReadiness>(new Ready(HostState.Excel)).BuildServiceProvider();
+            await using var renderer = new EventRenderer(services);
+            await renderer.Mount<App>();
+            await renderer.InitializationSettled();
+            await renderer.Choose(AnalysisIds.Pcoa);
+            var strings = services.GetRequiredService<OfficeStrings>();
+            var run = locale == "sk-SK" ? "Spustiť analýzu" : "Run analysis";
+            await renderer.Change("pcoa-mode", "Raw");
+            await renderer.Change("pcoa-layout", "Columns");
+            await renderer.Change("pcoa-features", "1");
+            await renderer.Change("pcoa-weights", "2");
+            await renderer.Change("pcoa-weights", "2.5");
+            Assert.AreEqual(true, renderer.Attribute("text", run, "disabled"));
+            Assert.AreEqual("2.5", renderer.Attribute("id", "pcoa-weights", "value"));
+            Assert.AreEqual(0, workbook.Reads);
+            Assert.AreEqual(0, workbook.Writes);
+            await renderer.Change("pcoa-features", "");
+            Assert.AreEqual(true, renderer.Attribute("text", run, "disabled"));
+            foreach (var invalid in new[] { "-1", "2147483648", "a" })
+            {
+                await renderer.Change("pcoa-weights", invalid);
+                Assert.AreEqual(true, renderer.Attribute("text", run, "disabled"));
+            }
+            await renderer.Event("id", "input-reference", "oninput", new ChangeEventArgs { Value = "'Input'!A1:B4" });
+            await renderer.Change("pcoa-weights", "3");
+            Assert.AreEqual(true, renderer.Attribute("text", run, "disabled"));
+            Assert.IsTrue(renderer.Has("id", "pcoa-weights-error"));
+            await renderer.Change("pcoa-weights", "2");
+            Assert.AreNotEqual(true, renderer.Attribute("text", run, "disabled"));
+            await renderer.Change("pcoa-group", "2");
+            Assert.AreEqual(true, renderer.Attribute("text", run, "disabled"));
+            await renderer.Change("pcoa-group", "");
+            await renderer.Change("pcoa-id", "1.5");
+            Assert.AreEqual(true, renderer.Attribute("text", run, "disabled"));
+            await renderer.Change("pcoa-id", "0");
+            await renderer.Change("pcoa-features", "1");
+            await renderer.ClickText(run);
+            Assert.AreEqual(1, workbook.Reads);
+            Assert.AreEqual(0, workbook.Writes);
+            Assert.IsTrue(renderer.Has("text", strings["WriteResults"]));
+        }
+    }
+
     internal static IServiceCollection Services() => new ServiceCollection().AddLogging().AddOfficeFoundation()
         .AddSingleton<IAnalysisNavigationCatalog, AnalysisNavigationCatalog>().AddSingleton<AnalysisEditorRegistry>()
         .AddSingleton<AnalysisNavigationMenu>()

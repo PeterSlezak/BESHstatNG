@@ -466,6 +466,10 @@
             {
                 <PcaAxes State="s" />
             }
+            @if (s.PcoaAxisCount >= 2)
+            {
+                <PcoaAxes State="s" />
+            }
             @if (s.MultivariateFaultMessage is { } multivariateFailure)
             {
                 <p role="alert">@Text.InputIssueMessage(s.Code, multivariateFailure)</p>
@@ -602,7 +606,8 @@
                     (s.IsPca && plot.ReferenceKey is ("pca-scores" or "pca-loadings" or "pca-biplot")
                         ? PortableWorksheetCharts.PcaUnavailableDescription(plot, Text) : s.IsCorrespondence
                         ? PortableWorksheetCharts.CorrespondenceUnavailableDescription(plot, Text) : s.IsFactor
-                        ? PortableWorksheetCharts.FactorUnavailableDescription(plot, Text) : plot.Description);
+                        ? PortableWorksheetCharts.FactorUnavailableDescription(plot, Text) : s.IsPcoa
+                        ? PcoaReportPresentation.Text(plot.Description, Text) : plot.Description);
                 var caption = PortableWorksheetCharts.PreviewCaption(plot, chart, Text);
                 var availability = chart is not null ? "ChartPreviewAvailable"
                     : plot.Data is not null || histogram && s.HistogramPayload is not null ? "PlotDataAvailable" : "PlotDataUnavailable";
@@ -625,7 +630,7 @@
                     @if (plot.Data is { } data && !SankeySvg.IsSankey(plot) && !PolarSvg.IsPolar(plot) && !GraphicsSvg.IsGraphics(plot))
                     {
                         <p role="status">@Text[data.Available ? "PlotGeometryAvailable" : "PlotGeometryUnavailable"]</p>
-                        <p role="status">@DistributionCurveText.Diagnostic(plot.ReferenceKey, data.Diagnostic, Text)</p>
+                        <p role="status">@(s.IsPcoa ? PcoaReportPresentation.Text(data.Diagnostic, Text) : DistributionCurveText.Diagnostic(plot.ReferenceKey, data.Diagnostic, Text))</p>
                         @if (data.PairedDifferences is { Available: true } paired)
                         {
                             var group = paired.Series.Groups[0];

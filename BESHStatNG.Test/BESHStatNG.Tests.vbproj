@@ -994,6 +994,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="src\StatisticalOutputSessionTests.vb" />
+    <Compile Include="src\PcoaExcelDnaTests.vb" />
     <Compile Include="src\RatioPlotRouteTests.vb" />
     <Compile Include="..\BESHStat.Core.Tests\src\StatTests\OddsRatioSnapshotTests.vb" />
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\ConfidenceIntervalSnapshotTests.vb" />

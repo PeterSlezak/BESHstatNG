@@ -175,6 +175,7 @@
     <Compile Include="src\ExcelUDFs\Regression\MixedModelUDFs.vb" />
     <Compile Include="src\ExcelUDFs\Regression\MultinomialLogitUDFs.vb" />
     <Compile Include="src\ExcelUDFs\MultivariateAnalysisUDFs.vb" />
+    <Compile Include="src\ExcelUDFs\PcoaFunctions.vb" />
     <Compile Include="src\ExcelUDFs\NonparametricUDFs.vb" />
     <Compile Include="src\ExcelUDFs\Regression\OrdinalLogitUDFs.vb" />
     <Compile Include="src\ExcelUDFs\ParametricUDFs.vb" />
@@ -310,6 +311,12 @@
       <DependentUpon>Ui11AboutAddin.vb</DependentUpon>
     </Compile>
     <Compile Include="src\UI\Ui11AboutAddin.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="src\UI\UiPcoa.Designer.vb">
+      <DependentUpon>UiPcoa.vb</DependentUpon>
+    </Compile>
+    <Compile Include="src\UI\UiPcoa.vb">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="src\UI\Ui11PCA.Designer.vb">

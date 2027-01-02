@@ -123,6 +123,7 @@ public sealed class OfficeStrings : IDisposable
 
     public string InputIssueMessage(string code, string fallback)
     {
+        if (code is "pcoa.cell" or "pcoa.omitted" or "pcoa.fit") return PcoaReportPresentation.ValidationText(code, fallback, this);
         if (code == "discriminant.class-collision")
         {
             var location = fallback.IndexOf('\n');
@@ -161,6 +162,7 @@ public sealed class OfficeStrings : IDisposable
             fallback.StartsWith(excelErrorPrefix, StringComparison.Ordinal) && fallback.EndsWith(").", StringComparison.Ordinal))
             return Format("SurvivalWorksheetError", fallback[excelErrorPrefix.Length..^2]);
         if (code.StartsWith("distribution.", StringComparison.Ordinal) || code.StartsWith("multivariate.", StringComparison.Ordinal) ||
+            code.StartsWith("pcoa.", StringComparison.Ordinal) ||
             code.StartsWith("pca.", StringComparison.Ordinal) || code.StartsWith("hotelling.", StringComparison.Ordinal) ||
             code.StartsWith("ca.", StringComparison.Ordinal) || code.StartsWith("mca.", StringComparison.Ordinal) ||
             code.StartsWith("correspondence.", StringComparison.Ordinal) || code.StartsWith("clustering.", StringComparison.Ordinal) ||
@@ -229,6 +231,7 @@ public sealed class OfficeStrings : IDisposable
         AnalysisIds.SankeyPlot => this["SankeyMenu"],
         AnalysisIds.RocCurve => this["DistributionRocMenu"],
         AnalysisIds.NormalPlot => this["DistributionNormalMenu"],
+        AnalysisIds.Pcoa => this["PcoaTitle"],
         AnalysisIds.Pca => this["PcaTitle"],
         AnalysisIds.FactorAnalysis => this["FactorInputTitle"],
         AnalysisIds.DiscriminantAnalysis => this["DiscriminantInputTitle"],

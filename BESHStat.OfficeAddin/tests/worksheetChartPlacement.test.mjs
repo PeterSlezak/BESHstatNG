@@ -2137,3 +2137,46 @@ test("JP2 Jitter publishes the native group map when its picture cannot fit", as
         t.diagnostic("Verified 20 singleton report links and 12 pt native markers from a retained fit refusal.");
     } finally { await writer.dispose(); }
 });
+
+test("PC8 native Shepard publication verifies the complete large pair table and compact backing", async () => {
+    const x = await setup({ destination: 1, native: true });
+    const table = x.plan.tables[0];
+    table.artifactId = "pcoa-summary";
+    const pairs = 4950, pairTable = { ...table, artifactId: "pcoa-pairs", bounds: bounds(11, 2, 4962, 7),
+        rowCount: pairs + 2, columnCount: 6, tableOrdinal: 1, documentIndex: 1,
+        cells: Array.from({ length: pairs + 2 }, (_, row) => Array.from({ length: 6 }, (_, column) => ({
+            ...cell, row, column, value: { ...cell.value, numberValue: (row + column) % 70 }
+        }))).flat() };
+    x.plan.tables.push(pairTable);
+    x.plan.artifactCount = x.plan.sourceTableCount = x.plan.tableCount = 2;
+    x.plan.usedBounds = bounds(6, 2, 4962, 7);
+    const effective = Array.from({ length: pairs }, (_, i) => (i + 5) % 70);
+    const fitted = Array.from({ length: pairs }, (_, i) => (i + 6) % 70);
+    const plot = Object.assign(x.plots[0], {
+        artifactId: "pcoa-shepard", placement: 2, artifactScoped: true, reviewRoute: true, allowStaticImage: false,
+        bounds: bounds(4966, 2, 4992, 17), helperAllowance: 9909,
+        scatter: { ...scatter, xMinimum: 0, xMaximum: 70, yMinimum: 0, yMaximum: 70, helperPositions: 9910,
+            series: [{ ...pointSeries, x: effective, y: fitted }, { ...referenceSeries, x: [0, 70], y: [0, 70] }] }
+    });
+    x.plots.splice(1);
+    x.intent.regions = [...x.plan.tables, plot].map(({ artifactId, bounds }) => ({ artifactId, bounds, mayMutate: true }));
+    x.intent.guards = [plot.bounds];
+    const short = await x.inspect();
+    assert.equal(short.code, "output.chart-helper-budget");
+    assert.equal(x.state.mutations, 0);
+    plot.helperAllowance = 9910;
+    const ready = await x.inspect();
+    assert.equal(ready.code, "workbook.ok");
+    assert.equal(ready.chartRoutes[plot.artifactId], "office.xy");
+    const backing = ready.chartDataBounds[0];
+    assert.equal((backing.endRow - backing.startRow + 1) * (backing.endColumn - backing.startColumn + 1), 9910);
+    const sources = ready.chartSeriesSources[plot.artifactId].series;
+    assert.equal(sources[0].x.endRow - sources[0].x.startRow + 1, pairs);
+    assert.equal(sources[1].y.endRow - sources[1].y.startRow + 1, 2);
+    const result = await x.writer.execute(x.plan, x.intent, null);
+    assert.equal(result.code, "output.completed");
+    assert.deepEqual(result.confirmedWrittenIds, ["pcoa-summary", "pcoa-pairs", "pcoa-shepard"]);
+    assert.equal(x.charts.length, 1);
+    assert.equal(x.charts[0].series.items.length, 2);
+    await x.writer.dispose();
+});

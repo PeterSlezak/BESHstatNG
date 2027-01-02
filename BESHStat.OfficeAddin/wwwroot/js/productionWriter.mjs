@@ -21,6 +21,7 @@ const MAX_SNAPSHOT_CELLS = SNAPSHOT_BYTES / SNAPSHOT_CELL_BYTES;
 const MAX_CORRESPONDENCE_POSITIONS = 500000, MAX_CORRESPONDENCE_COLUMNS = 257, MAX_CORRESPONDENCE_TILES = 512;
 const MAX_OUTPUT_GRAPH_BYTES = 192 * 1024 * 1024, OUTPUT_CELL_ESTIMATE = 384;
 const OUTPUT_TILE_CELLS = 500;
+const pcoaPlotIds = ["pcoa-map", "pcoa-scree", "pcoa-cumulative", "pcoa-shepard"];
 const ordinalPlotIds = ["plot-ordinal.tau-b", "plot-ordinal.tau-c", "plot-ordinal.gamma", "plot-ordinal.somers"];
 const fail = code => { throw Object.assign(new Error(code), { safeCode: code }); };
 const boundedText = (s, max = 256) => typeof s === "string" && s.length > 0 && s.length <= max && !/[\u0000-\u001f\u007f]/.test(s);
@@ -95,6 +96,8 @@ export function validateProductionPlan(plan, intent, plots = []) {
     const linearPlots = Array.isArray(plots) && plots.length === 4 && plots.every((plot, i) =>
         plot?.artifactId === ["plot-regression-observed-fitted", "plot-regression-residual-fitted",
             "plot-regression-weighted-residual-fitted", "plot-regression-influence"][i]);
+    const pcoaPlots = Array.isArray(plots) && plots.length === pcoaPlotIds.length &&
+        pcoaPlotIds.every((id, index) => plots[index]?.artifactId === id) && isPcoaChartReport(plan, plots);
     const manovaPlots = Array.isArray(plots) && plots.length > 0 && Array.isArray(plan?.tables) &&
         ["table-manova-primary", "table-manova-model", "table-manova-counts"].every(id =>
             plan.tables.some(table => table?.artifactId === id)) &&
@@ -105,7 +108,7 @@ export function validateProductionPlan(plan, intent, plots = []) {
         !boundedText(intent.planIdentity) || !boundedText(intent.targetIdentity, 1024) || !boundedText(intent.workbookIdentity, 1024) ||
         !boundedText(intent.worksheetName, 31) || !Array.isArray(intent.regions) || !Array.isArray(plan.tables) || !plan.tables.length ||
         plan.tables.length > 64 || plan.tableCount !== plan.tables.length || !Array.isArray(plots) ||
-        (plots.length >= 4 && !correspondencePlots && !linearPlots && !manovaPlots &&
+        (plots.length >= 4 && !correspondencePlots && !linearPlots && !manovaPlots && !pcoaPlots &&
             (plots.length !== 4 || !plots.every((plot, index) => plot?.artifactId === ordinalPlotIds[index]))) ||
         plan.tables.length + plots.length !== intent.regions.length || (intent.guards?.length ?? 0) !== plots.length ||
         intent.reservations?.length) fail("output.rejected");
@@ -151,7 +154,7 @@ export function validateProductionPlan(plan, intent, plots = []) {
             (plot.helperAllowance != null && (!Number.isSafeInteger(plot.helperAllowance) || plot.helperAllowance < 0)) ||
             (plot.renderer != null && (!(isPortableNative(plot) || plot.renderer === "office.png") ||
                 plot.placement == null || plot.chartProbe?.code !== "workbook.ok" ||
-                (isPortableNative(plot) && (!validNativeScatter(plot.scatter) ||
+                (isPortableNative(plot) && (!validNativeScatter(plot.scatter, plot.artifactId) ||
                     (plot.renderer === "office.columns") !== (plot.scatter.columns != null) ||
                     typeof plot.scatter.displayTitle !== "boolean" || typeof plot.scatter.showLegend !== "boolean" ||
                     !(integer(plot.scatter.helperPositions, 10000) || plot.artifactId === "plot-jitter-plot" &&
@@ -174,9 +177,17 @@ function exceedsChartTableBatch(plan) {
             bytes + 1200 + 8 * ((cell.value.textValue?.length ?? 0) + cell.numberFormat.length), 0), 0) > 2_500_000;
 }
 
-// After plan validation, the MANOVA marker belongs to a scoped chart and report.
+function isPcoaChartReport(plan, plots) {
+    return plots.length > 0 && Array.isArray(plan?.tables) && plan.tables.some(table => table?.artifactId === "pcoa-summary") &&
+        plots.every(plot => plot?.artifactScoped === true && pcoaPlotIds.includes(plot.artifactId));
+}
+
+function permitsTiledChartReport(plan, plots) {
+    return plots[0]?.manovaReport === true || isPcoaChartReport(plan, plots);
+}
+
 function tileOutputTables(plan, plots) {
-    if (plots[0]?.manovaReport === true && exceedsChartTableBatch(plan)) return true;
+    if (permitsTiledChartReport(plan, plots) && exceedsChartTableBatch(plan)) return true;
     return plan.tables.reduce((total, table) => total + table.cells.length, 0) > MAX;
 }
 
@@ -1233,9 +1244,8 @@ export function createProductionWriter(scope = globalThis, {
             const pinned = source;
             if (ranges.armed || pinned?.token !== id) fail("user.document-changed");
             const renderedPlots = [];
-            // MANOVA can verify its tables in tiles before creating any drawings.
-            // Keep the transfer guard for routes that verify all tables in a single batch.
-            if (plots[0]?.manovaReport !== true && plots.some(plot => plot.artifactScoped === true ||
+            // Large supported reports verify each table tile before creating drawings.
+            if (!permitsTiledChartReport(plan, plots) && plots.some(plot => plot.artifactScoped === true ||
                 plot.renderer != null || plot.artifactId === "plot-regression-weighted-residual-fitted") &&
                 exceedsChartTableBatch(plan))
                 chartFailure(plots.at(-1)?.artifactScoped ? "output.chart-request-capacity" : "output.chart-placement-unavailable", plots.at(-1));
@@ -1553,7 +1563,7 @@ export function createProductionWriter(scope = globalThis, {
                     }
                 }
                 const written = [];
-                const tiled = (!plots.length || plots[0].manovaReport === true) && tileOutputTables(plan, plots);
+                const tiled = (!plots.length || permitsTiledChartReport(plan, plots)) && tileOutputTables(plan, plots);
                 if (tiled) {
                     op.confirmed = [];
                     sheet.load("id,name");

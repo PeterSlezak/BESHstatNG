@@ -42,6 +42,7 @@ public sealed class AnalysisEditorRegistry
             Register<DistributionCurveOptions, DistributionCurveDraft, DistributionCurveEditor>(id + ".options.v1", o => new(o));
         Register<PolarWorksheetOptions, PolarDraft, PolarEditor>(AnalysisIds.PolarPlot + ".options.v1", _ => new());
         Register<SankeyWorksheetOptions, SankeyDraft, SankeyEditor>(AnalysisIds.SankeyPlot + ".options.v1", _ => new());
+        Register<PcoaAnalysisOptions, PcoaOptionDraft, PcoaEditor>(AnalysisIds.Pcoa + ".options.v1", _ => new());
         Register<PcaAnalysisOptions, PcaOptionDraft, PcaEditor>(AnalysisIds.Pca + ".options.v1", o => new(o));
         Register<FactorInputAnalysisOptions, FactorInputOptionDraft, FactorInputEditor>(AnalysisIds.FactorAnalysis + ".options.v1", o => new(o));
         Register<DiscriminantInputAnalysisOptions, DiscriminantInputOptionDraft, DiscriminantInputEditor>(AnalysisIds.DiscriminantAnalysis + ".options.v1", o => new(o));

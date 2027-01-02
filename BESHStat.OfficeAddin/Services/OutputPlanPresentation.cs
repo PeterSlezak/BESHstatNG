@@ -254,7 +254,7 @@ internal static class OutputPlanPresentation
         PreferenceSnapshot preferences, bool allowPortableErrors, out WorksheetOutputPrefix prefix, OfficeStrings? strings = null,
         long correspondenceStart = 0, string? correspondencePlot = null, CancellationToken cancellation = default)
     {
-        document = RocReportPresentation.LocalizeDocument(document, strings);
+        document = PcoaReportPresentation.LocalizeDocument(RocReportPresentation.LocalizeDocument(document, strings), strings);
         document = WorksheetOutputPrefix.ExcelProbabilities(WithRegressionWarnings(document));
         var maximum = WorksheetCellPolicy.Office(preferences).Output.Remaining;
         if (correspondencePlot is not null)
