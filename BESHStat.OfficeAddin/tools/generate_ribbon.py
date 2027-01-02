@@ -169,19 +169,25 @@ def projections(ledger):
     xml = '''<?xml version="1.0" encoding="UTF-8"?>
 <!-- Generated development manifest. Identity/base URL preserved; sideload only. -->
 <OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xsi:type="TaskPaneApp">
-<Id>5f70b95c-dc4a-4f38-b78d-0a7348657e19</Id><Version>1.0.1.0</Version><ProviderName>BESHStatNG</ProviderName><DefaultLocale>en-US</DefaultLocale>
+<Id>5f70b95c-dc4a-4f38-b78d-0a7348657e19</Id><Version>1.0.2.0</Version><ProviderName>BESHStatNG</ProviderName><DefaultLocale>en-US</DefaultLocale>
 <DisplayName DefaultValue="BESHStatNG Office workspace"/><Description DefaultValue="BESHStatNG development analysis workspace and capability-guarded Ribbon commands."/>
 <IconUrl DefaultValue="https://localhost:7141/icons/ribbon-32.png"/><HighResolutionIconUrl DefaultValue="https://localhost:7141/icons/ribbon-80.png"/>
 <SupportUrl DefaultValue="https://www.beshstat.eu/beshstatng/help/latest/"/>
 <Hosts><Host Name="Workbook"/></Hosts><Requirements><Sets DefaultMinVersion="1.1"><Set Name="ExcelApi" MinVersion="1.1"/></Sets></Requirements>
 <DefaultSettings><SourceLocation DefaultValue="https://localhost:7141/"/></DefaultSettings><Permissions>ReadWriteDocument</Permissions>
 <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
-<Requirements><bt:Sets DefaultMinVersion="1.1"><bt:Set Name="AddinCommands" MinVersion="1.1"/><bt:Set Name="SharedRuntime" MinVersion="1.1"/></bt:Sets></Requirements>
-<Hosts><Host xsi:type="Workbook"><Runtimes><Runtime resid="Taskpane.Url" lifetime="long"/></Runtimes><DesktopFormFactor>
+<Requirements><bt:Sets DefaultMinVersion="1.1"><bt:Set Name="AddinCommands" MinVersion="1.1"/><bt:Set Name="SharedRuntime" MinVersion="1.1"/><bt:Set Name="CustomFunctionsRuntime" MinVersion="1.2"/></bt:Sets></Requirements>
+<Hosts><Host xsi:type="Workbook"><Runtimes><Runtime resid="Taskpane.Url" lifetime="long"/></Runtimes>
+<AllFormFactors><ExtensionPoint xsi:type="CustomFunctions">
+<Script><SourceLocation resid="Pk.Script.Url"/></Script>
+<Page><SourceLocation resid="Taskpane.Url"/></Page>
+<Metadata><SourceLocation resid="Pk.Metadata.Url"/></Metadata>
+<Namespace resid="Pk.Namespace"/>
+</ExtensionPoint></AllFormFactors><DesktopFormFactor>
 <FunctionFile resid="Taskpane.Url"/><ExtensionPoint xsi:type="PrimaryCommandSurface"><CustomTab id="Besh.Tab">
 '''+workspace+label('Tab.Label',surface['tab'],surface['tab'])+'''</CustomTab></ExtensionPoint></DesktopFormFactor></Host></Hosts><Resources><bt:Images>'''
     xml += ''.join(f'<bt:Image id="{key}" DefaultValue="{url}"/>' for key, url in images.items())
-    xml += '</bt:Images><bt:Urls><bt:Url id="Taskpane.Url" DefaultValue="https://localhost:7141/"/></bt:Urls><bt:ShortStrings>'
+    xml += '</bt:Images><bt:Urls><bt:Url id="Taskpane.Url" DefaultValue="https://localhost:7141/"/><bt:Url id="Pk.Script.Url" DefaultValue="https://localhost:7141/js/pkFunctions.js"/><bt:Url id="Pk.Metadata.Url" DefaultValue="https://localhost:7141/pkFunctions.json"><bt:Override Locale="sk-SK" Value="https://localhost:7141/pkFunctions-sk.json"/></bt:Url></bt:Urls><bt:ShortStrings><bt:String id="Pk.Namespace" DefaultValue="BESH"/>'
     xml += strings(shorts)
     xml += '</bt:ShortStrings><bt:LongStrings>'+strings(longs)+'</bt:LongStrings></Resources></VersionOverrides></OfficeApp>'
     tree=ET.fromstring(xml); ET.indent(tree,space='  ')

@@ -14,7 +14,7 @@ Imports InteropExcel = Microsoft.Office.Interop.Excel
 ''' <summary>Source rectangle and verified, detached input for one NCA validation.</summary>
 Friend NotInheritable Class WindowsNcaSource
     ' Apply independent time and estimated-memory limits while leaving the default worksheet cell allowance unlimited.
-    Private Shared ReadOnly SafetyLimits As New InputSizeLimits(maxRangeCells:=Long.MaxValue, maxTotalCells:=Long.MaxValue,
+    Friend Shared ReadOnly SafetyLimits As New InputSizeLimits(maxRangeCells:=Long.MaxValue, maxTotalCells:=Long.MaxValue,
         maxRanges:=1, maxChunkCells:=512, maxEstimatedBytes:=128L * 1024 * 1024, estimatedBytesPerCell:=256,
         timeBudgetMilliseconds:=60000)
 

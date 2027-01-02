@@ -50,6 +50,7 @@ Public Class BESHStatAddIn
             Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Error(ex, "Failed to schedule background update check.")
         End Try
 
+        WorksheetFunctions.NcaWorksheetUdfs.Start(DirectCast(AppGlobals.app, Microsoft.Office.Interop.Excel.Application))
         Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Info("AutoOpen completed.")
     End Sub
 
@@ -64,6 +65,7 @@ Public Class BESHStatAddIn
         Catch ex As Exception
             Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Error(ex, "Error while closing the add-in.")
         Finally
+            WorksheetFunctions.NcaWorksheetUdfs.StopSession()
             ExcelDnaHost.Diagnostics = Nothing
             Global.BESHStatNG.Core.regression.GLMHostInteraction.ClearQuasiSeparationDecision()
             AppGlobals.app = Nothing

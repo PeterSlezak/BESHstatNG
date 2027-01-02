@@ -37,7 +37,7 @@ def export_names_from_source():
 class GenerateUdfDocsTests(unittest.TestCase):
     def test_authorized_export_catalog_has_exact_source_and_documentation_coverage(self):
         count, names = export_names_from_source()
-        self.assertEqual(274, count)
+        self.assertEqual(296, count)
         self.assertEqual(set(AUTHORIZED_EXPORTS), set(names))
         self.assertEqual(count, len(set(names)))
         parsed = [doc for path in sorted(VB_ROOT.rglob('*.vb')) for doc in udf.parse_udfs_from_vb(path)]
@@ -69,12 +69,14 @@ class GenerateUdfDocsTests(unittest.TestCase):
             self.assertEqual(['BESH.A', 'BESH.B'], [d.excel_name for d in docs])
             self.assertEqual(['First', 'Second'], [d.summary for d in docs])
 
-    def test_methods_yml_has_six_explicit_valid_associations_and_rejects_unknown_udf(self):
+    def test_methods_yml_links_existing_associations_and_pk_group_and_rejects_unknown_udf(self):
         _, names = export_names_from_source()
         links = udf._load_methods_yml(METHODS, DOC_ROOT / 'docs', set(names))
-        self.assertEqual(6, len(links))
+        self.assertEqual(28, len(links))
         self.assertEqual(['methods/one-way-anova.md'], links['BESH.PAR.ANOVA1'])
         self.assertEqual(['methods/kruskal-wallis-test.md'], links['BESH.NP.KW_MCP'])
+        self.assertEqual({name for name in AUTHORIZED_EXPORTS if name.startswith('BESH.PK.')},
+                         {name for name, pages in links.items() if pages == ['methods/pk-nca.md']})
         with tempfile.TemporaryDirectory() as folder:
             broken = Path(folder) / 'bad.yml'
             broken.write_text('methods:\n- key: OneWayANOVA\n  slug: one-way-anova\n  udfNames:\n  - BESH.INVALID\n', encoding='utf-8')

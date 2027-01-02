@@ -83,6 +83,66 @@ Public Class NcaNumericalTests
     End Sub
 
     <TestMethod>
+    Public Sub Bolus_ZeroOriginBlocksCumulativeExposureButRetainsLocalIntervals()
+        Const refusal As String = "nonpositive-bolus-time-zero"
+        Dim points = Profile({0, 1, 2, 3, 4}, {0, 8, 4, 2, 1})
+        Dim options As New NcaOptions With {
+            .Dose = 160, .Route = NcaRoute.Bolus, .Integration = NcaIntegration.Linear,
+            .Cutoff = 4, .PartialStart = 1, .PartialEnd = 2,
+            .TerminalRows = {4, 5, 6}
+        }
+        Dim run = NcaEngine.Run(points, options)
+        Assert.AreEqual(refusal, run.OriginStatus)
+        Assert.AreSame(points(0), run.OriginPoint)
+        Assert.AreEqual(0.0, run.OriginPoint.Concentration)
+        CollectionAssert.AreEqual({2}, run.OriginBasisRows.ToArray())
+        CollectionAssert.AreEqual({4, 5, 6}, run.Terminal.Rows.ToArray())
+        AssertMetric(run, "cmax", 8, "mg/L")
+        AssertMetric(run, "tmax", 1, "h")
+        AssertMetric(run, "clast", 1, "mg/L")
+        AssertMetric(run, "tlast", 4, "h")
+        AssertMetric(run, "lambda-z", Math.Log(2), "1/h")
+        AssertMetric(run, "half-life", 1, "h")
+        AssertMetric(run, "clast-fitted", 1, "mg/L")
+        AssertMetric(run, "partial-auc", 6, "mg*h/L")
+        AssertMetric(run, "partial-aumc", 8, "mg*h^2/L")
+        For Each id In {"auct", "aumct", "mrtt", "cutoff-auc", "cutoff-aumc"}
+            AssertUnavailable(run, id, refusal)
+        Next
+        For Each branch In {"observed", "fitted"}
+            For Each id In {"auc-inf", "aumc-inf", "mrt-raw", "mrt-inf", "cl", "vz", "vss",
+                            "auc-extrap-fraction", "aumc-extrap-fraction"}
+                AssertUnavailable(run, id & "-" & branch, refusal)
+            Next
+        Next
+        For Each purpose In {"observed", "cutoff"}
+            Dim segments = run.Intervals.Where(Function(segment) segment.Purpose = purpose).ToArray()
+            Assert.AreEqual(4, segments.Length, purpose)
+            Assert.AreEqual(refusal, segments(0).Status)
+            Assert.AreSame(points(0), segments(0).Start)
+            Assert.IsFalse(segments(0).Auc.HasValue)
+            Assert.AreEqual(6.0, segments(1).Auc.Value)
+            Assert.IsTrue(segments.All(Function(segment) Not segment.CumulativeAuc.HasValue AndAlso
+                                                         Not segment.CumulativeAumc.HasValue), purpose)
+        Next
+
+        For Each partialStart In {0.0, 0.5}
+            options.PartialStart = partialStart
+            Dim dependent = NcaEngine.Run(points, options)
+            AssertUnavailable(dependent, "partial-auc", refusal)
+            AssertUnavailable(dependent, "partial-aumc", refusal)
+        Next
+
+        For Each replacement In {NcaOrigin.Supplied, NcaOrigin.FirstSample, NcaOrigin.BackExtrapolated}
+            options.Origin = replacement
+            options.SuppliedC0 = 16
+            Dim refused = NcaEngine.Run(points, options)
+            Assert.AreSame(points(0), refused.OriginPoint)
+            AssertUnavailable(refused, "auct", refusal)
+        Next
+    End Sub
+
+    <TestMethod>
     Public Sub Bolus_OriginExplicitStrategiesAndRefusals()
         Dim points = Profile({1, 2, 3, 4}, {8, 4, 2, 1})
         Dim options As New NcaOptions With {.Dose = 160, .Route = NcaRoute.Bolus}

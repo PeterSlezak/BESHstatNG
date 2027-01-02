@@ -28,8 +28,8 @@ class UdfSignatureDocumentationTests(unittest.TestCase):
                     for doc in generator.parse_udfs_from_vb(path)]
 
     def test_all_declarations_and_xml_parameter_orders_are_accounted_for(self):
-        self.assertEqual(274, len(self.docs))
-        self.assertEqual(1006, sum(len(doc.signature) for doc in self.docs))
+        self.assertEqual(296, len(self.docs))
+        self.assertEqual(1147, sum(len(doc.signature) for doc in self.docs))
         for doc in self.docs:
             self.assertIsNotNone(doc.return_type, doc.excel_name)
             if doc.params:
@@ -55,6 +55,28 @@ class UdfSignatureDocumentationTests(unittest.TestCase):
         self.assertTrue(cs.signature[-1].optional)
         self.assertEqual('0.05R', cs.signature[-1].default)
         self.assertIn('optional declaration default 0.05', generator.render_udf(cs))
+
+    def test_pk_bilingual_notes_cover_the_ordered_worksheet_contract(self):
+        docs = copy.deepcopy(self.docs)
+        generator._apply_contract_notes(docs, HELP / 'docs/_meta/udf_contract_notes.yml')
+        pk = {doc.excel_name: doc for doc in docs if doc.excel_name.startswith('BESH.PK.')}
+        self.assertEqual(22, len(pk))
+        self.assertEqual(['time', 'conc', 'dose', 'route', 'timeUnit', 'concUnit', 'doseUnit', 'integration',
+                          'terminalMask', 'infusionDuration', 'ivOrigin', 'suppliedC0', 'lloq', 'cutoff',
+                          'partialStart', 'partialEnd'],
+                         [p.name for p in pk['BESH.PK.NCA'].signature])
+        self.assertEqual(['handle'], [p.name for p in pk['BESH.PK.PARAMS'].signature])
+        for name, doc in pk.items():
+            arguments = [p.name for p in doc.signature]
+            if name not in ('BESH.PK.NCA', 'BESH.PK.PARAMS'):
+                required = ['time', 'conc']
+                if name in ('BESH.PK.CL', 'BESH.PK.Vd', 'BESH.PK.CL_pre', 'BESH.PK.Vd_pre'):
+                    required += ['dose']
+                self.assertEqual(required + ['route', 'integration', 'term', 'Tinf'], arguments, name)
+                self.assertEqual(required, [p.name for p in doc.signature if not p.optional], name)
+            self.assertEqual(set(arguments), set(doc.contract_parameters), name)
+            self.assertTrue(all(' / ' in description for description in doc.contract_parameters.values()), name)
+            self.assertIn(' / ', doc.contract_returns, name)
 
     def test_attribute_commas_quotes_arrays_and_optional_literals_are_not_arguments(self):
         source = ['Public Function Demo(',

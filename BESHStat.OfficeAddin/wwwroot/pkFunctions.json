@@ -1,0 +1,1276 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/office-js/custom-functions.schema.json",
+  "allowErrorForDataTypeAny": true,
+  "functions": [
+    {
+      "id": "PKCMAX",
+      "name": "PK.Cmax",
+      "description": "Measured peak concentration.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/pk-nca/#worksheet-functions",
+      "options": {
+        "cancelable": true
+      },
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      },
+      "parameters": [
+        {
+          "name": "time",
+          "description": "One column of dose-relative times without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "conc",
+          "description": "One aligned column of concentrations without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "route",
+          "description": "EV, BOLUS or INFUSION. Scalar default is EV.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "integration",
+          "description": "LINEAR (default), LOG-LINEAR or LINEAR-UP/LOG-DOWN.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "term",
+          "description": "Aligned Boolean or numeric 0/1 column, or AUTO (default).",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "Tinf",
+          "description": "Positive infusion duration in hours, required for INFUSION.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "PKTMAX",
+      "name": "PK.Tmax",
+      "description": "Time of the earliest measured peak.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/pk-nca/#worksheet-functions",
+      "options": {
+        "cancelable": true
+      },
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      },
+      "parameters": [
+        {
+          "name": "time",
+          "description": "One column of dose-relative times without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "conc",
+          "description": "One aligned column of concentrations without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "route",
+          "description": "EV, BOLUS or INFUSION. Scalar default is EV.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "integration",
+          "description": "LINEAR (default), LOG-LINEAR or LINEAR-UP/LOG-DOWN.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "term",
+          "description": "Aligned Boolean or numeric 0/1 column, or AUTO (default).",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "Tinf",
+          "description": "Positive infusion duration in hours, required for INFUSION.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "PKCLAST",
+      "name": "PK.Clast",
+      "description": "Last quantifiable measured concentration.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/pk-nca/#worksheet-functions",
+      "options": {
+        "cancelable": true
+      },
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      },
+      "parameters": [
+        {
+          "name": "time",
+          "description": "One column of dose-relative times without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "conc",
+          "description": "One aligned column of concentrations without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "route",
+          "description": "EV, BOLUS or INFUSION. Scalar default is EV.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "integration",
+          "description": "LINEAR (default), LOG-LINEAR or LINEAR-UP/LOG-DOWN.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "term",
+          "description": "Aligned Boolean or numeric 0/1 column, or AUTO (default).",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "Tinf",
+          "description": "Positive infusion duration in hours, required for INFUSION.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "PKTLAST",
+      "name": "PK.Tlast",
+      "description": "Time of the last quantifiable sample.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/pk-nca/#worksheet-functions",
+      "options": {
+        "cancelable": true
+      },
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      },
+      "parameters": [
+        {
+          "name": "time",
+          "description": "One column of dose-relative times without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "conc",
+          "description": "One aligned column of concentrations without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "route",
+          "description": "EV, BOLUS or INFUSION. Scalar default is EV.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "integration",
+          "description": "LINEAR (default), LOG-LINEAR or LINEAR-UP/LOG-DOWN.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "term",
+          "description": "Aligned Boolean or numeric 0/1 column, or AUTO (default).",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "Tinf",
+          "description": "Positive infusion duration in hours, required for INFUSION.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "PKAUCT",
+      "name": "PK.AUCt",
+      "description": "Observed exposure through Tlast.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/pk-nca/#worksheet-functions",
+      "options": {
+        "cancelable": true
+      },
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      },
+      "parameters": [
+        {
+          "name": "time",
+          "description": "One column of dose-relative times without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "conc",
+          "description": "One aligned column of concentrations without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "route",
+          "description": "EV, BOLUS or INFUSION. Scalar default is EV.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "integration",
+          "description": "LINEAR (default), LOG-LINEAR or LINEAR-UP/LOG-DOWN.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "term",
+          "description": "Aligned Boolean or numeric 0/1 column, or AUTO (default).",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "Tinf",
+          "description": "Positive infusion duration in hours, required for INFUSION.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "PKAUMCT",
+      "name": "PK.AUMCt",
+      "description": "Observed first moment through Tlast.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/pk-nca/#worksheet-functions",
+      "options": {
+        "cancelable": true
+      },
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      },
+      "parameters": [
+        {
+          "name": "time",
+          "description": "One column of dose-relative times without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "conc",
+          "description": "One aligned column of concentrations without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "route",
+          "description": "EV, BOLUS or INFUSION. Scalar default is EV.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "integration",
+          "description": "LINEAR (default), LOG-LINEAR or LINEAR-UP/LOG-DOWN.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "term",
+          "description": "Aligned Boolean or numeric 0/1 column, or AUTO (default).",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "Tinf",
+          "description": "Positive infusion duration in hours, required for INFUSION.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "PKMRTT",
+      "name": "PK.MRTt",
+      "description": "Ratio of observed first moment to observed exposure.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/pk-nca/#worksheet-functions",
+      "options": {
+        "cancelable": true
+      },
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      },
+      "parameters": [
+        {
+          "name": "time",
+          "description": "One column of dose-relative times without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "conc",
+          "description": "One aligned column of concentrations without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "route",
+          "description": "EV, BOLUS or INFUSION. Scalar default is EV.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "integration",
+          "description": "LINEAR (default), LOG-LINEAR or LINEAR-UP/LOG-DOWN.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "term",
+          "description": "Aligned Boolean or numeric 0/1 column, or AUTO (default).",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "Tinf",
+          "description": "Positive infusion duration in hours, required for INFUSION.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "PKLAMBDAZ",
+      "name": "PK.Lambdaz",
+      "description": "Qualified terminal elimination rate constant.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/pk-nca/#worksheet-functions",
+      "options": {
+        "cancelable": true
+      },
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      },
+      "parameters": [
+        {
+          "name": "time",
+          "description": "One column of dose-relative times without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "conc",
+          "description": "One aligned column of concentrations without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "route",
+          "description": "EV, BOLUS or INFUSION. Scalar default is EV.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "integration",
+          "description": "LINEAR (default), LOG-LINEAR or LINEAR-UP/LOG-DOWN.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "term",
+          "description": "Aligned Boolean or numeric 0/1 column, or AUTO (default).",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "Tinf",
+          "description": "Positive infusion duration in hours, required for INFUSION.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "PKTHALF",
+      "name": "PK.Thalf",
+      "description": "Terminal half-life.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/pk-nca/#worksheet-functions",
+      "options": {
+        "cancelable": true
+      },
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      },
+      "parameters": [
+        {
+          "name": "time",
+          "description": "One column of dose-relative times without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "conc",
+          "description": "One aligned column of concentrations without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "route",
+          "description": "EV, BOLUS or INFUSION. Scalar default is EV.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "integration",
+          "description": "LINEAR (default), LOG-LINEAR or LINEAR-UP/LOG-DOWN.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "term",
+          "description": "Aligned Boolean or numeric 0/1 column, or AUTO (default).",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "Tinf",
+          "description": "Positive infusion duration in hours, required for INFUSION.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "PKAUCI",
+      "name": "PK.AUCi",
+      "description": "Exposure to infinity using measured Clast.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/pk-nca/#worksheet-functions",
+      "options": {
+        "cancelable": true
+      },
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      },
+      "parameters": [
+        {
+          "name": "time",
+          "description": "One column of dose-relative times without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "conc",
+          "description": "One aligned column of concentrations without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "route",
+          "description": "EV, BOLUS or INFUSION. Scalar default is EV.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "integration",
+          "description": "LINEAR (default), LOG-LINEAR or LINEAR-UP/LOG-DOWN.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "term",
+          "description": "Aligned Boolean or numeric 0/1 column, or AUTO (default).",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "Tinf",
+          "description": "Positive infusion duration in hours, required for INFUSION.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "PKAUMCI",
+      "name": "PK.AUMCi",
+      "description": "First moment to infinity using measured Clast.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/pk-nca/#worksheet-functions",
+      "options": {
+        "cancelable": true
+      },
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      },
+      "parameters": [
+        {
+          "name": "time",
+          "description": "One column of dose-relative times without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "conc",
+          "description": "One aligned column of concentrations without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "route",
+          "description": "EV, BOLUS or INFUSION. Scalar default is EV.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "integration",
+          "description": "LINEAR (default), LOG-LINEAR or LINEAR-UP/LOG-DOWN.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "term",
+          "description": "Aligned Boolean or numeric 0/1 column, or AUTO (default).",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "Tinf",
+          "description": "Positive infusion duration in hours, required for INFUSION.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "PKMRTI",
+      "name": "PK.MRTi",
+      "description": "Mean residence time from measured Clast, adjusted for infusion.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/pk-nca/#worksheet-functions",
+      "options": {
+        "cancelable": true
+      },
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      },
+      "parameters": [
+        {
+          "name": "time",
+          "description": "One column of dose-relative times without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "conc",
+          "description": "One aligned column of concentrations without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "route",
+          "description": "EV, BOLUS or INFUSION. Scalar default is EV.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "integration",
+          "description": "LINEAR (default), LOG-LINEAR or LINEAR-UP/LOG-DOWN.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "term",
+          "description": "Aligned Boolean or numeric 0/1 column, or AUTO (default).",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "Tinf",
+          "description": "Positive infusion duration in hours, required for INFUSION.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "PKCL",
+      "name": "PK.CL",
+      "description": "Clearance from measured Clast, apparent (CL/F) for EV.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/pk-nca/#worksheet-functions",
+      "options": {
+        "cancelable": true
+      },
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      },
+      "parameters": [
+        {
+          "name": "time",
+          "description": "One column of dose-relative times without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "conc",
+          "description": "One aligned column of concentrations without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "dose",
+          "description": "Positive dose (mg by default).",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "route",
+          "description": "EV, BOLUS or INFUSION. Scalar default is EV.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "integration",
+          "description": "LINEAR (default), LOG-LINEAR or LINEAR-UP/LOG-DOWN.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "term",
+          "description": "Aligned Boolean or numeric 0/1 column, or AUTO (default).",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "Tinf",
+          "description": "Positive infusion duration in hours, required for INFUSION.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "PKVD",
+      "name": "PK.Vd",
+      "description": "Terminal volume from measured Clast, apparent (Vz/F) for EV.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/pk-nca/#worksheet-functions",
+      "options": {
+        "cancelable": true
+      },
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      },
+      "parameters": [
+        {
+          "name": "time",
+          "description": "One column of dose-relative times without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "conc",
+          "description": "One aligned column of concentrations without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "dose",
+          "description": "Positive dose (mg by default).",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "route",
+          "description": "EV, BOLUS or INFUSION. Scalar default is EV.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "integration",
+          "description": "LINEAR (default), LOG-LINEAR or LINEAR-UP/LOG-DOWN.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "term",
+          "description": "Aligned Boolean or numeric 0/1 column, or AUTO (default).",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "Tinf",
+          "description": "Positive infusion duration in hours, required for INFUSION.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "PKCLASTPRE",
+      "name": "PK.Clast_pre",
+      "description": "Fitted concentration at the same Tlast.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/pk-nca/#worksheet-functions",
+      "options": {
+        "cancelable": true
+      },
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      },
+      "parameters": [
+        {
+          "name": "time",
+          "description": "One column of dose-relative times without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "conc",
+          "description": "One aligned column of concentrations without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "route",
+          "description": "EV, BOLUS or INFUSION. Scalar default is EV.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "integration",
+          "description": "LINEAR (default), LOG-LINEAR or LINEAR-UP/LOG-DOWN.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "term",
+          "description": "Aligned Boolean or numeric 0/1 column, or AUTO (default).",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "Tinf",
+          "description": "Positive infusion duration in hours, required for INFUSION.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "PKAUCIPRE",
+      "name": "PK.AUCi_pre",
+      "description": "Exposure to infinity using fitted Clast.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/pk-nca/#worksheet-functions",
+      "options": {
+        "cancelable": true
+      },
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      },
+      "parameters": [
+        {
+          "name": "time",
+          "description": "One column of dose-relative times without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "conc",
+          "description": "One aligned column of concentrations without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "route",
+          "description": "EV, BOLUS or INFUSION. Scalar default is EV.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "integration",
+          "description": "LINEAR (default), LOG-LINEAR or LINEAR-UP/LOG-DOWN.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "term",
+          "description": "Aligned Boolean or numeric 0/1 column, or AUTO (default).",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "Tinf",
+          "description": "Positive infusion duration in hours, required for INFUSION.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "PKAUMCIPRE",
+      "name": "PK.AUMCi_pre",
+      "description": "First moment to infinity using fitted Clast.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/pk-nca/#worksheet-functions",
+      "options": {
+        "cancelable": true
+      },
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      },
+      "parameters": [
+        {
+          "name": "time",
+          "description": "One column of dose-relative times without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "conc",
+          "description": "One aligned column of concentrations without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "route",
+          "description": "EV, BOLUS or INFUSION. Scalar default is EV.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "integration",
+          "description": "LINEAR (default), LOG-LINEAR or LINEAR-UP/LOG-DOWN.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "term",
+          "description": "Aligned Boolean or numeric 0/1 column, or AUTO (default).",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "Tinf",
+          "description": "Positive infusion duration in hours, required for INFUSION.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "PKMRTIPRE",
+      "name": "PK.MRTi_pre",
+      "description": "Mean residence time from fitted Clast, adjusted for infusion.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/pk-nca/#worksheet-functions",
+      "options": {
+        "cancelable": true
+      },
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      },
+      "parameters": [
+        {
+          "name": "time",
+          "description": "One column of dose-relative times without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "conc",
+          "description": "One aligned column of concentrations without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "route",
+          "description": "EV, BOLUS or INFUSION. Scalar default is EV.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "integration",
+          "description": "LINEAR (default), LOG-LINEAR or LINEAR-UP/LOG-DOWN.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "term",
+          "description": "Aligned Boolean or numeric 0/1 column, or AUTO (default).",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "Tinf",
+          "description": "Positive infusion duration in hours, required for INFUSION.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "PKCLPRE",
+      "name": "PK.CL_pre",
+      "description": "Clearance from fitted Clast, apparent (CL/F) for EV.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/pk-nca/#worksheet-functions",
+      "options": {
+        "cancelable": true
+      },
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      },
+      "parameters": [
+        {
+          "name": "time",
+          "description": "One column of dose-relative times without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "conc",
+          "description": "One aligned column of concentrations without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "dose",
+          "description": "Positive dose (mg by default).",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "route",
+          "description": "EV, BOLUS or INFUSION. Scalar default is EV.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "integration",
+          "description": "LINEAR (default), LOG-LINEAR or LINEAR-UP/LOG-DOWN.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "term",
+          "description": "Aligned Boolean or numeric 0/1 column, or AUTO (default).",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "Tinf",
+          "description": "Positive infusion duration in hours, required for INFUSION.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "PKVDPRE",
+      "name": "PK.Vd_pre",
+      "description": "Terminal volume from fitted Clast, apparent (Vz/F) for EV.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/pk-nca/#worksheet-functions",
+      "options": {
+        "cancelable": true
+      },
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      },
+      "parameters": [
+        {
+          "name": "time",
+          "description": "One column of dose-relative times without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "conc",
+          "description": "One aligned column of concentrations without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "dose",
+          "description": "Positive dose (mg by default).",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "route",
+          "description": "EV, BOLUS or INFUSION. Scalar default is EV.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "integration",
+          "description": "LINEAR (default), LOG-LINEAR or LINEAR-UP/LOG-DOWN.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "term",
+          "description": "Aligned Boolean or numeric 0/1 column, or AUTO (default).",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "Tinf",
+          "description": "Positive infusion duration in hours, required for INFUSION.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "PKNCA",
+      "name": "PK.NCA",
+      "description": "Analyzes a single-dose profile and returns an NCA handle.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/pk-nca/#worksheet-functions",
+      "options": {
+        "cancelable": true,
+        "requiresAddress": true
+      },
+      "result": {
+        "type": "string",
+        "dimensionality": "scalar"
+      },
+      "parameters": [
+        {
+          "name": "time",
+          "description": "One column of dose-relative times without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "conc",
+          "description": "One aligned column of concentrations without a heading.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "dose",
+          "description": "Positive dose (mg by default).",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "route",
+          "description": "EV, BOLUS or INFUSION. Scalar default is EV.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "timeUnit",
+          "description": "Time unit. Default h. Also min, s or d.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "concUnit",
+          "description": "Concentration unit. Default mg/L. Also ug/mL, ng/mL, g/L or ug/L.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "doseUnit",
+          "description": "Dose unit. Default mg. Also g or ug.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "integration",
+          "description": "LINEAR (default), LOG-LINEAR or LINEAR-UP/LOG-DOWN.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "terminalMask",
+          "description": "Aligned Boolean or numeric 0/1 column, or AUTO (default).",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "infusionDuration",
+          "description": "Positive infusion duration in timeUnit, required for INFUSION.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "ivOrigin",
+          "description": "Bolus origin. MEASURED, SUPPLIED, BACK-EXTRAPOLATE or FIRST-SAMPLE.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "suppliedC0",
+          "description": "Time-zero concentration for SUPPLIED.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "lloq",
+          "description": "Lower limit of quantification in concUnit.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "cutoff",
+          "description": "Optional observation cutoff in timeUnit.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "partialStart",
+          "description": "Start of partial exposure in timeUnit. Use with partialEnd.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "partialEnd",
+          "description": "End of partial exposure in timeUnit. Use with partialStart.",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "PKPARAMS",
+      "name": "PK.PARAMS",
+      "description": "Spills endpoints from a stored NCA result.",
+      "helpUrl": "https://www.beshstat.eu/beshstatng/help/latest/methods/pk-nca/#worksheet-functions",
+      "options": {
+        "cancelable": true,
+        "requiresAddress": true
+      },
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      },
+      "parameters": [
+        {
+          "name": "handle",
+          "description": "Reference to the NCA result in this workbook session.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ]
+    }
+  ]
+}

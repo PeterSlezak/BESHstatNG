@@ -11,6 +11,45 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 <TestClass>
 Public Class NcaWorksheetTests
     <TestMethod>
+    Public Sub BolusZeroOriginRemainsAnAuditRowInBothReports()
+        Const refusal As String = "nonpositive-bolus-time-zero"
+        Dim source = Capture(Sample(2, 0.0, 0.0), Sample(3, 1.0, 8.0), Sample(4, 2.0, 4.0),
+                             Sample(5, 3.0, 2.0), Sample(6, 4.0, 1.0))
+        Dim options As New NcaWorksheetOptions With {
+            .Dose = 160.0, .Route = NcaRoute.Bolus, .Integration = NcaIntegration.Linear,
+            .Cutoff = 4.0, .PartialStart = 1.0, .PartialEnd = 2.0
+        }
+        Dim result = NcaWorksheet.Run(NcaWorksheet.Validate(source, options))
+        For Each slovak In {False, True}
+            Dim report = NcaWorksheet.AnalysisReport(result, slovak)
+            Dim samples = Table(report, "nca-samples")
+            Assert.AreEqual(2, samples.ValueAt(2, 1))
+            Assert.AreEqual(0.0, samples.ValueAt(2, 4))
+            Assert.AreEqual(0.0, samples.ValueAt(2, 6))
+            Assert.AreEqual("zero", samples.ValueAt(2, 16))
+            Dim terminal = Table(report, "nca-terminal")
+            Assert.AreEqual(refusal, terminal.ValueAt(2, 1))
+            Assert.AreEqual("2", terminal.ValueAt(2, 15))
+
+            Dim metrics = Table(report, "nca-metrics")
+            Dim rows = Enumerable.Range(2, metrics.RowCount - 2).
+                ToDictionary(Function(row) DirectCast(metrics.ValueAt(row, 1), String))
+            Assert.AreEqual(8.0, metrics.ValueAt(rows("cmax"), 3))
+            Assert.AreEqual(6.0, metrics.ValueAt(rows("partial-auc"), 3))
+            For Each metric In {"auct", "aumct", "cutoff-auc", "auc-extrap-fraction-observed",
+                                "auc-inf-fitted", "vss-observed", "vss-fitted"}
+                Assert.AreEqual(refusal, metrics.ValueAt(rows(metric), 5), metric)
+                Assert.IsNull(metrics.ValueAt(rows(metric), 3), metric)
+            Next
+            Dim intervals = Table(report, "nca-intervals")
+            Assert.AreEqual(refusal, intervals.ValueAt(2, 14))
+            Assert.IsNull(intervals.ValueAt(2, 10))
+            Assert.AreEqual(6.0, intervals.ValueAt(3, 10))
+            Assert.IsNull(intervals.ValueAt(3, 12))
+        Next
+    End Sub
+
+    <TestMethod>
     Public Sub ValidationRefusesIncompleteCaptureAndUnresolvedProfileKeys()
         Dim source = Capture(Sample(2, 0.0, 0.0, "A"), Sample(3, 1.0, 3.0))
         Dim options As New NcaWorksheetOptions With {.Dose = 4, .Keyed = True}

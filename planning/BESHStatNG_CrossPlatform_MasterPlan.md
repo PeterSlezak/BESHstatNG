@@ -10,7 +10,7 @@ The goal is to bring BESHStatNG analyses to Excel on Windows, the web and Mac wh
 
 ## Progress
 
-Each numbered batch counts once, regardless of effort. The **69** entries outside the accepted total comprise **67** planned batches and **2** historical closures. Maintenance corrections and extensions stay with their original batches.
+Each numbered batch counts once, regardless of effort. The **66** entries outside the accepted total comprise **64** pending or planned batches and **2** historical closures. Maintenance corrections and extensions stay with their original batches.
 
 | Phase | Scope | Accepted | Pending or planned | Closed without a pass |
 |---|---|---:|---:|---:|
@@ -26,12 +26,12 @@ Each numbered batch counts once, regardless of effort. The **69** entries outsid
 | 08 | Multivariate analysis | 7/7 | 0 | 0 |
 | 09 | Process control and propensity scores | 6/6 | 0 | 0 |
 | 10 | Charts, rendering and export | 15/15 | 0 | 0 |
-| 10A | Pharmacokinetics, pharmacodynamics and bioequivalence | 0/20 | 20 | 0 |
+| 10A | Pharmacokinetics, pharmacodynamics and bioequivalence | 3/20 | 17 | 0 |
 | 11 | Excel Custom Functions | 0/19 | 19 | 0 |
 | 11A | Meta-analysis, time-series forecasting and seasonal decomposition | 0/16 | 16 | 0 |
 | 12 | Deployment and versioning | 0/6 | 6 | 0 |
 | 13 | Cross-platform release verification | 0/6 | 6 | 0 |
-| **Total** | **17 phases including 04A, 10A and 11A** | **207/276** | **67** | **2** |
+| **Total** | **17 phases including 04A, 10A and 11A** | **210/276 (76.1%)** | **64** | **2** |
 
 The original plan contained 240 batches. Phase 10A added 20 PK/PD batches and Phase 11A added 16 meta-analysis and time-series batches. At the time of expansion, the 191 accepted batches represented 79.6% of 240, then 73.5% of 260. Phase 09 added six acceptances. The owner subsequently accepted 10.06–10.15, including corrections within their original batches.
 
@@ -74,7 +74,7 @@ The closure verification uses only directly affected Debug units. Worksheet and 
 
 ## Next work
 
-[Phase 10A · PK/PD](#phase-10a) is next in the roadmap, subject to its existing prerequisites. The closure authorizes no Phase 10A implementation.
+[Phase 10A · PK/PD](#phase-10a) continues with 10A.04 pending software owner acceptance.
 
 | Workstream | Practical order |
 |---|---|
@@ -87,7 +87,7 @@ The closure verification uses only directly affected Debug units. Worksheet and 
 
 ## Planned batches
 
-The 67 planned batches comprise 31 from the original schedule, 20 in Phase 10A and 16 in Phase 11A. A range includes both endpoints. Existing work can supply a starting implementation. Acceptance still requires the listed result.
+The 64 pending or planned batches comprise 31 from the original schedule, 17 in Phase 10A and 16 in Phase 11A. A range includes both endpoints. Existing work can supply a starting implementation. Acceptance still requires the listed result.
 
 ### 10 · Charts, rendering and export
 
@@ -109,7 +109,9 @@ All fifteen batches are accepted. This table retains prerequisites and acceptanc
 
 **Pharmacokinetics, pharmacodynamics and bioequivalence**
 
-**Planned · 0/20 accepted.** Start after the whole of Phase 10 and before Phase 11. Users can work from worksheet observations through a reproducible pharmacokinetic (PK), pharmacodynamic (PD) or crossover bioequivalence (BE) report in Excel. The initial scope covers individual profiles, batches of profiles and conventional two-treatment crossover studies. Simulation describes model scenarios and does not recommend doses.
+**In progress · 3/20 accepted.** This phase follows Phase 10 and precedes Phase 11. Users can work from worksheet observations through a reproducible pharmacokinetic (PK), pharmacodynamic (PD) or crossover bioequivalence (BE) report in Excel. The initial scope covers individual profiles, batches of profiles and conventional two-treatment crossover studies. Simulation describes model scenarios and does not recommend doses.
+
+The owner accepted 10A.01, 10A.02 and 10A.03, including NCA1–NCA7 within those batches. Their accepted effective tree is `79c7cd070d14f48c91a61c81e1057eb44849722b`. This is a software acceptance record. Integration and live host qualification are separate. Batch 10A.04 is pending owner acceptance.
 
 [Reference coverage](#reference-coverage) · [Worksheet functions](#worksheet-functions) · [Scientific checks](#scientific-checks) · [Example workbooks](#example-workbooks) · [Phase acceptance](#phase-acceptance)
 

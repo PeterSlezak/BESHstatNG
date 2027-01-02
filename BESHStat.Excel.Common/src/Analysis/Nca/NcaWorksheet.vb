@@ -14,6 +14,11 @@ Namespace Nca
 
         Public Shared Function Validate(capture As NcaCapture, options As NcaWorksheetOptions,
                                         Optional cancellation As CancellationToken = Nothing) As NcaValidation
+            Return PrepareCapture(capture, options, False, cancellation)
+        End Function
+
+        Friend Shared Function PrepareCapture(capture As NcaCapture, options As NcaWorksheetOptions,
+                                              doseFree As Boolean, cancellation As CancellationToken) As NcaValidation
             If capture Is Nothing Then Throw New ArgumentNullException(NameOf(capture))
             If options Is Nothing Then Throw New ArgumentNullException(NameOf(options))
 
@@ -102,7 +107,7 @@ Namespace Nca
 
             For Each profile In profiles
                 cancellation.ThrowIfCancellationRequested()
-                Prepare(profile, options, cancellation)
+                Prepare(profile, options, doseFree, cancellation)
             Next
             Return report("available")
         End Function
@@ -136,7 +141,8 @@ Namespace Nca
             Return New NcaWorksheetResult(validation, results)
         End Function
 
-        Private Shared Sub Prepare(profile As NcaPreparedProfile, options As NcaWorksheetOptions, cancellation As CancellationToken)
+        Private Shared Sub Prepare(profile As NcaPreparedProfile, options As NcaWorksheetOptions,
+                                   doseFree As Boolean, cancellation As CancellationToken)
             Dim dose = options.Dose
             Dim doseTime = options.DoseTime
             Dim duration = options.InfusionDuration
@@ -173,7 +179,7 @@ Namespace Nca
             profile.EventId = eventId
 
             Dim regimenStatus = ""
-            If Not Positive(doseMg) OrElse Not Finite(originTime) Then
+            If (Not doseFree AndAlso Not Positive(doseMg)) OrElse Not Finite(originTime) Then
                 regimenStatus = "invalid-dose"
             ElseIf options.Route = NcaRoute.Infusion Then
                 If (durationHours.HasValue AndAlso Not Positive(durationHours)) OrElse
@@ -181,7 +187,7 @@ Namespace Nca
                     regimenStatus = "invalid-infusion"
                 Else
                     If Not durationHours.HasValue AndAlso rateMgPerHour.HasValue Then durationHours = doseMg / rateMgPerHour
-                    If Not Positive(durationHours) OrElse Not Positive(doseMg / durationHours) Then
+                    If Not Positive(durationHours) OrElse (Not doseFree AndAlso Not Positive(doseMg / durationHours)) Then
                         regimenStatus = "invalid-infusion"
                     ElseIf rateMgPerHour.HasValue AndAlso Math.Abs((doseMg.Value / durationHours.Value) / rateMgPerHour.Value - 1) > 0.000000001 Then
                         regimenStatus = "infusion-rate-disagrees"

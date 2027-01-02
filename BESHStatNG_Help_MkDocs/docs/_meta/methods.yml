@@ -1282,7 +1282,9 @@ methods:
   title: Noncompartmental analysis (NCA)
   slug: pk-nca
   analysisId: pk-nca
-  short: Validate and analyze single-dose extravascular, IV bolus and finite constant-infusion profiles.
+  short: Analyze single-dose extravascular, IV bolus and finite constant-infusion profiles in a dialog or with BESH.PK worksheet functions.
+  udfPatterns:
+  - '^BESH\.PK\.'
   ribbonIds:
   - btmPK_Nca
   onActions:

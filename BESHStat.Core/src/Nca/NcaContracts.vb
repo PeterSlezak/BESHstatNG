@@ -80,14 +80,20 @@ Namespace Nca
 
     Public NotInheritable Class NcaOriginEvaluation
         Friend Sub New(point As NcaPoint, status As String, ParamArray basisRows As Integer())
+            Me.New(point, status, False, basisRows)
+        End Sub
+
+        Friend Sub New(point As NcaPoint, status As String, rejectsMeasuredAnchor As Boolean, ParamArray basisRows As Integer())
             Me.Point = point
             Me.Status = status
+            Me.RejectsMeasuredAnchor = rejectsMeasuredAnchor
             Me.BasisRows = Array.AsReadOnly(basisRows)
         End Sub
 
         Public ReadOnly Property Point As NcaPoint
         Public ReadOnly Property Status As String
         Public ReadOnly Property BasisRows As IReadOnlyList(Of Integer)
+        Friend ReadOnly Property RejectsMeasuredAnchor As Boolean
     End Class
 
     Public NotInheritable Class NcaInterval

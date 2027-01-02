@@ -124,6 +124,7 @@
     <Compile Include="src\AppInfrastructure\WindowsDiagnostics.vb" />
     <Compile Include="src\AppInfrastructure\WindowsExecutionRun.vb" />
     <Compile Include="src\AppInfrastructure\WindowsDocumentLifecycle.vb" />
+    <Compile Include="src\AppInfrastructure\WindowsNcaFormulaScope.vb" />
     <Compile Include="src\DM\DataObjContracts.vb" />
     <Compile Include="src\DM\ExcelDnaDataImporter.vb" />
     <Compile Include="src\DM\WindowsInputRanges.vb" />
@@ -164,6 +165,7 @@
     <Compile Include="src\ExcelUDFs\Regression\CoxUDFs.vb" />
     <Compile Include="src\ExcelUDFs\Regression\CompoundSymmetryUdfs.vb" />
     <Compile Include="src\ExcelUDFs\DistributionUDFs.vb" />
+    <Compile Include="src\ExcelUDFs\NcaWorksheetUdfs.vb" />
     <Compile Include="src\ExcelUDFs\ExcelArgModules.vb" />
     <Compile Include="src\ExcelUDFs\Regression\GeeUDFs.vb" />
     <Compile Include="src\ExcelUDFs\Regression\GlmNbUDFs.vb" />

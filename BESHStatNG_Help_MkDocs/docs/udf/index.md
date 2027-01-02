@@ -17,6 +17,7 @@ Excel Function Wizard category (e.g. `BESHStatNG - Nonparametric`).
 | [Multivariate Analysis](multivariate-analysis.md) | Worksheet functions in this category. | 70 | [Correspondence Analysis](../methods/correspondence-analysis.md), [Discriminant Analysis](../methods/discriminant-analysis.md), [Factor Analysis](../methods/factor-analysis.md), [Hierarchical Clustering](../methods/hierarchical-clustering.md), [K Means Clustering](../methods/k-means-clustering.md), [Multiple Correspondence Analysis](../methods/multiple-correspondence-analysis.md), [Principal Component Analysis](../methods/principal-component-analysis.md) |
 | [Nonparametric](nonparametric.md) | Rank-based and other nonparametric hypothesis tests and related statistics. | 14 | [Friedman Test](../methods/friedman-test.md), [Kendalls Rank Correlation](../methods/kendalls-rank-correlation.md), [Kruskal Wallis Test](../methods/kruskal-wallis-test.md), [Mann Whitney Test](../methods/mann-whitney-test.md), [Spearman Rank Correlation](../methods/spearman-rank-correlation.md), [Wilcoxon Signed Rank Test](../methods/wilcoxon-signed-rank-test.md) |
 | [Parametric](parametric.md) | Worksheet functions in this category. | 10 | [One Way Anova](../methods/one-way-anova.md), [Two Way Nested Anova](../methods/two-way-nested-anova.md), [One Way Repeated Measures Anova](../methods/one-way-repeated-measures-anova.md), [Paired T Tests](../methods/paired-t-tests.md), [Unpaired Two Sample T Tests](../methods/unpaired-two-sample-t-tests.md) |
+| [Pharmacokinetics](pharmacokinetics.md) | Worksheet functions in this category. | 22 | [Pk Nca](../methods/pk-nca.md) |
 | [Plot Data](plot-data.md) | Worksheet functions in this category. | 6 | [Histogram](../methods/histogram.md), [Roc Curve](../methods/roc-curve.md) |
 | [Regression](regression.md) | Worksheet functions in this category. | 1 | [Mixed Models For Repeated Measures Mmrm](../methods/mixed-models-for-repeated-measures-mmrm.md) |
 | [Regression Models](regression-models.md) | Worksheet functions in this category. | 96 | [Regression Formula Syntax](regression-formula-syntax.md), [Generalized Estimating Equations Gee](../methods/generalized-estimating-equations-gee.md), [Negative Binomial Regression Nb2](../methods/negative-binomial-regression-nb2.md), [Generalized Linear Models Glm](../methods/generalized-linear-models-glm.md), [Linear Mixed Models Lmm](../methods/linear-mixed-models-lmm.md), [Multiple Linear Regression Lm](../methods/multiple-linear-regression-lm.md), [Mixed Models For Repeated Measures Mmrm](../methods/mixed-models-for-repeated-measures-mmrm.md), [Multinomial Logistic Regression](../methods/multinomial-logistic-regression.md), [Ordinal Logistic Regression](../methods/ordinal-logistic-regression.md), [Zero Inflated Poisson Regression](../methods/zero-inflated-poisson-regression.md) |
@@ -214,6 +215,33 @@ See: [Nonparametric UDFs](nonparametric.md)
 - `BESH.PAR.TTEST_UNPAIRED_NI` — Non-inferiority comparison for two independent means with CI-based decision reporting.
 
 See: [Parametric UDFs](parametric.md)
+
+### Pharmacokinetics
+
+- `BESH.PK.AUCi` — Infinite exposure using measured Clast / Expozícia do nekonečna z nameranej Clast.
+- `BESH.PK.AUCi_pre` — Infinite exposure using fitted Clast / Expozícia do nekonečna z odhadnutej Clast.
+- `BESH.PK.AUCt` — Observed exposure through Tlast / Pozorovaná expozícia do Tlast.
+- `BESH.PK.AUMCi` — Infinite first moment using measured Clast / Prvý moment do nekonečna z nameranej Clast.
+- `BESH.PK.AUMCi_pre` — Infinite first moment using fitted Clast / Prvý moment do nekonečna z odhadnutej Clast.
+- `BESH.PK.AUMCt` — Observed first moment through Tlast / Pozorovaný prvý moment do Tlast.
+- `BESH.PK.CL` — Clearance from measured tail, CL/F for EV / Klírens z nameraného chvosta, CL/F pri EV.
+- `BESH.PK.CL_pre` — Clearance from fitted tail, CL/F for EV / Klírens z odhadnutého chvosta, CL/F pri EV.
+- `BESH.PK.Clast` — Last quantifiable concentration / Posledná kvantifikovateľná koncentrácia.
+- `BESH.PK.Clast_pre` — Fitted concentration at Tlast / Odhadnutá koncentrácia v čase Tlast.
+- `BESH.PK.Cmax` — Measured peak concentration / Nameraná maximálna koncentrácia.
+- `BESH.PK.Lambdaz` — Terminal elimination rate / Rýchlostná konštanta terminálnej eliminácie.
+- `BESH.PK.MRTi` — Mean residence time from measured tail / Stredný čas zotrvania z nameraného chvosta.
+- `BESH.PK.MRTi_pre` — Mean residence time from fitted tail / Stredný čas zotrvania z odhadnutého chvosta.
+- `BESH.PK.MRTt` — Observed AUMCt divided by AUCt / Pozorovaný pomer AUMCt a AUCt.
+- `BESH.PK.NCA` — Evaluate one profile and return its handle / Vyhodnotí profil a vráti jeho identifikátor.
+- `BESH.PK.PARAMS` — Spill endpoints for an NCA handle / Zobrazí výsledky pre identifikátor NCA.
+- `BESH.PK.Thalf` — Terminal half-life / Terminálny polčas.
+- `BESH.PK.Tlast` — Time of the last quantifiable sample / Čas poslednej kvantifikovateľnej vzorky.
+- `BESH.PK.Tmax` — Time of the measured peak / Čas nameraného maxima.
+- `BESH.PK.Vd` — Terminal volume from measured tail, Vz/F for EV / Terminálny objem z nameraného chvosta, Vz/F pri EV.
+- `BESH.PK.Vd_pre` — Terminal volume from fitted tail, Vz/F for EV / Terminálny objem z odhadnutého chvosta, Vz/F pri EV.
+
+See: [Pharmacokinetics UDFs](pharmacokinetics.md)
 
 ### Plot Data
 

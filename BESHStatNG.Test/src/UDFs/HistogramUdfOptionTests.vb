@@ -137,7 +137,7 @@ Public Class HistogramUdfOptionTests
     Public Sub CompiledExportsHaveOneExcelNameAndRetainTwoArgumentClrDelegates()
         Dim exported = GetType(PlotDataUDFs).Assembly.GetTypes().SelectMany(Function(owner) owner.GetMethods(BindingFlags.Public Or BindingFlags.Static Or BindingFlags.DeclaredOnly)).
             Where(Function(method) method.IsDefined(GetType(ExcelFunctionAttribute), False)).ToArray()
-        Assert.AreEqual(274, exported.Length)
+        Assert.AreEqual(274 + 22, exported.Length)
         For Each name In {"HIST_BINS", "HIST_NORMAL"}
             Dim candidates = GetType(PlotDataUDFs).GetMethods(BindingFlags.Public Or BindingFlags.Static).Where(Function(method) method.Name = name).ToArray()
             Assert.AreEqual(2, candidates.Length)

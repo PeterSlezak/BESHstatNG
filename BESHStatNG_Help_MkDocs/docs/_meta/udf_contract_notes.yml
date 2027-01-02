@@ -76,3 +76,106 @@ BESH.SURV.COX_PRED_STRATA:
     the subject's own fitted stratum baseline. Unknown/dropped handles return #N/A;
     invalid ranges, missing labels, filtered predictor rows or unsupported/nonfinite
     arithmetic return #VALUE!. See Notes for baseline and tie-policy qualifications.
+
+BESH.PK.Cmax:
+  parameters: &pkScalarArguments
+    time: Single column of elapsed times in hours without a heading. / Stĺpec času od dávky v hodinách bez hlavičky.
+    conc: Aligned single column of concentrations in mg/L without a heading. / Priradený stĺpec koncentrácie v mg/L bez hlavičky.
+    route: Optional EV (default), BOLUS or INFUSION. / Voliteľné EV (predvolené), BOLUS alebo INFUSION.
+    integration: Optional LINEAR (default), LOG-LINEAR or LINEAR-UP/LOG-DOWN. / Voliteľné LINEAR (predvolené), LOG-LINEAR alebo LINEAR-UP/LOG-DOWN.
+    term: Omit or use AUTO for automatic selection. For a manual fit use an aligned Boolean or 0/1 column. / Vynechajte alebo zadajte AUTO. Pri manuálnom výbere použite priradený stĺpec s logickými hodnotami alebo 0/1.
+    Tinf: Positive infusion duration in hours, required for INFUSION. / Kladné trvanie infúzie v hodinách, povinné pri INFUSION.
+  returns: &pkScalarReturn >-
+    A full-precision numeric endpoint or a native Excel error. An unavailable endpoint returns #N/A.
+    / Ukazovateľ v plnej presnosti alebo chyba Excelu. Nedostupný ukazovateľ vráti #N/A.
+BESH.PK.CL:
+  parameters: &pkDoseArguments
+    time: Single column of elapsed times in hours without a heading. / Stĺpec času od dávky v hodinách bez hlavičky.
+    conc: Aligned single column of concentrations in mg/L without a heading. / Priradený stĺpec koncentrácie v mg/L bez hlavičky.
+    dose: Required positive dose in mg. / Povinná kladná dávka v mg.
+    route: Optional EV (default), BOLUS or INFUSION. / Voliteľné EV (predvolené), BOLUS alebo INFUSION.
+    integration: Optional LINEAR (default), LOG-LINEAR or LINEAR-UP/LOG-DOWN. / Voliteľné LINEAR (predvolené), LOG-LINEAR alebo LINEAR-UP/LOG-DOWN.
+    term: Omit or use AUTO for automatic selection. For a manual fit use an aligned Boolean or 0/1 column. / Vynechajte alebo zadajte AUTO. Pri manuálnom výbere použite priradený stĺpec s logickými hodnotami alebo 0/1.
+    Tinf: Positive infusion duration in hours, required for INFUSION. / Kladné trvanie infúzie v hodinách, povinné pri INFUSION.
+  returns: *pkScalarReturn
+BESH.PK.Tmax:
+  parameters: *pkScalarArguments
+  returns: *pkScalarReturn
+BESH.PK.Clast:
+  parameters: *pkScalarArguments
+  returns: *pkScalarReturn
+BESH.PK.Tlast:
+  parameters: *pkScalarArguments
+  returns: *pkScalarReturn
+BESH.PK.AUCt:
+  parameters: *pkScalarArguments
+  returns: *pkScalarReturn
+BESH.PK.AUMCt:
+  parameters: *pkScalarArguments
+  returns: *pkScalarReturn
+BESH.PK.MRTt:
+  parameters: *pkScalarArguments
+  returns: *pkScalarReturn
+BESH.PK.Lambdaz:
+  parameters: *pkScalarArguments
+  returns: *pkScalarReturn
+BESH.PK.Thalf:
+  parameters: *pkScalarArguments
+  returns: *pkScalarReturn
+BESH.PK.AUCi:
+  parameters: *pkScalarArguments
+  returns: *pkScalarReturn
+BESH.PK.AUMCi:
+  parameters: *pkScalarArguments
+  returns: *pkScalarReturn
+BESH.PK.MRTi:
+  parameters: *pkScalarArguments
+  returns: *pkScalarReturn
+BESH.PK.Vd:
+  parameters: *pkDoseArguments
+  returns: *pkScalarReturn
+BESH.PK.Clast_pre:
+  parameters: *pkScalarArguments
+  returns: *pkScalarReturn
+BESH.PK.AUCi_pre:
+  parameters: *pkScalarArguments
+  returns: *pkScalarReturn
+BESH.PK.AUMCi_pre:
+  parameters: *pkScalarArguments
+  returns: *pkScalarReturn
+BESH.PK.MRTi_pre:
+  parameters: *pkScalarArguments
+  returns: *pkScalarReturn
+BESH.PK.CL_pre:
+  parameters: *pkDoseArguments
+  returns: *pkScalarReturn
+BESH.PK.Vd_pre:
+  parameters: *pkDoseArguments
+  returns: *pkScalarReturn
+BESH.PK.NCA:
+  parameters:
+    time: Single column of elapsed times without a heading. / Stĺpec času od dávky bez hlavičky.
+    conc: Aligned single column of measured concentrations without a heading. / Priradený stĺpec meranej koncentrácie bez hlavičky.
+    dose: Required positive dose in the selected dose unit. / Povinná kladná dávka vo vybranej jednotke.
+    route: Required EV, BOLUS or INFUSION. / Povinná hodnota EV, BOLUS alebo INFUSION.
+    timeUnit: h (default), min, s or d. / h (predvolené), min, s alebo d.
+    concUnit: mg/L (default), ug/mL, ng/mL, g/L or ug/L. / mg/L (predvolené), ug/mL, ng/mL, g/L alebo ug/L.
+    doseUnit: mg (default), g or ug. / mg (predvolené), g alebo ug.
+    integration: LINEAR (default), LOG-LINEAR or LINEAR-UP/LOG-DOWN. / LINEAR (predvolené), LOG-LINEAR alebo LINEAR-UP/LOG-DOWN.
+    terminalMask: Omit or use AUTO. For a manual fit use an aligned Boolean or 0/1 column. / Vynechajte alebo zadajte AUTO. Pri manuálnom výbere použite priradený stĺpec s logickými hodnotami alebo 0/1.
+    infusionDuration: Positive duration in the selected time unit, required for INFUSION. / Kladné trvanie vo vybranej jednotke času, povinné pri INFUSION.
+    ivOrigin: Bolus origin MEASURED (default), SUPPLIED, BACK-EXTRAPOLATE or FIRST-SAMPLE. / Počiatok bolusu MEASURED (predvolené), SUPPLIED, BACK-EXTRAPOLATE alebo FIRST-SAMPLE.
+    suppliedC0: Positive concentration for SUPPLIED origin. / Kladná koncentrácia pre počiatok SUPPLIED.
+    lloq: Lower limit of quantification in the selected concentration unit. / Dolná hranica kvantifikácie vo vybranej jednotke koncentrácie.
+    cutoff: Optional cutoff in elapsed time units. / Voliteľná časová hranica od dávky.
+    partialStart: Start of the optional partial interval in elapsed time units. / Začiatok voliteľného čiastkového intervalu od dávky.
+    partialEnd: End of the optional partial interval in elapsed time units. / Koniec voliteľného čiastkového intervalu od dávky.
+  returns: >-
+    An opaque handle for the current workbook session. Refer to its cell in BESH.PK.PARAMS.
+    / Nepriehľadný identifikátor v aktuálnej relácii zošita. Na jeho bunku odkážte vo funkcii BESH.PK.PARAMS.
+BESH.PK.PARAMS:
+  parameters:
+    handle: Reference to a cell holding the current workbook's BESH.PK.NCA handle. / Odkaz na bunku s identifikátorom BESH.PK.NCA aktuálneho zošita.
+  returns: >-
+    A table with Endpoint, Value, Unit, Status and Tail columns. Unavailable numbers have visually empty cells.
+    / Tabuľka so stĺpcami Endpoint, Value, Unit, Status a Tail. Nedostupné hodnoty majú vizuálne prázdne bunky.

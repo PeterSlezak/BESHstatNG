@@ -33,6 +33,7 @@ Friend NotInheritable Class AuthorizedWindowsWorksheetContracts
         Assert.AreEqual("274", expected.Attribute("count").Value)
         Dim expectedRows = expected.Elements("export").ToDictionary(Function(e) e.Attribute("name").Value, StringComparer.Ordinal)
         Assert.AreEqual(274, expectedRows.Count)
+        Dim extensions As New HashSet(Of String)(NcaFormulaWindowsTests.ExportNames(), StringComparer.Ordinal)
         Dim actual As New Collections.Generic.Dictionary(Of String, XElement)(StringComparer.OrdinalIgnoreCase)
         Dim methods As New Dictionary(Of String, MethodInfo)(StringComparer.Ordinal)
         Dim orderAudit As New List(Of XElement)
@@ -42,11 +43,16 @@ Friend NotInheritable Class AuthorizedWindowsWorksheetContracts
                 Dim registration = method.GetCustomAttribute(Of ExcelFunctionAttribute)()
                 If registration Is Nothing Then Continue For
                 Assert.IsTrue(registration.Name.StartsWith("BESH.", StringComparison.Ordinal))
+                If extensions.Remove(registration.Name) Then
+                    Assert.AreEqual(GetType(WorksheetFunctions.NcaWorksheetUdfs), owner, registration.Name)
+                    Continue For
+                End If
                 Assert.IsFalse(actual.ContainsKey(registration.Name), "Duplicate export: " & registration.Name)
                 actual.Add(registration.Name, Descriptor(method, registration.Name))
                 methods.Add(registration.Name, method)
             Next
         Next
+        Assert.AreEqual(0, extensions.Count, "All authorized NCA extensions must be exported.")
         CollectionAssert.AreEquivalent(expectedRows.Keys.ToArray(), actual.Keys.ToArray())
         AssertAttributeComparisonRejectsContractChanges(methods.Values.First())
         For Each entry In expectedRows

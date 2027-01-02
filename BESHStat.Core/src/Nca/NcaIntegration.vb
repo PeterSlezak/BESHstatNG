@@ -43,7 +43,8 @@ Namespace Nca
 
         Private Shared Function Integrate(points As IReadOnlyList(Of NcaPoint), start As Double, finish As Double,
                                           integration As NcaIntegration, purpose As String, intervals As List(Of NcaInterval),
-                                          cancellation As CancellationToken, Optional startUncertainty As Double = 0,
+                                          cancellation As CancellationToken, origin As NcaOriginEvaluation,
+                                          Optional startUncertainty As Double = 0,
                                           Optional finishUncertainty As Double = 0) As Exposure
             ' Use original rows for coincident bounds before testing support. A bound that does
             ' not match a sample still requires a genuine enclosing interval.
@@ -55,7 +56,12 @@ Namespace Nca
                 Return New Exposure(Nothing, Nothing, "outside-observed-support")
             End If
             If start > finish Then Return New Exposure(Nothing, Nothing, "unresolved-interval-boundaries")
-            If start = finish Then Return New Exposure(0, 0, "available")
+            If start = finish Then
+                If origin.RejectsMeasuredAnchor AndAlso startPoint Is origin.Point Then
+                    Return New Exposure(Nothing, Nothing, origin.Status)
+                End If
+                Return New Exposure(0, 0, "available")
+            End If
 
             Dim area As New ExposureSum(), moment As New ExposureSum()
             Dim status = "available"
@@ -70,9 +76,12 @@ Namespace Nca
                 Dim method = integration, fallback As String = Nothing
                 Dim auc As Double? = Nothing, aumc As Double? = Nothing
                 Dim intervalStatus = "available"
-                If Double.IsNaN(first.Concentration) OrElse Double.IsNaN(last.Concentration) Then
-                    intervalStatus = "invalid-gap"
-                    status = intervalStatus
+                Dim rejectedAnchor = origin.RejectsMeasuredAnchor AndAlso first Is origin.Point
+                If rejectedAnchor OrElse Double.IsNaN(first.Concentration) OrElse Double.IsNaN(last.Concentration) Then
+                    ' Keep observed endpoints in the audit. Clipping and integrating across the
+                    ' rejected anchor would invent exposure, so this interval poisons cumulative sums.
+                    intervalStatus = If(rejectedAnchor, origin.Status, "invalid-gap")
+                    If Not origin.RejectsMeasuredAnchor OrElse status <> origin.Status Then status = intervalStatus
                     If fromTime <> first.Time Then left = New NcaPoint(fromTime, Double.NaN, 0)
                     If toTime <> last.Time Then right = New NcaPoint(toTime, Double.NaN, 0)
                 Else

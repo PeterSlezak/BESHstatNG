@@ -11,6 +11,7 @@ Namespace Nca
         Private Const TimeUnit As String = "h"
         Private Const AucUnit As String = "mg*h/L"
         Private Const AumcUnit As String = "mg*h^2/L"
+        Friend Const NonpositiveBolusOrigin As String = "nonpositive-bolus-time-zero"
 
         Private Sub New()
         End Sub
@@ -18,7 +19,19 @@ Namespace Nca
         ''' <summary>Evaluates a complete, sorted profile prepared in hours, mg/L and mg.</summary>
         Public Shared Function Run(points As IReadOnlyList(Of NcaPoint), options As NcaOptions,
                                    Optional cancellation As CancellationToken = Nothing) As NcaResult
-            ValidatePreparedProfile(points, options, cancellation)
+            Return Evaluate(points, options, False, cancellation)
+        End Function
+
+        ' Worksheet endpoints independent of dose do not create a regimen.
+        Friend Shared Function RunWithoutDose(points As IReadOnlyList(Of NcaPoint), options As NcaOptions,
+                                             cancellation As CancellationToken) As NcaResult
+            Return Evaluate(points, options, True, cancellation)
+        End Function
+
+        Private Shared Function Evaluate(points As IReadOnlyList(Of NcaPoint), options As NcaOptions,
+                                         doseFree As Boolean, cancellation As CancellationToken) As NcaResult
+            ValidatePreparedProfile(points, options, doseFree, cancellation)
+            Dim dose As Double? = If(doseFree, Nothing, CType(options.Dose, Double?))
 
             Dim peak As NcaPoint = Nothing, latestPeakTime = 0.0, lastIndex = -1
             Dim lastLeadingZero As NcaPoint = Nothing, firstPositive As NcaPoint = Nothing
@@ -56,11 +69,11 @@ Namespace Nca
 
             Dim observed As Exposure
             If last Is Nothing Then
-                observed = New Exposure(Nothing, Nothing, "no-quantifiable-sample")
+                observed = New Exposure(Nothing, Nothing, If(origin.RejectsMeasuredAnchor, origin.Status, "no-quantifiable-sample"))
             ElseIf origin.Point Is Nothing AndAlso (integrationPoints.Count = 0 OrElse integrationPoints(0).Time > 0) Then
                 observed = New Exposure(Nothing, Nothing, origin.Status)
             Else
-                observed = Integrate(integrationPoints, 0, last.Time, options.Integration, "observed", intervals, cancellation)
+                observed = Integrate(integrationPoints, 0, last.Time, options.Integration, "observed", intervals, cancellation, origin)
             End If
 
             AddMetric(metrics, "auct", AucUnit, observed.Auc, observed.Status)
@@ -85,14 +98,14 @@ Namespace Nca
                     partialEndUncertainty = 0
                 End If
                 Dim partialExposure = Integrate(integrationPoints, options.PartialStart.Value, partialEnd,
-                                                options.Integration, "partial", intervals, cancellation,
+                                                options.Integration, "partial", intervals, cancellation, origin,
                                                 options.PartialStartUncertainty, partialEndUncertainty)
                 AddMetric(metrics, "partial-auc", AucUnit, partialExposure.Auc, partialExposure.Status)
                 AddMetric(metrics, "partial-aumc", AumcUnit, partialExposure.Aumc, partialExposure.Status)
             End If
 
             If options.Cutoff.HasValue Then
-                Dim truncated = Integrate(integrationPoints, 0, cutoff, options.Integration, "cutoff", intervals, cancellation)
+                Dim truncated = Integrate(integrationPoints, 0, cutoff, options.Integration, "cutoff", intervals, cancellation, origin)
                 AddMetric(metrics, "cutoff-auc", AucUnit, truncated.Auc, truncated.Status)
                 AddMetric(metrics, "cutoff-aumc", AumcUnit, truncated.Aumc, truncated.Status)
             End If
@@ -106,14 +119,14 @@ Namespace Nca
 
             Dim lastTime = If(last Is Nothing, 0, last.Time)
             Dim observedLast As Double? = If(last Is Nothing, Nothing, CType(last.Concentration, Double?))
-            AddTail(metrics, "observed", observedLast, lastTime, observed, terminal, options)
-            AddTail(metrics, "fitted", terminal.FittedLast, lastTime, observed, terminal, options)
+            AddTail(metrics, "observed", observedLast, lastTime, observed, terminal, options, dose)
+            AddTail(metrics, "fitted", terminal.FittedLast, lastTime, observed, terminal, options, dose)
 
             Dim infusionEnd As Double? = Nothing, infusionRate As Double? = Nothing, endStatus As String = Nothing
             Dim infusionEndPoint As NcaPoint = Nothing
             If options.Route = NcaRoute.Infusion Then
                 infusionEnd = options.InfusionDuration
-                infusionRate = options.Dose / infusionEnd.Value
+                infusionRate = dose / infusionEnd.Value
                 endStatus = InfusionEndStatus(points, options, cutoff, infusionEndPoint)
             End If
             Return New NcaResult(origin.Point, origin.Status, intervals, terminal, metrics, infusionEnd, infusionRate, endStatus,
@@ -158,7 +171,7 @@ Namespace Nca
             If first.Time = 0 Then
                 If Double.IsNaN(first.Concentration) Then Return New NcaOriginEvaluation(Nothing, "invalid-time-zero-row", first.Row)
                 If options.Route = NcaRoute.Bolus AndAlso first.Concentration <= 0 Then
-                    Return New NcaOriginEvaluation(first, "nonpositive-bolus-time-zero", first.Row)
+                    Return New NcaOriginEvaluation(first, NonpositiveBolusOrigin, True, first.Row)
                 End If
                 If options.Origin <> NcaOrigin.Default Then
                     Return New NcaOriginEvaluation(first, "time-zero-replacement-refused", first.Row)
@@ -210,7 +223,8 @@ Namespace Nca
         End Function
 
         Private Shared Sub AddTail(metrics As List(Of NcaMetric), suffix As String, concentration As Double?,
-                                   time As Double, observed As Exposure, terminal As NcaTerminal, options As NcaOptions)
+                                   time As Double, observed As Exposure, terminal As NcaTerminal, options As NcaOptions,
+                                   dose As Double?)
             Dim failure As String
             Dim tailAuc As Double? = Nothing, tailAumc As Double? = Nothing
             If Not terminal.LambdaZ.HasValue Then
@@ -241,7 +255,15 @@ Namespace Nca
                     mrtStatus = "nonpositive-adjusted-mrt"
                 End If
             End If
-            Dim clearance = Ratio(options.Dose, auc)
+            AddMetric(metrics, "auc-extrap-fraction-" & suffix, "1", Ratio(tailAuc, auc), areaStatus)
+            AddMetric(metrics, "aumc-extrap-fraction-" & suffix, "1", Ratio(tailAumc, aumc), momentStatus)
+            AddMetric(metrics, "auc-inf-" & suffix, AucUnit, auc, areaStatus)
+            AddMetric(metrics, "aumc-inf-" & suffix, AumcUnit, aumc, momentStatus)
+            AddMetric(metrics, "mrt-raw-" & suffix, TimeUnit, rawMrt, If(Not auc.HasValue, areaStatus, momentStatus))
+            AddMetric(metrics, "mrt-inf-" & suffix, TimeUnit, mrt, mrtStatus)
+
+            If Not dose.HasValue Then Return
+            Dim clearance = Ratio(dose, auc)
             Dim volume = Ratio(clearance, terminal.LambdaZ)
             Dim vss As Double? = Nothing
             Dim vssStatus = "route-not-applicable"
@@ -250,18 +272,12 @@ Namespace Nca
                 If clearance.HasValue AndAlso mrt.HasValue Then vss = FiniteValue(clearance.Value * mrt.Value)
             End If
 
-            AddMetric(metrics, "auc-extrap-fraction-" & suffix, "1", Ratio(tailAuc, auc), areaStatus)
-            AddMetric(metrics, "aumc-extrap-fraction-" & suffix, "1", Ratio(tailAumc, aumc), momentStatus)
-            AddMetric(metrics, "auc-inf-" & suffix, AucUnit, auc, areaStatus)
-            AddMetric(metrics, "aumc-inf-" & suffix, AumcUnit, aumc, momentStatus)
-            AddMetric(metrics, "mrt-raw-" & suffix, TimeUnit, rawMrt, If(Not auc.HasValue, areaStatus, momentStatus))
-            AddMetric(metrics, "mrt-inf-" & suffix, TimeUnit, mrt, mrtStatus)
             AddMetric(metrics, "cl-" & suffix, "L/h", clearance, areaStatus)
             AddMetric(metrics, "vz-" & suffix, "L", volume, areaStatus)
             AddMetric(metrics, "vss-" & suffix, "L", vss, vssStatus)
         End Sub
 
-        Private Shared Sub ValidatePreparedProfile(points As IReadOnlyList(Of NcaPoint), options As NcaOptions,
+        Private Shared Sub ValidatePreparedProfile(points As IReadOnlyList(Of NcaPoint), options As NcaOptions, doseFree As Boolean,
                                                    cancellation As CancellationToken)
             If points Is Nothing Then Throw New ArgumentNullException(NameOf(points))
             If options Is Nothing Then Throw New ArgumentNullException(NameOf(options))
@@ -270,16 +286,18 @@ Namespace Nca
                 Not System.Enum.IsDefined(GetType(NcaIntegration), options.Integration) Then
                 Throw New ArgumentException("Unsupported NCA option.", NameOf(options))
             End If
-            If Not FiniteValue(options.Dose).HasValue OrElse options.Dose <= 0 Then
+            If Not doseFree AndAlso (Not FiniteValue(options.Dose).HasValue OrElse options.Dose <= 0) Then
                 Throw New ArgumentException("A finite positive normalized dose is required.", NameOf(options))
             End If
             If options.Route = NcaRoute.Infusion Then
                 If Not FiniteValue(options.InfusionDuration).HasValue OrElse options.InfusionDuration.Value <= 0 Then
                     Throw New ArgumentException("A finite positive infusion duration is required.", NameOf(options))
                 End If
-                Dim rate = options.Dose / options.InfusionDuration.Value
-                If Not FiniteValue(rate).HasValue OrElse rate <= 0 Then
-                    Throw New ArgumentException("The normalized infusion rate is outside numerical limits.", NameOf(options))
+                If Not doseFree Then
+                    Dim rate = options.Dose / options.InfusionDuration.Value
+                    If Not FiniteValue(rate).HasValue OrElse rate <= 0 Then
+                        Throw New ArgumentException("The normalized infusion rate is outside numerical limits.", NameOf(options))
+                    End If
                 End If
             End If
             If options.Cutoff.HasValue AndAlso Not NonnegativeFinite(options.Cutoff.Value) Then

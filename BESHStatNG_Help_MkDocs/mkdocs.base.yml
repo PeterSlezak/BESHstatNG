@@ -172,6 +172,7 @@ nav:
     - Distributions: udf/distributions.md
     - Nonparametric: udf/nonparametric.md
     - Parametric: udf/parametric.md
+    - Pharmacokinetics: udf/pharmacokinetics.md
     - Contingency Table: udf/contingency-tables.md
     - Survival: udf/survival.md
     - Regression Models: udf/regression-models.md

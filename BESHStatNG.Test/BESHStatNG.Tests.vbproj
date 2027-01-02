@@ -111,6 +111,7 @@
     <Compile Include="src\Charts\MultivariateChartAdapterTests.vb" />
     <Compile Include="src\Charts\JitterWindowsTests.vb" />
     <Compile Include="src\NcaWindowsTests.vb" />
+    <Compile Include="src\UDFs\NcaFormulaWindowsTests.vb" />
     <Compile Include="src\Charts\FactorInputWindowsRouteTests.vb" />
     <Compile Include="src\DirectMatrixContractTests.vb" />
     <Compile Include="src\StandardBoxPlotCommandTests.vb" />
