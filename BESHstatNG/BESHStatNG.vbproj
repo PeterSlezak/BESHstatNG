@@ -571,6 +571,9 @@
     <EmbeddedResource Include="src\UI\UiManova.resx">
       <DependentUpon>UiManova.vb</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="src\UI\UiPcoa.resx">
+      <DependentUpon>UiPcoa.vb</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="src\UI\UiTwoInputRefedits.resx">
       <DependentUpon>UiTwoInputRefedits.vb</DependentUpon>
       <SubType>Designer</SubType>

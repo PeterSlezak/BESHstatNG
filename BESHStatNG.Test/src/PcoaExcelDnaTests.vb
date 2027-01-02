@@ -424,14 +424,19 @@ Public Class PcoaExcelDnaTests
                                Using dialog As New UiPcoa()
                                    Dim mode = FindControl(Of ComboBox)(dialog, "modeChoice")
                                    Dim input = FindControl(Of Excel2007RefEdit)(dialog, "inputRange")
-                                   Dim output = FindControl(Of Excel2007RefEdit)(dialog, "outputRange")
-                                   Dim destination = FindControl(Of ComboBox)(dialog, "destinationChoice")
+                                   Dim output = FindControl(Of Excel2007RefEdit)(dialog, "RefEditOutput")
+                                   Dim toRange = FindControl(Of RadioButton)(dialog, "optOutputRange")
+                                   Dim toSheet = FindControl(Of RadioButton)(dialog, "optWorksheet")
                                    Dim status = FindControl(Of TextBox)(dialog, "statusText")
                                    Dim run = FindControl(Of Button)(dialog, "runButton")
                                    Dim stopButton = FindControl(Of Button)(dialog, "stopButton")
                                    mode.SelectedIndex = CInt(PcoaInputMode.Raw)
                                    input.Address = "'Trials'' data'!A1:B4"
-                                   destination.SelectedIndex = 0
+                                   Assert.IsTrue(toSheet.Checked)
+                                   Assert.IsFalse(output.Enabled)
+                                   toRange.Checked = True
+                                   Assert.IsTrue(output.Enabled)
+                                   Assert.IsFalse(toSheet.Checked)
                                    output.Address = "'Trials'' data'!A1"
                                    For Each name In {"screeBox", "cumulativeBox", "shepardBox"}
                                        FindControl(Of CheckBox)(dialog, name).Checked = True
@@ -504,7 +509,8 @@ Public Class PcoaExcelDnaTests
                                    Dim awaiting = dialog.Execute(False)
                                    Dim progressed = Await Task.WhenAny(starts.Task, awaiting, Task.Delay(TimeSpan.FromSeconds(5)))
                                    Assert.AreSame(starts.Task, progressed, status.Text)
-                                   destination.SelectedIndex = 1
+                                   toSheet.Checked = True
+                                   Assert.IsFalse(output.Enabled)
                                    Await awaiting
                                    Assert.AreEqual(writes, book.Mutations)
                                    StringAssert.Contains(status.Text, "cancelled")
@@ -537,6 +543,46 @@ Public Class PcoaExcelDnaTests
                                    Assert.AreEqual(4, fits)
                                    Assert.AreEqual(writes, book.Mutations)
                                    Console.WriteLine($"PCoA controlled STA testhost: {IntPtr.Size * 8}-bit")
+                               End Using
+
+                               ' A disabled range must not be resolved when writing a new sheet or workbook.
+                               settings.WorksheetInputCells = Nothing
+                               settings.WorksheetOutputCells = Nothing
+                               Using dialog As New UiPcoa()
+                                   Dim status = FindControl(Of TextBox)(dialog, "statusText")
+                                   Dim run = FindControl(Of Button)(dialog, "runButton")
+                                   Dim fits = 0
+                                   dialog.BeforeFitEvaluation = Sub(token) Interlocked.Increment(fits)
+                                   FindControl(Of ComboBox)(dialog, "modeChoice").SelectedIndex = CInt(PcoaInputMode.Raw)
+                                   dialog.inputRange.Address = "'Trials'' data'!A1:B4"
+                                   dialog.RefEditOutput.Address = "invalid!"
+                                   Dim writes = book.Mutations
+                                   Assert.AreEqual(0, book.Created.Count)
+                                   Await dialog.Execute(False)
+                                   Assert.AreEqual(1, book.Created.Count, status.Text)
+                                   Assert.AreEqual(1, book.Created(0).Charts.Count, status.Text)
+                                   Dim firstSheet = DirectCast(book.Application.Worksheets.Item("Output 1"), Microsoft.Office.Interop.Excel.Worksheet)
+                                   Assert.AreSame(book.Application.ActiveWorkbook, firstSheet.Parent)
+
+                                   dialog.optWorkbook.Checked = True
+                                   Assert.IsFalse(dialog.optWorksheet.Checked)
+                                   Assert.IsFalse(dialog.RefEditOutput.Enabled)
+                                   Assert.AreEqual("&Write results", run.Text, status.Text)
+                                   Await dialog.Execute(False)
+                                   Assert.AreEqual(2, book.Created.Count, status.Text)
+                                   Assert.AreEqual(1, book.Created(1).Charts.Count, status.Text)
+                                   Dim secondSheet = DirectCast(book.Application.Worksheets.Item("Output 2"), Microsoft.Office.Interop.Excel.Worksheet)
+                                   Assert.AreNotSame(firstSheet.Parent, secondSheet.Parent)
+                                   Assert.AreEqual(writes, book.Mutations)
+                                   Assert.AreEqual(1, fits, status.Text)
+
+                                   ' A typed address on a previously blank input must invalidate the retained fit.
+                                   dialog.labelRange.Address = "'Trials'' data'!C1:C4"
+                                   Await dialog.Execute(False)
+                                   Assert.AreEqual("&Run", run.Text, status.Text)
+                                   Assert.AreEqual(2, book.Created.Count)
+                                   Assert.AreEqual(writes, book.Mutations)
+                                   Assert.AreEqual(1, fits)
                                End Using
                            Catch ex As Exception
                                failure = Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex)

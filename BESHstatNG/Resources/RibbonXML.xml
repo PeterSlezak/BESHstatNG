@@ -81,7 +81,7 @@
 							<button id="btn8_1Hotteling" label="Hotelling's T-Squared Test" onAction='OnbtmHottelingPressed' imageMso="T" />
 							<button id="btn8_9Manova" label="MANOVA (one-way and two-way)" onAction='OnbtmManovaPressed' imageMso="ControlLayoutStacked" />
 							<button id="btn8_2PCA" label="Principal Component Analysis" onAction='OnbtmPCAPressed' imageMso="ChartTypeOtherInsertGallery" />
-							<button id="btn8_2PCOA" label="Principal Coordinates Analysis (PCoA)" onAction="OnbtmPCOAPressed" imageMso="ChartTypeOtherInsertGallery" />
+							<button id="btn8_2PCOA" label="Principal Coordinates Analysis (PCoA)" onAction="OnbtmPCOAPressed" imageMso="CombineShapesGallery" />
 							<button id="btm8_3CA" label="Correspondence Analysis" onAction='OnbtmCAPressed' imageMso='TableInsertExcel'/>
 							<button id="btm8_4MCA" label="Multiple Correspondence Analysis" onAction='OnbtmMCAPressed' imageMso='PivotTableOptions' />
 							<button id="btm8_5KMC" label="K-Means Clustering" onAction='OnbtmKMCPressed' imageMso='DesignAccentsGallery' />

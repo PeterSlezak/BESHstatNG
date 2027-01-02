@@ -29,7 +29,7 @@ Public Class UiPcoa
         InitializeComponent()
         Tag = HelpTopic.PrincipalCoordinatesAnalysis
         Me.WireHelp(pcoaHelp)
-        For Each edit In {inputRange, labelRange, weightRange, descriptorRange, outputRange}
+        For Each edit In {inputRange, labelRange, weightRange, descriptorRange, RefEditOutput}
             edit.ExcelConnector = AppGlobals.app
         Next
         modeChoice.Items.AddRange({"Distance matrix", "Raw observations", "Condensed distances"})
@@ -38,7 +38,6 @@ Public Class UiPcoa
         correctionChoice.Items.AddRange({"None", "Lingoes", "Cailliez"})
         matrixChoice.Items.AddRange({"None", "Original dissimilarities", "Effective dissimilarities", "Centered Gram B", "Weighted Gram S",
                                      "Centered squared distances −2B", "Weighted centered squared distances −2S", "Fitted distances", "Residuals"})
-        destinationChoice.Items.AddRange({"Output range", "New worksheet", "New workbook"})
         RestoreDefaults()
     End Sub
 
@@ -48,7 +47,7 @@ Public Class UiPcoa
         layoutChoice.SelectedIndex = 0
         metricChoice.SelectedIndex = 0
         correctionChoice.SelectedIndex = 0
-        destinationChoice.SelectedIndex = 1
+        optWorksheet.Checked = True
         matrixChoice.SelectedIndex = 0
         xText.Text = "1"
         yText.Text = "2"
@@ -89,13 +88,24 @@ Public Class UiPcoa
         UpdateControls()
     End Sub
 
-    Private Sub OutputEdited(sender As Object, args As Global.System.EventArgs) Handles destinationChoice.SelectedIndexChanged,
-            outputRange.Changed, matrixChoice.SelectedIndexChanged, xText.TextChanged, yText.TextChanged, mapBox.CheckedChanged,
+    Private Function SelectedDestination() As Integer
+        If optOutputRange.Checked Then Return CInt(SpreadsheetOutputDestination.CurrentWorksheet)
+        If optWorksheet.Checked Then Return CInt(SpreadsheetOutputDestination.NewWorksheet)
+        If optWorkbook.Checked Then Return CInt(SpreadsheetOutputDestination.NewWorkbook)
+        Throw New InvalidOperationException("Choose an output destination.")
+    End Function
+
+    Private Sub OutputEdited(sender As Object, args As Global.System.EventArgs) Handles optOutputRange.CheckedChanged,
+            optWorksheet.CheckedChanged, optWorkbook.CheckedChanged, RefEditOutput.Changed,
+            matrixChoice.SelectedIndexChanged, xText.TextChanged, yText.TextChanged, mapBox.CheckedChanged,
             labelsBox.CheckedChanged, screeBox.CheckedChanged, cumulativeBox.CheckedChanged, shepardBox.CheckedChanged,
             pairsBox.CheckedChanged, negativeBox.CheckedChanged, vectorsBox.CheckedChanged, descriptorHeaders.CheckedChanged
         If loading Then Return
         request?.Cancel()
         UpdateControls()
+        If sender Is optOutputRange AndAlso optOutputRange.Checked AndAlso RefEditOutput.CanFocus Then
+            RefEditOutput.txtAddress.Select()
+        End If
     End Sub
 
     Private Sub UpdateControls()
@@ -111,7 +121,7 @@ Public Class UiPcoa
         idText.Enabled = raw AndAlso layoutChoice.SelectedIndex < CInt(PcoaInputLayout.Rows)
         weightText.Enabled = raw
         labelRange.Enabled = layoutChoice.SelectedIndex < CInt(PcoaInputLayout.Rows)
-        outputRange.Enabled = destinationChoice.SelectedIndex = 0
+        RefEditOutput.Enabled = optOutputRange.Checked
         labelsBox.Enabled = mapBox.Checked
         xText.Enabled = mapBox.Checked
         yText.Enabled = mapBox.Checked
@@ -198,13 +208,14 @@ Public Class UiPcoa
         Try
             Dim options = OptionsSnapshot()
             Dim headers = descriptorHeaders.Checked
-            Dim destination = destinationChoice.SelectedIndex
-            Dim outputAddress = If(destination = 0, outputRange.OutputAddress(), Nothing)
-            Dim outputBook = If(destination = 0, outputRange.ExcelWorkBook, Nothing)
+            Dim destination = SelectedDestination()
+            Dim useRange = (destination = CInt(SpreadsheetOutputDestination.CurrentWorksheet))
+            Dim outputAddress = If(useRange, RefEditOutput.OutputAddress(), Nothing)
+            Dim outputBook = If(useRange, RefEditOutput.ExcelWorkBook, Nothing)
             Dim checkDestination As Action = Sub()
                 token.ThrowIfCancellationRequested()
-                If destinationChoice.SelectedIndex <> destination OrElse
-                    (destination = 0 AndAlso (outputRange.OutputAddress() <> outputAddress OrElse outputRange.ExcelWorkBook IsNot outputBook)) Then
+                If SelectedDestination() <> destination OrElse
+                    (useRange AndAlso (RefEditOutput.OutputAddress() <> outputAddress OrElse RefEditOutput.ExcelWorkBook IsNot outputBook)) Then
                     Throw New InvalidOperationException("The selected destination changed during PCoA.")
                 End If
             End Sub
@@ -231,7 +242,11 @@ Public Class UiPcoa
                 If keepWeights Then refs.Add(weightRange)
                 If keepDescriptors Then refs.Add(descriptorRange)
                 Using WindowsWorksheetIo.BeginCommand()
-                    reportSession.Begin(refs.ToArray(), Function() Not IsDisposed)
+                    ' A typed address can populate a previously empty role without a sheet selection event.
+                    Dim roles = {inputRange, labelRange, weightRange, descriptorRange}
+                    Dim addresses = roles.Select(Function(edit) edit.Address).ToArray()
+                    reportSession.Begin(refs.ToArray(), Function() Not IsDisposed AndAlso
+                        addresses.SequenceEqual(roles.Select(Function(edit) edit.Address), StringComparer.Ordinal))
                     retainedRanges = refs.Select(Function(edit) edit.ResolveInputRange()).ToArray()
                     Dim shape = ExcelDnaSharedApplicationAdapter.ToRangeReference(retainedRanges(0))
                     Dim count = PcoaApplicationService.CheckSelection(shape.RowCount, shape.ColumnCount, options)
@@ -313,7 +328,7 @@ Public Class UiPcoa
             Dim drawings As IReadOnlyList(Of NativeWorksheetDrawing) = Nothing
             Dim ready = AncovaChartExcel.Prepare(output, drawings)
             reportSession.Complete(ready, inputNotice, Nothing, drawings)
-            reportSession.Publish(Me, outputRange, Function() destinationChoice.SelectedIndex, verify:=checkDestination,
+            reportSession.Publish(Me, RefEditOutput, AddressOf SelectedDestination, verify:=checkDestination,
                 newWorksheetBook:=inputRange.ExcelWorkBook, sourceRanges:=retainedRanges,
                 reportNotice:=Sub(message) statusText.AppendText(Environment.NewLine & message))
         Catch ex As OperationCanceledException
